@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forecast evaluation field guide | Moha Kashani</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}</script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f3ef; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #8a8882; --line: #e3e1da;
+  --prophet: #2a78d6; --base-1: #b9b7b0; --base-2: #75736d;
+  --warm: #eb6834; --cool: #2a78d6; --accent: #2a78d6;
+  --fit: #3f8f5a; --cv: #8a5cc7; --test: #c23d7a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121211; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7; --muted: #8f8d86; --line: #2e2d2a;
+    --prophet: #3987e5; --base-1: #5c5b57; --base-2: #9a9893;
+    --warm: #d95926; --cool: #3987e5; --accent: #3987e5;
+  --fit: #5cb67a; --cv: #a77ee0; --test: #e0629a;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121211; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7; --muted: #8f8d86; --line: #2e2d2a;
+  --prophet: #3987e5; --base-1: #5c5b57; --base-2: #9a9893;
+  --warm: #d95926; --cool: #3987e5; --accent: #3987e5;
+  --fit: #5cb67a; --cv: #a77ee0; --test: #e0629a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.5 Inter, system-ui, sans-serif; overflow: hidden; }
+.deck { height: 100vh; display: flex; flex-direction: column; }
+.slide { display: none; flex: 1; overflow-y: auto; overflow-x: hidden; padding: 36px max(16px, 6vw) 96px; }
+.slide.active { display: block; animation: in .25s ease; }
+@keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.kicker { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+h1 { font-size: clamp(30px, 4.4vw, 50px); line-height: 1.1; margin: 8px 0 16px; letter-spacing: -.02em; }
+h2 { font-size: clamp(22px, 2.6vw, 32px); line-height: 1.2; margin: 6px 0 6px; letter-spacing: -.01em; }
+.lead { color: var(--ink-2); font-size: clamp(15px, 1.4vw, 18px); max-width: 75ch; margin: 0 0 18px; }
+.grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items: start; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 20px; min-width: 0; }
+.card h3 { margin: 0 0 4px; font-size: 15px; }
+.card .sub { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+.stack { display: grid; gap: 18px; }
+.split { display: grid; gap: 18px; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); align-items: start; }
+@media (max-width: 820px) { .split { grid-template-columns: 1fr; } }
+.chart { position: relative; height: 300px; }
+.chart.short { height: 210px; }
+.chart.tall { height: 400px; }
+.tiles { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); margin-bottom: 18px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; }
+.tile .num { font-size: 30px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+.tile .lbl { color: var(--ink-2); font-size: 13px; margin-top: 4px; }
+ul.points, ol.points { margin: 0; padding-left: 20px; color: var(--ink-2); }
+.points li { margin: 6px 0; }
+.points b { color: var(--ink); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin-bottom: 8px; background: var(--bg); flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; color: var(--ink-2); padding: 5px 12px; border-radius: 999px; font: 500 13px Inter, sans-serif; cursor: pointer; }
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin-bottom: 8px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.timeline { display: grid; gap: 8px; margin-top: 8px; }
+.tl-row { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); }
+.tl-bar { position: relative; height: 16px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.tl-bar span { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 12px max(16px, 6vw); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(6px); border-top: 1px solid var(--line); }
+.nav button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 8px 14px; font: 500 14px Inter, sans-serif; cursor: pointer; }
+.nav button:disabled { opacity: .4; cursor: default; }
+.dots { display: flex; gap: 6px; flex: 1; justify-content: center; flex-wrap: wrap; }
+.dots b { width: 8px; height: 8px; border-radius: 50%; background: var(--line); cursor: pointer; }
+.dots b.on { background: var(--accent); }
+.count { color: var(--muted); font-size: 13px; min-width: 52px; text-align: right; }
+.note { color: var(--muted); font-size: 13px; margin-top: 8px; }
+/* print / PDF: every slide on its own 16:9 page */
+@page { size: 1280px 760px; margin: 0; }
+.printing body, .printing { overflow: visible; height: auto; }
+.printing .deck { height: auto; display: block; }
+.printing .slide { display: block; height: 760px; overflow: hidden; padding: 30px 56px; break-after: page; animation: none; }
+.printing .nav, .printing .seg, .printing .screen-only { display: none; }
+.print-only { display: none; }
+.printing .print-only { display: block; }
+.printing .print-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.printing .split { grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); }
+.printing .split .points { font-size: 13px; }
+.printing .chart.short { height: 175px; }
+</style>
+</head>
+<body>
+<div class="deck">
+
+<section class="slide">
+  <div class="kicker">Independent analysis by Moha Kashani</div>
+  <h1>Retail forecasting: from model evaluation to ordering decisions</h1>
+  <p class="lead">How much can a store learn from four weeks of forecast sales before ordering fresh food? Using daily sales from 54 stores and 33 product families in Ecuador, I compare forecast errors and examine where the models tend to predict too much or too little.</p>
+  <div class="tiles" id="title-tiles"></div>
+  <p class="note"><span class="screen-only">Use ← → or the buttons below. Hover any chart for exact values. </span>Evaluation = 19 Jul – 15 Aug 2017. Held back from fitting; feature development inspected this period. Waste/shortage figures are error proxies. <a href="series_explorer.html">Explore a series</a> · <a href="https://github.com/S-Moha-M-Kashani/forecast-evaluation-field-guide">Source and limitations</a>.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">1 · Exploration · finding 1 of 5</div>
+  <h2>A zero is not always zero demand</h2>
+  <p class="lead">Every store × family is there on every day. But some zeros come from closed doors, not missing customers.</p>
+  <div class="tiles" id="data-tiles"></div>
+  <div class="card"><ul class="points">
+    <li><b>Closed days.</b> The only missing dates are four Christmas Days, and nearly every store closes on 1 January.</li>
+    <li><b>Long closures.</b> Six stores shut for 3 weeks to 4 months; stores 18 and 25 in late 2016. Left in, those zeros teach a model a slump that never comes back.</li>
+    <li><b>Dead series.</b> 53 store × family combinations never sell anything. Forecast 0; don't model them.</li>
+    <li><b>Decision:</b> drop store-days with zero total sales from training. A closed store is missing data, not zero demand.</li>
+  </ul></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">1 · Exploration · finding 2 of 5</div>
+  <h2>Five families make 79% of units; the rest is sparse</h2>
+  <p class="lead">Fresh families (orange) are 32% of all units. Small non-food families sell on few days, so a percentage error on them means little. Decision: weight errors by volume (WAPE) and report them by volume group.</p>
+  <div class="split">
+  <div class="card">
+    <div class="seg" data-target="family"><button class="on" data-v="share">Share of units</button><button data-v="zero">Days with zero sales</button></div>
+    <div class="print-pair">
+      <div><h3 class="print-only">Share of units</h3><div class="chart tall"><canvas id="c-family"></canvas></div></div>
+      <div class="print-only"><h3>Days with zero sales</h3><div class="chart tall"><canvas id="c-family-zero"></canvas></div></div>
+    </div>
+  </div>
+  <div class="card"><h3>The five biggest families</h3><ul class="points">
+    <li><b>Grocery I (32%):</b> non-perishable dry and canned goods, such as rice, pasta, oil and tins.</li>
+    <li><b>Beverages (20%):</b> soft drinks, water, juices. Alcohol is a separate family.</li>
+    <li><b>Produce (11%):</b> fresh fruit and vegetables, sold mostly by the kg.</li>
+    <li><b>Cleaning (9%):</b> detergents and household cleaning products.</li>
+    <li><b>Dairy (6%):</b> milk, yoghurt, cheese.</li>
+    <li><b>Fresh (orange, 32%):</b> produce, bread/bakery, dairy, meats, poultry, seafood, eggs, deli, prepared foods.</li>
+  </ul><p class="note">The data gives family names only; contents are the usual meaning of each name.</p></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">1 · Exploration · where the sales are</div>
+  <h2 id="where-title"></h2>
+  <p class="lead" id="where-lead"></p>
+  <div class="grid">
+    <div class="card"><h3>Share of units in 2017, by city</h3><div class="sub">number of stores in brackets</div><div class="chart tall"><canvas id="c-cities"></canvas></div></div>
+    <div class="card"><h3>By store</h3><div class="sub">orange = Quito, blue = Guayaquil, grey = other cities</div><div class="chart tall"><canvas id="c-stores"></canvas></div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">1 · Exploration · finding 3 of 5</div>
+  <h2>Volume doubled, and the week has a strong rhythm</h2>
+  <p class="lead">Units per day grew 105% from 2013 to 2016. The April 2016 earthquake caused a spike of about a week, kept out of training. In the last 12 months, weekends sold 20–27% more than an average day and Thursday 21% less. Days 1–4, after the month-end payday, sold 11–20% more; the paydays themselves (15th, month end) do not stand out.</p>
+  <div class="stack">
+    <div class="card"><h3>Average units per day, by week</h3><div class="chart short"><canvas id="c-trend"></canvas></div></div>
+    <div class="grid">
+      <div class="card"><h3>By weekday, vs an average day</h3><div class="chart short"><canvas id="c-weekday"></canvas></div></div>
+      <div class="card"><h3>By day of month (orange = days 1–4)</h3><div class="chart short"><canvas id="c-dom"></canvas></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">1 · Exploration · finding 4 of 5</div>
+  <h2>Promotions: ×12 at first sight, +26% within a series</h2>
+  <p class="lead">Promoted rows sell 12.5× more than other rows, but that mostly measures size: big families in big stores are promoted most. Comparing a series with itself, a promoted day sells a median 26% more. That is still an upper estimate, not cause and effect: promotions grew as sales grew, and within the same month the gap is <span id="promo-month"></span>. The plan is known ahead, so it is a fair forecast input.</p>
+  <div class="card"><h3>Lift within the same store and family, 2016–2017</h3><div class="sub">Orange = fresh. School supplies (×15.6, back-to-school) left out of the scale.</div><div class="chart tall"><canvas id="c-promo"></canvas></div></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">1 · Exploration · finding 5 of 5</div>
+  <h2>Holidays matter, but most are local; other signals left out</h2>
+  <div class="grid">
+    <div class="card"><h3>Holidays</h3><ul class="points">
+      <li>A national holiday moves total sales by a median <b>+7%</b>, but anywhere from −27% to +38%: each holiday needs its own effect.</li>
+      <li><b>172 of 302</b> holiday entries apply to one city or region. A holiday in Quito does nothing in Guayaquil, so holidays are joined to stores by location.</li>
+      <li>A transferred holiday counts on the day people were actually off.</li>
+    </ul></div>
+    <div class="card"><h3>Looked at, and left out</h3><ul class="points">
+      <li><b>Store size</b> differs ×9: handled by forecasting each store × family on its own scale.</li>
+      <li><b>Oil:</b> monthly levels correlate at −0.79 with sales, monthly changes at +0.06. Both just trend.</li>
+      <li><b>Transactions:</b> correlate 0.84 with units, but are only known after the day.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">2 · Forecast model</div>
+  <h2>One explainable model per store × family: Prophet</h2>
+  <div class="grid">
+    <div class="card"><h3>The model</h3><ul class="points">
+      <li><b>Level:</b> store × family × day, 1,782 series, 28 days ahead: the finest level in the data (real orders are per product, one level below).</li>
+      <li><b>Parts you can read:</b> trend + weekly and yearly pattern + local holidays + the month start (days 1–4) + the promotion plan. A store manager can see why a Friday is high.</li>
+      <li><b>Log scale:</b> effects act as percentages, and no forecast goes below zero.</li>
+      <li><b>Range:</b> an 80% interval (P10–P90) for every day.</li>
+      <li><b>Baselines to beat:</b> repeat last week, and the 4-week weekday average a store manager would compute by hand.</li>
+    </ul></div>
+    <div class="card"><h3>Findings → decisions</h3><table>
+      <tr><td>Zeros include closed stores</td><td>Closed store-days dropped</td></tr>
+      <tr><td>79% of units in 5 families</td><td>Score with WAPE, by volume group</td></tr>
+      <tr><td>Weekly rhythm, days 1–4 after payday</td><td>Weekday pattern + month-start input</td></tr>
+      <tr><td>Promotions +26%, planned ahead</td><td>Promotion plan as input, per series</td></tr>
+      <tr><td>Holidays are local</td><td>Joined by city and region</td></tr>
+      <tr><td>Earthquake 2016</td><td>The spike removed</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">3 · Model quality · accuracy</div>
+  <h2 id="results-title"></h2>
+  <p class="lead" id="results-lead"></p>
+  <div class="grid">
+    <div class="card">
+      <div class="seg" data-target="metric"><button class="on" data-v="WAPE">WAPE</button><button data-v="Bias">Bias</button><button data-v="MAPE">MAPE</button></div>
+      <div class="legend" id="results-legend"></div>
+      <div class="chart"><canvas id="c-results"></canvas></div>
+      <p class="note" id="metric-note"></p>
+    </div>
+    <div class="card"><h3>How it is tested</h3><div class="sub">Train on everything before a window, forecast 28 days, compare with what sold</div>
+      <div class="timeline" id="timeline"></div>
+      <table style="margin-top:12px">
+        <tr><td><b>WAPE</b></td><td>units off per 100 sold. The main metric (units, not euros).</td></tr>
+        <tr><td><b>Bias</b></td><td>systematic lean: + means waste risk, − means empty shelves.</td></tr>
+        <tr><td><b>MAPE</b></td><td>average % miss per row. Inflated by small series.</td></tr>
+      </table>
+      <table class="print-only" id="results-print" style="margin-top:12px"></table>
+    </div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">3 · Model quality · in business terms</div>
+  <h2>What the error means when a store orders fresh food</h2>
+  <p class="lead">Order each fresh family daily at a chosen point of the forecast. Units above the actual are left over (waste or markdown); units below are short (an empty shelf). Where in the range you order trades one for the other.</p>
+  <div class="grid">
+    <div class="card">
+      <div class="legend"><span><i style="background:var(--warm)"></i>Left over (waste risk)</span><span><i style="background:var(--cool)"></i>Short (lost sales)</span></div>
+      <div class="chart"><canvas id="c-ord"></canvas></div>
+    </div>
+    <div class="card"><ul class="points" id="ord-points"></ul></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">3 · Model quality · where the error sits</div>
+  <h2>Big series are forecast well; tiny ones are noise</h2>
+  <p class="lead" id="cuts-lead"></p>
+  <div class="grid">
+    <div class="card"><h3>Test WAPE by series volume</h3><div class="sub">average units per day before the window (share of all units)</div><div class="chart"><canvas id="c-volume"></canvas></div></div>
+    <div class="card"><h3>Test WAPE by forecast week</h3><div class="sub">one test window; week 4 holds a national holiday</div><div class="chart"><canvas id="c-week"></canvas></div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">3 · Model quality · ranges</div>
+  <h2>Can the 80% range be trusted for safety stock?</h2>
+  <p class="lead" id="cov-lead"></p>
+  <div class="grid">
+    <div class="card"><h3>Coverage of the 80% range, days with sales</h3><div class="sub">dashed line = 80% target</div><div class="chart"><canvas id="c-cov"></canvas></div></div>
+    <div class="card"><h3>Store 44, produce (units, mostly kg): fitted history, then test</h3><div class="sub">grey = fitted on history; blue = forecast and its range</div><div class="chart"><canvas id="c-ex"></canvas></div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">3 · Model quality · from forecast to order</div>
+  <h2>Turning the forecast into an order: the newsvendor rule</h2>
+  <p class="lead">Order at the point of the forecast where a unit short and a unit left over cost the same. Each store × family gets its own point from its margin and shelf life; Prophet then gives that point instead of P50.</p>
+  <div class="grid">
+    <div class="card"><h3>Per store × family, every day</h3><ol class="points">
+      <li><b>Cost of a unit short:</b> Cu = price − cost + g. The margin lost, plus g for a customer who shops elsewhere after an empty shelf (0 here: no data).</li>
+      <li><b>Cost of a unit left over:</b> Co = cost ÷ L, the shelf life in days. A leftover can still sell over the next days; as a rule of thumb about 1 in L ends up thrown away.</li>
+      <li><b>Order point:</b> q = Cu ÷ (Cu + Co). Below 0.5 → order under P50; above 0.5 → over it.</li>
+      <li><b>Ask Prophet for that point:</b> set the range width to |2q − 1| and take its upper end (q &gt; 0.5) or lower end (q &lt; 0.5).</li>
+      <li><b>Order</b> = that point − fresh stock still on the shelf.</li>
+    </ol></div>
+    <div class="card"><h3>Made-up prices, cost €1 per unit</h3><table>
+      <tr><th>Family</th><th>Price</th><th>Life</th><th>Cu</th><th>Co</th><th>Order at</th><th>+ goodwill €0.50</th></tr>
+      <tr><td>Bread</td><td>€1.60</td><td>1 day</td><td>0.60</td><td>1.00</td><td><b>P38</b></td><td><b>P52</b></td></tr>
+      <tr><td>Produce</td><td>€1.50</td><td>3 days</td><td>0.50</td><td>0.33</td><td><b>P60</b></td><td>–</td></tr>
+      <tr><td>Dairy</td><td>€1.30</td><td>10 days</td><td>0.30</td><td>0.10</td><td><b>P75</b></td><td><b>P89</b></td></tr>
+      <tr><td>Grocery</td><td>€1.25</td><td>180 days</td><td>0.25</td><td>0.01</td><td><b>P98</b> → P90</td><td>–</td></tr>
+    </table>
+    <p class="note">Short life pushes the order down, long life up; grocery is capped at P90. Produce with a 1-day life would be P33, as on the fresh-food order slide. If an empty shelf of a staple like bread or dairy also costs about €0.50 in lost customers (g), bread moves up to the forecast and dairy near the top of the range.</p></div>
+  </div>
+  <div class="card" style="margin-top:18px"><h3>Before trusting it</h3><ul class="points">
+    <li><b>The range must be honest:</b> the 80% range holds 76%, so the tails are too close to P50. Calibrate first, or orders far from P50 will miss.</li>
+    <li><b>Long-life items</b> can be reordered, so a stock policy fits them better; and Prophet's tails beyond P90 were never tested.</li>
+    <li><b>Cost ÷ shelf life is a shortcut.</b> Check it by replaying the backtest in euros, and watch that each series is in stock about q of the days.</li>
+  </ul></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">3 · Model quality · limits</div>
+  <h2>Where this model reaches its limits, and what I would do next</h2>
+  <div class="grid">
+    <div class="card"><h3>Limits</h3><ol class="points">
+      <li><b>Sales are not demand.</b> With no stock data, an empty shelf looks like low demand, and the model repeats it. This matters most for fresh.</li>
+      <li><b>Slow series.</b> Below about 1 unit a day the forecast is noise. Use a minimum stock instead.</li>
+      <li><b>Family ≠ item.</b> A family sums hundreds of items, so errors average out. Expect much higher error per SKU.</li>
+      <li><b>Ranges too narrow:</b> the 80% range holds about 75%.</li>
+      <li><b>Not in the history:</b> promotions after day 16 are estimated, the earthquake was removed, and no test window covers Christmas.</li>
+    </ol></div>
+    <div class="card"><h3>Next</h3><ul class="points">
+      <li><b>Calibrate the ranges</b> on backtest errors, so 80% means 80%.</li>
+      <li><b>Borrow from a model shared across series.</b> Tested (gradient boosting, in the extras): 14.3% vs 13.8% WAPE and weaker on fresh (12.1% vs 10.5%), but its ranges, calibrated on backtest errors, hold 80%.</li>
+      <li><b>Add stock and stock-out data</b>, so lost sales stop counting as low demand.</li>
+      <li><b>Decide with cost:</b> pick the order point per product from margin and spoilage; score models in euros.</li>
+      <li><b>Monitor</b> WAPE, bias and range coverage per family and store every week.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">3 · The forecast</div>
+  <h2>The next 4 weeks: 16 Aug – 12 Sep 2017</h2>
+  <p class="lead">Every series refitted on all data up to 15 August and forecast 28 days ahead. Per store × family × day the output holds P10, P50 and P90; the chart shows the sum over all 1,782 series.</p>
+  <div class="card"><div class="chart tall"><canvas id="c-fwd"></canvas></div></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Appendix</div>
+  <h2>All error metrics, with Prophet's values</h2>
+  <p class="lead">WAPE, bias and MAPE are the main results. The others rank the models the same way but don't translate into units a store orders.</p>
+  <div class="card" style="overflow-x:auto"><table id="glossary"></table></div>
+</section>
+
+</div>
+<nav class="nav"><button id="prev">← Back</button><div class="dots" id="dots"></div><span class="count" id="count"></span><button id="next">Next →</button><button id="theme" title="Switch light / dark"></button></nav>
+
+<script>
+const DATA = {"eda": {"kpis": {"series": 1782, "stores": 54, "families": 33, "days": 1688, "rows": 3000888, "never_sell": 53, "zero_rows": 0.3129506999261552, "zero_rows_recent": 0.14221319474942665}, "family": [{"family": "GROCERY I", "share": 0.3199, "zero_share": 0.0806}, {"family": "BEVERAGES", "share": 0.2021, "zero_share": 0.0806}, {"family": "PRODUCE", "share": 0.1143, "zero_share": 0.2836}, {"family": "CLEANING", "share": 0.0908, "zero_share": 0.0806}, {"family": "DAIRY", "share": 0.0601, "zero_share": 0.0806}, {"family": "BREAD/BAKERY", "share": 0.0392, "zero_share": 0.0806}, {"family": "POULTRY", "share": 0.0297, "zero_share": 0.0808}, {"family": "MEATS", "share": 0.029, "zero_share": 0.0806}, {"family": "PERSONAL CARE", "share": 0.0229, "zero_share": 0.0807}, {"family": "DELI", "share": 0.0225, "zero_share": 0.0806}, {"family": "HOME CARE", "share": 0.0149, "zero_share": 0.4091}, {"family": "EGGS", "share": 0.0145, "zero_share": 0.0806}, {"family": "FROZEN FOODS", "share": 0.0131, "zero_share": 0.0809}, {"family": "PREPARED FOODS", "share": 0.0082, "zero_share": 0.0808}, {"family": "LIQUOR,WINE,BEER", "share": 0.0072, "zero_share": 0.1787}, {"family": "SEAFOOD", "share": 0.0019, "zero_share": 0.1936}, {"family": "GROCERY II", "share": 0.0018, "zero_share": 0.1211}, {"family": "HOME AND KITCHEN I", "share": 0.0017, "zero_share": 0.3465}, {"family": "HOME AND KITCHEN II", "share": 0.0014, "zero_share": 0.3471}, {"family": "CELEBRATION", "share": 0.0007, "zero_share": 0.4363}, {"family": "LINGERIE", "share": 0.0006, "zero_share": 0.1605}, {"family": "LADIESWEAR", "share": 0.0006, "zero_share": 0.5985}, {"family": "PLAYERS AND ELECTRONICS", "share": 0.0005, "zero_share": 0.4489}, {"family": "AUTOMOTIVE", "share": 0.0005, "zero_share": 0.1278}, {"family": "LAWN AND GARDEN", "share": 0.0005, "zero_share": 0.4678}, {"family": "PET SUPPLIES", "share": 0.0003, "zero_share": 0.5462}, {"family": "BEAUTY", "share": 0.0003, "zero_share": 0.2628}, {"family": "SCHOOL AND OFFICE SUPPLIES", "share": 0.0003, "zero_share": 0.7408}, {"family": "MAGAZINES", "share": 0.0002, "zero_share": 0.5654}, {"family": "HARDWARE", "share": 0.0001, "zero_share": 0.4786}, {"family": "HOME APPLIANCES", "share": 0.0, "zero_share": 0.7352}, {"family": "BABY CARE", "share": 0.0, "zero_share": 0.9413}, {"family": "BOOKS", "share": 0.0, "zero_share": 0.9696}], "weekly_total": {"date": ["2013-01-13", "2013-01-20", "2013-01-27", "2013-02-03", "2013-02-10", "2013-02-17", "2013-02-24", "2013-03-03", "2013-03-10", "2013-03-17", "2013-03-24", "2013-03-31", "2013-04-07", "2013-04-14", "2013-04-21", "2013-04-28", "2013-05-05", "2013-05-12", "2013-05-19", "2013-05-26", "2013-06-02", "2013-06-09", "2013-06-16", "2013-06-23", "2013-06-30", "2013-07-07", "2013-07-14", "2013-07-21", "2013-07-28", "2013-08-04", "2013-08-11", "2013-08-18", "2013-08-25", "2013-09-01", "2013-09-08", "2013-09-15", "2013-09-22", "2013-09-29", "2013-10-06", "2013-10-13", "2013-10-20", "2013-10-27", "2013-11-03", "2013-11-10", "2013-11-17", "2013-11-24", "2013-12-01", "2013-12-08", "2013-12-15", "2013-12-22", "2013-12-29", "2014-01-05", "2014-01-12", "2014-01-19", "2014-01-26", "2014-02-02", "2014-02-09", "2014-02-16", "2014-02-23", "2014-03-02", "2014-03-09", "2014-03-16", "2014-03-23", "2014-03-30", "2014-04-06", "2014-04-13", "2014-04-20", "2014-04-27", "2014-05-04", "2014-05-11", "2014-05-18", "2014-05-25", "2014-06-01", "2014-06-08", "2014-06-15", "2014-06-22", "2014-06-29", "2014-07-06", "2014-07-13", "2014-07-20", "2014-07-27", "2014-08-03", "2014-08-10", "2014-08-17", "2014-08-24", "2014-08-31", "2014-09-07", "2014-09-14", "2014-09-21", "2014-09-28", "2014-10-05", "2014-10-12", "2014-10-19", "2014-10-26", "2014-11-02", "2014-11-09", "2014-11-16", "2014-11-23", "2014-11-30", "2014-12-07", "2014-12-14", "2014-12-21", "2014-12-28", "2015-01-04", "2015-01-11", "2015-01-18", "2015-01-25", "2015-02-01", "2015-02-08", "2015-02-15", "2015-02-22", "2015-03-01", "2015-03-08", "2015-03-15", "2015-03-22", "2015-03-29", "2015-04-05", "2015-04-12", "2015-04-19", "2015-04-26", "2015-05-03", "2015-05-10", "2015-05-17", "2015-05-24", "2015-05-31", "2015-06-07", "2015-06-14", "2015-06-21", "2015-06-28", "2015-07-05", "2015-07-12", "2015-07-19", "2015-07-26", "2015-08-02", "2015-08-09", "2015-08-16", "2015-08-23", "2015-08-30", "2015-09-06", "2015-09-13", "2015-09-20", "2015-09-27", "2015-10-04", "2015-10-11", "2015-10-18", "2015-10-25", "2015-11-01", "2015-11-08", "2015-11-15", "2015-11-22", "2015-11-29", "2015-12-06", "2015-12-13", "2015-12-20", "2015-12-27", "2016-01-03", "2016-01-10", "2016-01-17", "2016-01-24", "2016-01-31", "2016-02-07", "2016-02-14", "2016-02-21", "2016-02-28", "2016-03-06", "2016-03-13", "2016-03-20", "2016-03-27", "2016-04-03", "2016-04-10", "2016-04-17", "2016-04-24", "2016-05-01", "2016-05-08", "2016-05-15", "2016-05-22", "2016-05-29", "2016-06-05", "2016-06-12", "2016-06-19", "2016-06-26", "2016-07-03", "2016-07-10", "2016-07-17", "2016-07-24", "2016-07-31", "2016-08-07", "2016-08-14", "2016-08-21", "2016-08-28", "2016-09-04", "2016-09-11", "2016-09-18", "2016-09-25", "2016-10-02", "2016-10-09", "2016-10-16", "2016-10-23", "2016-10-30", "2016-11-06", "2016-11-13", "2016-11-20", "2016-11-27", "2016-12-04", "2016-12-11", "2016-12-18", "2016-12-25", "2017-01-01", "2017-01-08", "2017-01-15", "2017-01-22", "2017-01-29", "2017-02-05", "2017-02-12", "2017-02-19", "2017-02-26", "2017-03-05", "2017-03-12", "2017-03-19", "2017-03-26", "2017-04-02", "2017-04-09", "2017-04-16", "2017-04-23", "2017-04-30", "2017-05-07", "2017-05-14", "2017-05-21", "2017-05-28", "2017-06-04", "2017-06-11", "2017-06-18", "2017-06-25", "2017-07-02", "2017-07-09", "2017-07-16", "2017-07-23", "2017-07-30", "2017-08-06", "2017-08-13"], "units_per_day": [339088.0, 338287.0, 324595.0, 353842.0, 334639.0, 345801.0, 339600.0, 375804.0, 368055.0, 348166.0, 345961.0, 358092.0, 407698.0, 359330.0, 363751.0, 348433.0, 424367.0, 365914.0, 374981.0, 358138.0, 396785.0, 403728.0, 357925.0, 367997.0, 368171.0, 409402.0, 351242.0, 354642.0, 348910.0, 404377.0, 376140.0, 368491.0, 363358.0, 399951.0, 427791.0, 374283.0, 371142.0, 367563.0, 434028.0, 376966.0, 380839.0, 361842.0, 402002.0, 430050.0, 402410.0, 392998.0, 418503.0, 469883.0, 470790.0, 565364.0, 488607.0, 645562.0, 639041.0, 615643.0, 600374.0, 545483.0, 437637.0, 426505.0, 407926.0, 491996.0, 712350.0, 623876.0, 628050.0, 626440.0, 523116.0, 423125.0, 423760.0, 411051.0, 467988.0, 422689.0, 428693.0, 407191.0, 440327.0, 473365.0, 418055.0, 433220.0, 410774.0, 687441.0, 613473.0, 617195.0, 600755.0, 568346.0, 436374.0, 425339.0, 426091.0, 444470.0, 754150.0, 652030.0, 656578.0, 628190.0, 742430.0, 664766.0, 662879.0, 631922.0, 607327.0, 757677.0, 642541.0, 643638.0, 663037.0, 760792.0, 752110.0, 835809.0, 766875.0, 654527.0, 523285.0, 476065.0, 467000.0, 485345.0, 504717.0, 447845.0, 512209.0, 499163.0, 533000.0, 494368.0, 484595.0, 473325.0, 540976.0, 508685.0, 497729.0, 481897.0, 537096.0, 537270.0, 544439.0, 525985.0, 621151.0, 793606.0, 698175.0, 708468.0, 700714.0, 810566.0, 726500.0, 696069.0, 682057.0, 742899.0, 710327.0, 753479.0, 695672.0, 711826.0, 886534.0, 760610.0, 761920.0, 737431.0, 861735.0, 792020.0, 756612.0, 728173.0, 674187.0, 854197.0, 722041.0, 732147.0, 723568.0, 860355.0, 803387.0, 917953.0, 897002.0, 852140.0, 866283.0, 751918.0, 738342.0, 738880.0, 781188.0, 759748.0, 758191.0, 732414.0, 861384.0, 737933.0, 735416.0, 707933.0, 835705.0, 782900.0, 762566.0, 1068584.0, 806371.0, 838141.0, 780822.0, 758600.0, 734228.0, 872991.0, 723310.0, 740676.0, 729834.0, 790078.0, 773147.0, 712558.0, 702609.0, 726036.0, 791888.0, 689759.0, 735946.0, 700181.0, 821541.0, 784574.0, 726369.0, 715745.0, 791335.0, 815247.0, 748235.0, 729708.0, 698804.0, 873741.0, 832513.0, 810326.0, 787971.0, 893200.0, 883631.0, 917121.0, 993541.0, 857947.0, 1058621.0, 843202.0, 844510.0, 802200.0, 900921.0, 815150.0, 787118.0, 787116.0, 963490.0, 843999.0, 854067.0, 848484.0, 918541.0, 865185.0, 804930.0, 830781.0, 826758.0, 986075.0, 810409.0, 873160.0, 835286.0, 945040.0, 890120.0, 834293.0, 824490.0, 872354.0, 886721.0, 821216.0, 820619.0, 845973.0, 915742.0, 769343.0]}, "weekday": {"Mon": -0.0397, "Tue": -0.1062, "Wed": -0.0543, "Thu": -0.2059, "Fri": -0.0534, "Sat": 0.1969, "Sun": 0.2707}, "day_of_month": [0.1159, 0.2016, 0.1104, 0.1696, 0.0724, 0.0006, 0.0201, -0.0217, -0.026, -0.0714, 0.0256, -0.0257, -0.0594, -0.0926, -0.0426, 0.0068, -0.0216, 0.0057, -0.0427, -0.0324, 0.0181, -0.0222, 0.0082, -0.0436, -0.048, -0.0489, -0.1111, -0.0202, -0.0293, 0.0007, 0.0014], "promo": {"naive": 12.519313092453489, "within": 1.2583896990014096, "within_month": 1.1909628832705756, "by_family": [{"family": "LADIESWEAR", "lift": 1.03}, {"family": "PREPARED FOODS", "lift": 1.051}, {"family": "PERSONAL CARE", "lift": 1.059}, {"family": "DELI", "lift": 1.081}, {"family": "HOME CARE", "lift": 1.086}, {"family": "BREAD/BAKERY", "lift": 1.1}, {"family": "PRODUCE", "lift": 1.121}, {"family": "POULTRY", "lift": 1.135}, {"family": "DAIRY", "lift": 1.139}, {"family": "EGGS", "lift": 1.15}, {"family": "CLEANING", "lift": 1.161}, {"family": "MEATS", "lift": 1.215}, {"family": "AUTOMOTIVE", "lift": 1.229}, {"family": "PLAYERS AND ELECTRONICS", "lift": 1.231}, {"family": "CELEBRATION", "lift": 1.236}, {"family": "GROCERY II", "lift": 1.251}, {"family": "SEAFOOD", "lift": 1.269}, {"family": "BEVERAGES", "lift": 1.29}, {"family": "LAWN AND GARDEN", "lift": 1.352}, {"family": "PET SUPPLIES", "lift": 1.388}, {"family": "BEAUTY", "lift": 1.452}, {"family": "HOME AND KITCHEN I", "lift": 1.453}, {"family": "HOME AND KITCHEN II", "lift": 1.471}, {"family": "LINGERIE", "lift": 1.471}, {"family": "LIQUOR,WINE,BEER", "lift": 1.482}, {"family": "MAGAZINES", "lift": 1.5}, {"family": "FROZEN FOODS", "lift": 1.574}, {"family": "GROCERY I", "lift": 1.732}, {"family": "HARDWARE", "lift": 1.902}, {"family": "HOME APPLIANCES", "lift": 2.796}, {"family": "BABY CARE", "lift": 3.122}, {"family": "SCHOOL AND OFFICE SUPPLIES", "lift": 15.642}]}, "holiday": {"median": 0.0710828349591579, "p10": -0.2720595903777714, "p90": 0.38370615813517994}, "stores": [{"store_nbr": 44, "city": "Quito", "type": "A", "units_per_day": 46211.9823, "share": 0.054}, {"store_nbr": 45, "city": "Quito", "type": "A", "units_per_day": 42537.0983, "share": 0.0497}, {"store_nbr": 47, "city": "Quito", "type": "A", "units_per_day": 39952.0634, "share": 0.0467}, {"store_nbr": 3, "city": "Quito", "type": "D", "units_per_day": 38380.354, "share": 0.0449}, {"store_nbr": 49, "city": "Quito", "type": "A", "units_per_day": 36935.0153, "share": 0.0432}, {"store_nbr": 46, "city": "Quito", "type": "A", "units_per_day": 31882.4852, "share": 0.0373}, {"store_nbr": 48, "city": "Quito", "type": "A", "units_per_day": 26502.8476, "share": 0.031}, {"store_nbr": 51, "city": "Guayaquil", "type": "A", "units_per_day": 23631.2121, "share": 0.0276}, {"store_nbr": 8, "city": "Quito", "type": "D", "units_per_day": 23131.3138, "share": 0.027}, {"store_nbr": 50, "city": "Ambato", "type": "A", "units_per_day": 21652.9864, "share": 0.0253}, {"store_nbr": 7, "city": "Quito", "type": "D", "units_per_day": 21048.2826, "share": 0.0246}, {"store_nbr": 11, "city": "Cayambe", "type": "B", "units_per_day": 20373.2555, "share": 0.0238}, {"store_nbr": 9, "city": "Quito", "type": "B", "units_per_day": 19289.1545, "share": 0.0225}, {"store_nbr": 6, "city": "Quito", "type": "D", "units_per_day": 18688.2737, "share": 0.0218}, {"store_nbr": 24, "city": "Guayaquil", "type": "D", "units_per_day": 17878.7434, "share": 0.0209}, {"store_nbr": 39, "city": "Cuenca", "type": "B", "units_per_day": 16471.6738, "share": 0.0193}, {"store_nbr": 20, "city": "Quito", "type": "B", "units_per_day": 15913.0244, "share": 0.0186}, {"store_nbr": 2, "city": "Quito", "type": "D", "units_per_day": 15704.0703, "share": 0.0184}, {"store_nbr": 27, "city": "Daule", "type": "D", "units_per_day": 15449.4653, "share": 0.0181}, {"store_nbr": 40, "city": "Machala", "type": "C", "units_per_day": 15440.2868, "share": 0.018}, {"store_nbr": 28, "city": "Guayaquil", "type": "E", "units_per_day": 15067.4447, "share": 0.0176}, {"store_nbr": 17, "city": "Quito", "type": "C", "units_per_day": 14833.7408, "share": 0.0173}, {"store_nbr": 43, "city": "Esmeraldas", "type": "E", "units_per_day": 14477.4171, "share": 0.0169}, {"store_nbr": 37, "city": "Cuenca", "type": "D", "units_per_day": 14034.3433, "share": 0.0164}, {"store_nbr": 4, "city": "Quito", "type": "D", "units_per_day": 13772.8499, "share": 0.0161}, {"store_nbr": 42, "city": "Cuenca", "type": "D", "units_per_day": 13504.339, "share": 0.0158}, {"store_nbr": 31, "city": "Babahoyo", "type": "B", "units_per_day": 13299.1764, "share": 0.0155}, {"store_nbr": 38, "city": "Loja", "type": "D", "units_per_day": 13242.2374, "share": 0.0155}, {"store_nbr": 21, "city": "Santo Domingo", "type": "B", "units_per_day": 13128.0027, "share": 0.0153}, {"store_nbr": 41, "city": "Machala", "type": "D", "units_per_day": 12974.0718, "share": 0.0152}, {"store_nbr": 29, "city": "Guayaquil", "type": "E", "units_per_day": 12379.1902, "share": 0.0145}, {"store_nbr": 36, "city": "Libertad", "type": "E", "units_per_day": 12112.0287, "share": 0.0142}, {"store_nbr": 53, "city": "Manta", "type": "D", "units_per_day": 11945.1066, "share": 0.014}, {"store_nbr": 52, "city": "Manta", "type": "A", "units_per_day": 11877.3997, "share": 0.0139}, {"store_nbr": 18, "city": "Quito", "type": "B", "units_per_day": 11339.8511, "share": 0.0133}, {"store_nbr": 34, "city": "Guayaquil", "type": "B", "units_per_day": 11322.3362, "share": 0.0132}, {"store_nbr": 1, "city": "Quito", "type": "D", "units_per_day": 10733.5606, "share": 0.0125}, {"store_nbr": 5, "city": "Santo Domingo", "type": "D", "units_per_day": 10079.2777, "share": 0.0118}, {"store_nbr": 33, "city": "Quevedo", "type": "C", "units_per_day": 9693.1769, "share": 0.0113}, {"store_nbr": 25, "city": "Salinas", "type": "D", "units_per_day": 9415.2733, "share": 0.011}, {"store_nbr": 19, "city": "Guaranda", "type": "C", "units_per_day": 9342.7832, "share": 0.0109}, {"store_nbr": 54, "city": "El Carmen", "type": "C", "units_per_day": 9115.9805, "share": 0.0107}, {"store_nbr": 23, "city": "Ambato", "type": "D", "units_per_day": 8396.0201, "share": 0.0098}, {"store_nbr": 14, "city": "Riobamba", "type": "C", "units_per_day": 8225.9445, "share": 0.0096}, {"store_nbr": 15, "city": "Ibarra", "type": "C", "units_per_day": 8173.8616, "share": 0.0096}, {"store_nbr": 12, "city": "Latacunga", "type": "C", "units_per_day": 7903.5779, "share": 0.0092}, {"store_nbr": 13, "city": "Latacunga", "type": "C", "units_per_day": 6937.9144, "share": 0.0081}, {"store_nbr": 22, "city": "Puyo", "type": "C", "units_per_day": 6683.7631, "share": 0.0078}, {"store_nbr": 16, "city": "Santo Domingo", "type": "C", "units_per_day": 6534.7199, "share": 0.0076}, {"store_nbr": 10, "city": "Quito", "type": "C", "units_per_day": 6441.73, "share": 0.0075}, {"store_nbr": 30, "city": "Guayaquil", "type": "C", "units_per_day": 5754.2636, "share": 0.0067}, {"store_nbr": 35, "city": "Playas", "type": "C", "units_per_day": 5662.2528, "share": 0.0066}, {"store_nbr": 26, "city": "Guayaquil", "type": "D", "units_per_day": 5123.7755, "share": 0.006}, {"store_nbr": 32, "city": "Guayaquil", "type": "C", "units_per_day": 4980.799, "share": 0.0058}], "cities": [{"city": "Quito", "stores": 18, "share": 0.5064}, {"city": "Guayaquil", "stores": 8, "share": 0.1124}, {"city": "Cuenca", "stores": 3, "share": 0.0514}, {"city": "Ambato", "stores": 2, "share": 0.0351}, {"city": "Santo Domingo", "stores": 3, "share": 0.0348}, {"city": "Machala", "stores": 2, "share": 0.0332}, {"city": "Manta", "stores": 2, "share": 0.0278}, {"city": "Cayambe", "stores": 1, "share": 0.0238}, {"city": "Daule", "stores": 1, "share": 0.0181}, {"city": "Latacunga", "stores": 2, "share": 0.0173}, {"city": "Esmeraldas", "stores": 1, "share": 0.0169}, {"city": "Babahoyo", "stores": 1, "share": 0.0155}, {"city": "Loja", "stores": 1, "share": 0.0155}, {"city": "Libertad", "stores": 1, "share": 0.0142}, {"city": "Quevedo", "stores": 1, "share": 0.0113}, {"city": "Salinas", "stores": 1, "share": 0.011}, {"city": "Guaranda", "stores": 1, "share": 0.0109}, {"city": "El Carmen", "stores": 1, "share": 0.0107}, {"city": "Riobamba", "stores": 1, "share": 0.0096}, {"city": "Ibarra", "stores": 1, "share": 0.0096}, {"city": "Puyo", "stores": 1, "share": 0.0078}, {"city": "Playas", "stores": 1, "share": 0.0066}], "oil": {"level_corr": -0.7881101598910076, "change_corr": 0.061118018815026195}, "transactions_corr": 0.8373836801431722}, "prophet": {"results": [{"split": "Goodness of fit", "model": "Prophet", "WAPE": 0.109347, "Bias": -0.013772, "MAPE": 0.311977, "MAE": 50.537697, "RMSE": 254.881159, "RMSLE": 0.396754, "R\u00b2": 0.961559}, {"split": "Cross-validation", "model": "Last week", "WAPE": 0.172219, "Bias": -0.028987, "MAPE": 0.503434, "MAE": 83.891349, "RMSE": 342.850155, "RMSLE": 0.565762, "R\u00b2": 0.936491}, {"split": "Cross-validation", "model": "4-week weekday mean", "WAPE": 0.160739, "Bias": 0.001641, "MAPE": 0.455135, "MAE": 78.298977, "RMSE": 319.041401, "RMSLE": 0.512447, "R\u00b2": 0.945005}, {"split": "Cross-validation", "model": "Prophet", "WAPE": 0.132235, "Bias": -0.007641, "MAPE": 0.372472, "MAE": 64.413948, "RMSE": 256.246844, "RMSLE": 0.458459, "R\u00b2": 0.964523}, {"split": "Test", "model": "Last week", "WAPE": 0.172382, "Bias": -0.016544, "MAPE": 0.457417, "MAE": 80.970154, "RMSE": 307.091241, "RMSLE": 0.587394, "R\u00b2": 0.94158}, {"split": "Test", "model": "4-week weekday mean", "WAPE": 0.165072, "Bias": 0.015642, "MAPE": 0.404483, "MAE": 77.536549, "RMSE": 278.637089, "RMSLE": 0.510067, "R\u00b2": 0.951905}, {"split": "Test", "model": "Prophet", "WAPE": 0.137919, "Bias": -0.009017, "MAPE": 0.370144, "MAE": 64.782706, "RMSE": 232.426828, "RMSLE": 0.466906, "R\u00b2": 0.966535}], "per_window": [{"model": "Last week", "daily 2017-04-26": 0.176082, "daily 2017-05-24": 0.167464, "daily 2017-06-21": 0.17316, "daily 2017-07-19": 0.172382, "weekly 2017-04-26": 0.093075, "weekly 2017-05-24": 0.098, "weekly 2017-06-21": 0.094675, "weekly 2017-07-19": 0.10381}, {"model": "4-week weekday mean", "daily 2017-04-26": 0.18298, "daily 2017-05-24": 0.157145, "daily 2017-06-21": 0.141561, "daily 2017-07-19": 0.165072, "weekly 2017-04-26": 0.111444, "weekly 2017-05-24": 0.088986, "weekly 2017-06-21": 0.093057, "weekly 2017-07-19": 0.106162}, {"model": "Prophet", "daily 2017-04-26": 0.149396, "daily 2017-05-24": 0.128761, "daily 2017-06-21": 0.118161, "daily 2017-07-19": 0.137919, "weekly 2017-04-26": 0.098059, "weekly 2017-05-24": 0.087866, "weekly 2017-06-21": 0.080908, "weekly 2017-07-19": 0.09158}], "typical": [{"metric": "WAPE", "fit": 0.283411, "cv": 0.305187, "test": 0.311306}, {"metric": "Bias", "fit": -0.067613, "cv": -0.023375, "test": -0.025663}, {"metric": "MAPE", "fit": 0.333894, "cv": 0.338174, "test": 0.324579}, {"metric": "MAE", "fit": 11.792176, "cv": 13.321199, "test": 13.002891}, {"metric": "RMSE", "fit": 18.724652, "cv": 19.123059, "test": 17.305025}, {"metric": "RMSLE", "fit": 0.328172, "cv": 0.362325, "test": 0.351243}, {"metric": "R\u00b2", "fit": 0.447083, "cv": 0.166385, "test": 0.060787}], "series": {"active": 1668, "total": 1782, "good_share": 0.3579136690647482, "good_units": 0.8488277244740022}, "by_week": [{"week": "1", "unit share": 0.244317, "Last week": 0.135037, "4-week weekday mean": 0.135075, "Prophet": 0.116661}, {"week": "2", "unit share": 0.267359, "Last week": 0.167655, "4-week weekday mean": 0.152034, "Prophet": 0.139556}, {"week": "3", "unit share": 0.258185, "Last week": 0.175218, "4-week weekday mean": 0.154995, "Prophet": 0.122735}, {"week": "4", "unit share": 0.23014, "Last week": 0.214336, "4-week weekday mean": 0.223368, "Prophet": 0.17562}], "by_volume": [{"volume": "<1 / day", "unit share": 0.000136, "Last week": 1.198243, "4-week weekday mean": 1.166876, "Prophet": 1.018348}, {"volume": "1\u201310", "unit share": 0.004491, "Last week": 0.830658, "4-week weekday mean": 0.781027, "Prophet": 0.739692}, {"volume": "10\u2013100", "unit share": 0.020354, "Last week": 0.367493, "4-week weekday mean": 0.320384, "Prophet": 0.351853}, {"volume": ">100", "unit share": 0.975019, "Last week": 0.165133, "4-week weekday mean": 0.158853, "Prophet": 0.130559}], "by_family": [{"family": "GROCERY I", "unit share": 0.294657, "Last week": 0.145504, "4-week weekday mean": 0.140595, "Prophet": 0.110006, "fresh": false}, {"family": "BEVERAGES", "unit share": 0.228352, "Last week": 0.20261, "4-week weekday mean": 0.172256, "Prophet": 0.1503, "fresh": false}, {"family": "PRODUCE", "unit share": 0.148163, "Last week": 0.105916, "4-week weekday mean": 0.111551, "Prophet": 0.080816, "fresh": true}, {"family": "CLEANING", "unit share": 0.08268, "Last week": 0.251666, "4-week weekday mean": 0.271811, "Prophet": 0.214253, "fresh": false}, {"family": "DAIRY", "unit share": 0.054255, "Last week": 0.119197, "4-week weekday mean": 0.14209, "Prophet": 0.100161, "fresh": true}, {"family": "BREAD/BAKERY", "unit share": 0.034446, "Last week": 0.132612, "4-week weekday mean": 0.140125, "Prophet": 0.115513, "fresh": true}, {"family": "POULTRY", "unit share": 0.024602, "Last week": 0.15009, "4-week weekday mean": 0.142025, "Prophet": 0.130226, "fresh": true}, {"family": "MEATS", "unit share": 0.024315, "Last week": 0.157139, "4-week weekday mean": 0.142272, "Prophet": 0.13027, "fresh": true}, {"family": "PERSONAL CARE", "unit share": 0.020412, "Last week": 0.224634, "4-week weekday mean": 0.200657, "Prophet": 0.164291, "fresh": false}, {"family": "HOME CARE", "unit share": 0.019721, "Last week": 0.216685, "4-week weekday mean": 0.209149, "Prophet": 0.181063, "fresh": false}, {"family": "DELI", "unit share": 0.019589, "Last week": 0.163838, "4-week weekday mean": 0.156076, "Prophet": 0.134903, "fresh": true}, {"family": "EGGS", "unit share": 0.012686, "Last week": 0.20869, "4-week weekday mean": 0.187167, "Prophet": 0.185986, "fresh": true}, {"family": "FROZEN FOODS", "unit share": 0.008367, "Last week": 0.226976, "4-week weekday mean": 0.197001, "Prophet": 0.16678, "fresh": false}, {"family": "LIQUOR,WINE,BEER", "unit share": 0.006468, "Last week": 0.335128, "4-week weekday mean": 0.305044, "Prophet": 0.614173, "fresh": false}, {"family": "PREPARED FOODS", "unit share": 0.005685, "Last week": 0.204326, "4-week weekday mean": 0.182686, "Prophet": 0.17989, "fresh": true}], "coverage": [{"volume": "<1 / day", "all days": 0.866947, "days with sales": 0.470101, "range width \u00f7 P50": 1.289634}, {"volume": "1\u201310", "all days": 0.697076, "days with sales": 0.745009, "range width \u00f7 P50": 1.878032}, {"volume": "10\u2013100", "all days": 0.765528, "days with sales": 0.766301, "range width \u00f7 P50": 1.151274}, {"volume": ">100", "all days": 0.756555, "days with sales": 0.756555, "range width \u00f7 P50": 0.382248}, {"volume": "all series", "all days": 0.761785, "days with sales": 0.7496, "range width \u00f7 P50": 0.83893}], "orders": [{"policy": "4-week weekday mean", "left over (waste risk)": 0.089849, "short (lost sales)": 0.041875}, {"policy": "order at P10", "left over (waste risk)": 0.008175, "short (lost sales)": 0.15065}, {"policy": "order at P50", "left over (waste risk)": 0.054915, "short (lost sales)": 0.049917}, {"policy": "order at P90", "left over (waste risk)": 0.19611, "short (lost sales)": 0.009075}], "plan_check": {"full": 0.1379193650846705, "shipped": 0.14024411966109734, "full_late": 0.15218127488135605, "shipped_late": 0.15776832196363538}, "per_store_fresh": [{"family": "PRODUCE", "avg weekly units per store": 16076.230611, "avg weekly miss (units)": 647.880722, "miss %": 0.040301}, {"family": "DAIRY", "avg weekly units per store": 5886.875, "avg weekly miss (units)": 328.142254, "miss %": 0.055741}, {"family": "BREAD/BAKERY", "avg weekly units per store": 3737.576227, "avg weekly miss (units)": 263.725746, "miss %": 0.070561}, {"family": "POULTRY", "avg weekly units per store": 2669.408981, "avg weekly miss (units)": 175.859562, "miss %": 0.06588}, {"family": "MEATS", "avg weekly units per store": 2638.297799, "avg weekly miss (units)": 173.491292, "miss %": 0.065759}, {"family": "DELI", "avg weekly units per store": 2125.482111, "avg weekly miss (units)": 159.764442, "miss %": 0.075166}, {"family": "EGGS", "avg weekly units per store": 1376.490741, "avg weekly miss (units)": 142.793234, "miss %": 0.103737}, {"family": "PREPARED FOODS", "avg weekly units per store": 616.853519, "avg weekly miss (units)": 64.543788, "miss %": 0.104634}, {"family": "SEAFOOD", "avg weekly units per store": 139.578732, "avg weekly miss (units)": 15.690144, "miss %": 0.112411}], "example": {"date": ["2017-05-24", "2017-05-25", "2017-05-26", "2017-05-27", "2017-05-28", "2017-05-29", "2017-05-30", "2017-05-31", "2017-06-01", "2017-06-02", "2017-06-03", "2017-06-04", "2017-06-05", "2017-06-06", "2017-06-07", "2017-06-08", "2017-06-09", "2017-06-10", "2017-06-11", "2017-06-12", "2017-06-13", "2017-06-14", "2017-06-15", "2017-06-16", "2017-06-17", "2017-06-18", "2017-06-19", "2017-06-20", "2017-06-21", "2017-06-22", "2017-06-23", "2017-06-24", "2017-06-25", "2017-06-26", "2017-06-27", "2017-06-28", "2017-06-29", "2017-06-30", "2017-07-01", "2017-07-02", "2017-07-03", "2017-07-04", "2017-07-05", "2017-07-06", "2017-07-07", "2017-07-08", "2017-07-09", "2017-07-10", "2017-07-11", "2017-07-12", "2017-07-13", "2017-07-14", "2017-07-15", "2017-07-16", "2017-07-17", "2017-07-18", "2017-07-19", "2017-07-20", "2017-07-21", "2017-07-22", "2017-07-23", "2017-07-24", "2017-07-25", "2017-07-26", "2017-07-27", "2017-07-28", "2017-07-29", "2017-07-30", "2017-07-31", "2017-08-01", "2017-08-02", "2017-08-03", "2017-08-04", "2017-08-05", "2017-08-06", "2017-08-07", "2017-08-08", "2017-08-09", "2017-08-10", "2017-08-11", "2017-08-12", "2017-08-13", "2017-08-14", "2017-08-15"], "sales": [12630.2, 6523.2, 10917.5, 10246.8, 12413.3, 8580.4, 7620.8, 13050.5, 8069.8, 9086.2, 12710.3, 13958.7, 9131.4, 7045.9, 14155.0, 6668.4, 8422.3, 11540.7, 14717.9, 8154.2, 7818.7, 12725.1, 7135.1, 9952.4, 14135.1, 11248.4, 9003.1, 7949.4, 12594.2, 6547.0, 8548.3, 11121.4, 13190.7, 8490.4, 7622.0, 12995.5, 7021.3, 9282.3, 13668.0, 15159.4, 9810.3, 7531.4, 13288.1, 6655.3, 9104.3, 11992.0, 13903.6, 8837.9, 7025.8, 12801.5, 6407.5, 8117.4, 11570.6, 13383.6, 9125.7, 6988.0, 12558.2, 7242.1, 8445.6, 11227.4, 13070.1, 8716.8, 6774.9, 11827.3, 6695.3, 8225.9, 11811.6, 12653.7, 8991.7, 8505.2, 14145.9, 7084.9, 8396.1, 10463.0, 12913.6, 8041.4, 6944.1, 11384.7, 6172.1, 9311.5, 9153.4, 11201.8, 8735.7, 7239.6], "fit": [13050.5, 7051.4, 11092.6, 12037.4, 12865.7, 8729.3, 7586.1, 13079.8, 7453.3, 9281.2, 12761.4, 13656.9, 8514.4, 7395.0, 13210.0, 6903.4, 8595.5, 11813.5, 12761.6, 8670.3, 7519.6, 13279.4, 6993.7, 8777.7, 12035.4, 12838.1, 8700.5, 7527.0, 13125.5, 6967.9, 8602.5, 11704.0, 12465.8, 8438.5, 7294.7, 12846.6, 6921.8, 8586.0, 12814.2, 13666.3, 9291.6, 8048.5, 12684.8, 6889.4, 8568.9, 11771.6, 12565.2, 8543.8, 7441.6, 12761.7, 6888.0, 8568.6, 11739.4, 12494.8, 8501.6, 7385.2, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null], "p10": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 11238.1, 6207.6, 7754.0, 10547.4, 11336.2, 7625.6, 6706.1, 11471.9, 6032.3, 7699.6, 10596.1, 11304.2, 7470.5, 7196.9, 12396.5, 6620.4, 8203.6, 10397.5, 10909.3, 7561.1, 6254.9, 11049.8, 5984.3, 8590.3, 9961.1, 10786.1, 7297.7, 6524.5], "p50": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 12933.3, 6996.1, 8707.8, 11961.5, 12798.3, 8688.2, 7528.2, 12938.5, 7017.3, 8709.5, 11930.7, 12715.8, 8603.6, 8131.4, 13884.0, 7519.1, 9325.6, 11643.1, 12377.8, 8404.1, 7278.5, 12548.1, 6778.5, 9834.7, 11592.7, 12392.3, 8448.4, 7349.4], "p90": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 14585.0, 8021.7, 9854.7, 13804.4, 14406.8, 9900.9, 8423.2, 14718.6, 7928.3, 9940.1, 13665.2, 14537.0, 9986.5, 9397.7, 15713.8, 8579.9, 10628.5, 13257.9, 14119.1, 9599.8, 8076.0, 14211.9, 7608.3, 11161.8, 13157.9, 14084.1, 9656.8, 8566.1]}, "forward": {"date": ["2017-06-21", "2017-06-22", "2017-06-23", "2017-06-24", "2017-06-25", "2017-06-26", "2017-06-27", "2017-06-28", "2017-06-29", "2017-06-30", "2017-07-01", "2017-07-02", "2017-07-03", "2017-07-04", "2017-07-05", "2017-07-06", "2017-07-07", "2017-07-08", "2017-07-09", "2017-07-10", "2017-07-11", "2017-07-12", "2017-07-13", "2017-07-14", "2017-07-15", "2017-07-16", "2017-07-17", "2017-07-18", "2017-07-19", "2017-07-20", "2017-07-21", "2017-07-22", "2017-07-23", "2017-07-24", "2017-07-25", "2017-07-26", "2017-07-27", "2017-07-28", "2017-07-29", "2017-07-30", "2017-07-31", "2017-08-01", "2017-08-02", "2017-08-03", "2017-08-04", "2017-08-05", "2017-08-06", "2017-08-07", "2017-08-08", "2017-08-09", "2017-08-10", "2017-08-11", "2017-08-12", "2017-08-13", "2017-08-14", "2017-08-15", "2017-08-16", "2017-08-17", "2017-08-18", "2017-08-19", "2017-08-20", "2017-08-21", "2017-08-22", "2017-08-23", "2017-08-24", "2017-08-25", "2017-08-26", "2017-08-27", "2017-08-28", "2017-08-29", "2017-08-30", "2017-08-31", "2017-09-01", "2017-09-02", "2017-09-03", "2017-09-04", "2017-09-05", "2017-09-06", "2017-09-07", "2017-09-08", "2017-09-09", "2017-09-10", "2017-09-11", "2017-09-12"], "actual": [766159.0, 609869.0, 761050.0, 963268.0, 1092611.0, 755368.0, 682218.0, 731897.0, 630812.0, 802273.0, 1207530.0, 1296379.0, 925143.0, 832359.0, 844302.0, 700272.0, 805792.0, 998347.0, 1100833.0, 804159.0, 730535.0, 748800.0, 629651.0, 765490.0, 969077.0, 1100804.0, 818326.0, 730134.0, 767979.0, 688288.0, 782418.0, 932902.0, 1024289.0, 816564.0, 713582.0, 740653.0, 659850.0, 835100.0, 1032311.0, 1123752.0, 885857.0, 988528.0, 964712.0, 728068.0, 827776.0, 965694.0, 1049559.0, 797465.0, 717766.0, 734140.0, 651387.0, 826374.0, 792631.0, 865640.0, 760922.0, 762662.0, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null], "p50": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 765069.0, 628459.0, 741918.0, 975164.0, 1061320.0, 779830.0, 733198.0, 776110.0, 653323.0, 768985.0, 1012464.0, 1106789.0, 809440.0, 760165.0, 804738.0, 674816.0, 938092.0, 1242198.0, 1359098.0, 985980.0, 773583.0, 805874.0, 677239.0, 788423.0, 1033661.0, 1122749.0, 816968.0, 762678.0]}}, "gbm": {"results": [{"split": "Goodness of fit", "model": "Gradient boosting", "WAPE": 0.137328, "MAE": 63.551654, "RMSE": 295.923142, "RMSLE": 0.441673, "MAPE": 0.373335, "R\u00b2": 0.947962, "Bias": -0.028289}, {"split": "Cross-validation", "model": "Last week", "WAPE": 0.172219, "MAE": 83.891349, "RMSE": 342.850155, "RMSLE": 0.565762, "MAPE": 0.503434, "R\u00b2": 0.936491, "Bias": -0.028987}, {"split": "Cross-validation", "model": "4-week weekday mean", "WAPE": 0.160739, "MAE": 78.298977, "RMSE": 319.041401, "RMSLE": 0.512447, "MAPE": 0.455135, "R\u00b2": 0.945005, "Bias": 0.001641}, {"split": "Cross-validation", "model": "Gradient boosting", "WAPE": 0.138849, "MAE": 67.636069, "RMSE": 289.793966, "RMSLE": 0.42596, "MAPE": 0.364837, "R\u00b2": 0.954626, "Bias": -0.024859}, {"split": "Test", "model": "Last week", "WAPE": 0.172382, "MAE": 80.970154, "RMSE": 307.091241, "RMSLE": 0.587394, "MAPE": 0.457417, "R\u00b2": 0.94158, "Bias": -0.016544}, {"split": "Test", "model": "4-week weekday mean", "WAPE": 0.165072, "MAE": 77.536549, "RMSE": 278.637089, "RMSLE": 0.510067, "MAPE": 0.404483, "R\u00b2": 0.951905, "Bias": 0.015642}, {"split": "Test", "model": "Gradient boosting", "WAPE": 0.143088, "MAE": 67.210694, "RMSE": 237.76829, "RMSLE": 0.41605, "MAPE": 0.353995, "R\u00b2": 0.964979, "Bias": -0.005961}], "per_window": [{"model": "Last week", "daily 2017-04-26": 0.176082, "daily 2017-05-24": 0.167464, "daily 2017-06-21": 0.17316, "daily 2017-07-19": 0.172382, "weekly 2017-04-26": 0.093075, "weekly 2017-05-24": 0.098, "weekly 2017-06-21": 0.094675, "weekly 2017-07-19": 0.10381}, {"model": "4-week weekday mean", "daily 2017-04-26": 0.18298, "daily 2017-05-24": 0.157145, "daily 2017-06-21": 0.141561, "daily 2017-07-19": 0.165072, "weekly 2017-04-26": 0.111444, "weekly 2017-05-24": 0.088986, "weekly 2017-06-21": 0.093057, "weekly 2017-07-19": 0.106162}, {"model": "Gradient boosting", "daily 2017-04-26": 0.162062, "daily 2017-05-24": 0.139389, "daily 2017-06-21": 0.114397, "daily 2017-07-19": 0.143088, "weekly 2017-04-26": 0.102298, "weekly 2017-05-24": 0.082544, "weekly 2017-06-21": 0.069765, "weekly 2017-07-19": 0.101281}], "typical": [{"metric": "WAPE", "fit": 0.321804, "cv": 0.293718, "test": 0.283662}, {"metric": "MAE", "fit": 13.955531, "cv": 12.491542, "test": 11.549386}, {"metric": "RMSE", "fit": 22.146266, "cv": 19.199732, "test": 16.062257}, {"metric": "RMSLE", "fit": 0.393733, "cv": 0.351043, "test": 0.332781}, {"metric": "MAPE", "fit": 0.368964, "cv": 0.315945, "test": 0.297596}, {"metric": "R\u00b2", "fit": 0.257827, "cv": 0.198089, "test": 0.091245}, {"metric": "Bias", "fit": -0.060478, "cv": -0.045099, "test": -0.031643}], "series": {"active": 1668, "total": 1782, "good_share": 0.3609112709832134, "good_units": 0.85879731069352, "wape_hist": [0, 112, 277, 213, 147, 127, 120, 114, 86, 59, 54, 49, 45, 39, 22, 22, 15, 7, 12, 19, 61, 18, 6, 6, 5, 4, 5, 3, 1, 20], "r2_hist": [37, 6, 15, 22, 26, 46, 68, 105, 148, 218, 163, 138, 111, 117, 117, 101, 89, 76, 57, 8]}, "versus": [{"model": "Prophet", "WAPE": 0.137919, "MAE": 64.782706, "RMSE": 232.426828, "RMSLE": 0.466906, "MAPE": 0.370144, "R\u00b2": 0.966535, "Bias": -0.009017, "WAPE weekly": 0.09158, "WAPE fresh families": 0.104832, "WAPE series >100 / day": 0.130559}, {"model": "Gradient boosting", "WAPE": 0.143088, "MAE": 67.210694, "RMSE": 237.76829, "RMSLE": 0.41605, "MAPE": 0.353995, "R\u00b2": 0.964979, "Bias": -0.005961, "WAPE weekly": 0.101281, "WAPE fresh families": 0.120653, "WAPE series >100 / day": 0.137269}], "by_week": [{"week": "1", "unit share": 0.244317, "Last week": 0.135037, "4-week weekday mean": 0.135075, "Gradient boosting": 0.124742}, {"week": "2", "unit share": 0.267359, "Last week": 0.167655, "4-week weekday mean": 0.152034, "Gradient boosting": 0.143296}, {"week": "3", "unit share": 0.258185, "Last week": 0.175218, "4-week weekday mean": 0.154995, "Gradient boosting": 0.134433}, {"week": "4", "unit share": 0.23014, "Last week": 0.214336, "4-week weekday mean": 0.223368, "Gradient boosting": 0.172034}], "by_volume": [{"volume": "<1 / day", "unit share": 0.000136, "Last week": 1.198243, "4-week weekday mean": 1.166876, "Gradient boosting": 0.827226}, {"volume": "1\u201310", "unit share": 0.004491, "Last week": 0.830658, "4-week weekday mean": 0.781027, "Gradient boosting": 0.666263}, {"volume": "10\u2013100", "unit share": 0.020354, "Last week": 0.367493, "4-week weekday mean": 0.320384, "Gradient boosting": 0.301837}, {"volume": ">100", "unit share": 0.975019, "Last week": 0.165133, "4-week weekday mean": 0.158853, "Gradient boosting": 0.137269}], "by_family": [{"family": "GROCERY I", "unit share": 0.294657, "Last week": 0.145504, "4-week weekday mean": 0.140595, "Gradient boosting": 0.11353, "fresh": false}, {"family": "BEVERAGES", "unit share": 0.228352, "Last week": 0.20261, "4-week weekday mean": 0.172256, "Gradient boosting": 0.154132, "fresh": false}, {"family": "PRODUCE", "unit share": 0.148163, "Last week": 0.105916, "4-week weekday mean": 0.111551, "Gradient boosting": 0.104554, "fresh": true}, {"family": "CLEANING", "unit share": 0.08268, "Last week": 0.251666, "4-week weekday mean": 0.271811, "Gradient boosting": 0.224858, "fresh": false}, {"family": "DAIRY", "unit share": 0.054255, "Last week": 0.119197, "4-week weekday mean": 0.14209, "Gradient boosting": 0.120523, "fresh": true}, {"family": "BREAD/BAKERY", "unit share": 0.034446, "Last week": 0.132612, "4-week weekday mean": 0.140125, "Gradient boosting": 0.126484, "fresh": true}, {"family": "POULTRY", "unit share": 0.024602, "Last week": 0.15009, "4-week weekday mean": 0.142025, "Gradient boosting": 0.131753, "fresh": true}, {"family": "MEATS", "unit share": 0.024315, "Last week": 0.157139, "4-week weekday mean": 0.142272, "Gradient boosting": 0.132465, "fresh": true}, {"family": "PERSONAL CARE", "unit share": 0.020412, "Last week": 0.224634, "4-week weekday mean": 0.200657, "Gradient boosting": 0.154902, "fresh": false}, {"family": "HOME CARE", "unit share": 0.019721, "Last week": 0.216685, "4-week weekday mean": 0.209149, "Gradient boosting": 0.188553, "fresh": false}, {"family": "DELI", "unit share": 0.019589, "Last week": 0.163838, "4-week weekday mean": 0.156076, "Gradient boosting": 0.132247, "fresh": true}, {"family": "EGGS", "unit share": 0.012686, "Last week": 0.20869, "4-week weekday mean": 0.187167, "Gradient boosting": 0.189953, "fresh": true}, {"family": "FROZEN FOODS", "unit share": 0.008367, "Last week": 0.226976, "4-week weekday mean": 0.197001, "Gradient boosting": 0.18676, "fresh": false}, {"family": "LIQUOR,WINE,BEER", "unit share": 0.006468, "Last week": 0.335128, "4-week weekday mean": 0.305044, "Gradient boosting": 0.282251, "fresh": false}, {"family": "PREPARED FOODS", "unit share": 0.005685, "Last week": 0.204326, "4-week weekday mean": 0.182686, "Gradient boosting": 0.186914, "fresh": true}], "coverage": [{"volume": "<1 / day", "all days": 0.816667, "days with sales": 0.436063, "range width \u00f7 P50": 1.261599}, {"volume": "1\u201310", "all days": 0.797187, "days with sales": 0.837256, "range width \u00f7 P50": 1.924123}, {"volume": "10\u2013100", "all days": 0.817857, "days with sales": 0.818683, "range width \u00f7 P50": 1.121658}, {"volume": ">100", "all days": 0.793843, "days with sales": 0.793843, "range width \u00f7 P50": 0.486871}, {"volume": "all series", "all days": 0.804032, "days with sales": 0.801928, "range width \u00f7 P50": 1.077509}], "orders": [{"policy": "4-week weekday mean", "left over (waste risk)": 0.089849, "short (lost sales)": 0.041875}, {"policy": "order at P10", "left over (waste risk)": 0.005683, "short (lost sales)": 0.183852}, {"policy": "order at P50", "left over (waste risk)": 0.079279, "short (lost sales)": 0.041375}, {"policy": "order at P90", "left over (waste risk)": 0.340479, "short (lost sales)": 0.006452}], "per_store_fresh": [{"family": "PRODUCE", "avg weekly units per store": 16076.230611, "avg weekly miss (units)": 1116.399224, "miss %": 0.069444}, {"family": "DAIRY", "avg weekly units per store": 5886.875, "avg weekly miss (units)": 512.046563, "miss %": 0.086981}, {"family": "BREAD/BAKERY", "avg weekly units per store": 3737.576227, "avg weekly miss (units)": 348.821855, "miss %": 0.093328}, {"family": "POULTRY", "avg weekly units per store": 2669.408981, "avg weekly miss (units)": 207.575362, "miss %": 0.077761}, {"family": "MEATS", "avg weekly units per store": 2638.297799, "avg weekly miss (units)": 179.466314, "miss %": 0.068024}, {"family": "DELI", "avg weekly units per store": 2125.482111, "avg weekly miss (units)": 166.131153, "miss %": 0.078162}, {"family": "EGGS", "avg weekly units per store": 1376.490741, "avg weekly miss (units)": 155.88872, "miss %": 0.113251}, {"family": "PREPARED FOODS", "avg weekly units per store": 616.853519, "avg weekly miss (units)": 61.93665, "miss %": 0.100407}, {"family": "SEAFOOD", "avg weekly units per store": 139.578732, "avg weekly miss (units)": 15.869148, "miss %": 0.113693}], "example": {"date": ["2017-05-24", "2017-05-25", "2017-05-26", "2017-05-27", "2017-05-28", "2017-05-29", "2017-05-30", "2017-05-31", "2017-06-01", "2017-06-02", "2017-06-03", "2017-06-04", "2017-06-05", "2017-06-06", "2017-06-07", "2017-06-08", "2017-06-09", "2017-06-10", "2017-06-11", "2017-06-12", "2017-06-13", "2017-06-14", "2017-06-15", "2017-06-16", "2017-06-17", "2017-06-18", "2017-06-19", "2017-06-20", "2017-06-21", "2017-06-22", "2017-06-23", "2017-06-24", "2017-06-25", "2017-06-26", "2017-06-27", "2017-06-28", "2017-06-29", "2017-06-30", "2017-07-01", "2017-07-02", "2017-07-03", "2017-07-04", "2017-07-05", "2017-07-06", "2017-07-07", "2017-07-08", "2017-07-09", "2017-07-10", "2017-07-11", "2017-07-12", "2017-07-13", "2017-07-14", "2017-07-15", "2017-07-16", "2017-07-17", "2017-07-18", "2017-07-19", "2017-07-20", "2017-07-21", "2017-07-22", "2017-07-23", "2017-07-24", "2017-07-25", "2017-07-26", "2017-07-27", "2017-07-28", "2017-07-29", "2017-07-30", "2017-07-31", "2017-08-01", "2017-08-02", "2017-08-03", "2017-08-04", "2017-08-05", "2017-08-06", "2017-08-07", "2017-08-08", "2017-08-09", "2017-08-10", "2017-08-11", "2017-08-12", "2017-08-13", "2017-08-14", "2017-08-15"], "sales": [12630.2, 6523.2, 10917.5, 10246.8, 12413.3, 8580.4, 7620.8, 13050.5, 8069.8, 9086.2, 12710.3, 13958.7, 9131.4, 7045.9, 14155.0, 6668.4, 8422.3, 11540.7, 14717.9, 8154.2, 7818.7, 12725.1, 7135.1, 9952.4, 14135.1, 11248.4, 9003.1, 7949.4, 12594.2, 6547.0, 8548.3, 11121.4, 13190.7, 8490.4, 7622.0, 12995.5, 7021.3, 9282.3, 13668.0, 15159.4, 9810.3, 7531.4, 13288.1, 6655.3, 9104.3, 11992.0, 13903.6, 8837.9, 7025.8, 12801.5, 6407.5, 8117.4, 11570.6, 13383.6, 9125.7, 6988.0, 12558.2, 7242.1, 8445.6, 11227.4, 13070.1, 8716.8, 6774.9, 11827.3, 6695.3, 8225.9, 11811.6, 12653.7, 8991.7, 8505.2, 14145.9, 7084.9, 8396.1, 10463.0, 12913.6, 8041.4, 6944.1, 11384.7, 6172.1, 9311.5, 9153.4, 11201.8, 8735.7, 7239.6], "fit": [11798.8, 6635.9, 9455.4, 12630.6, 14149.2, 7666.0, 7797.6, 11957.8, 7822.8, 9402.1, 13665.5, 14520.7, 9324.5, 7755.1, 11803.6, 6463.8, 8258.8, 12647.6, 14225.0, 8489.7, 7541.8, 11694.0, 6455.4, 8289.4, 12850.7, 14181.8, 8769.3, 7511.5, 11778.1, 6721.5, 8757.9, 12689.7, 14181.8, 8069.6, 7547.2, 11673.9, 6755.0, 8883.7, 13670.0, 14083.1, 9436.3, 8286.2, 11980.4, 7016.3, 8947.8, 12573.9, 13775.0, 8249.2, 7559.4, 11698.5, 6554.8, 9075.0, 12633.3, 14011.0, 8240.2, 7847.7, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null], "p10": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 9507.4, 5437.6, 6736.3, 10180.9, 11153.5, 6550.2, 6299.5, 9211.7, 5172.0, 6539.4, 9842.9, 10808.8, 6511.1, 7411.9, 9746.4, 6159.1, 7552.5, 10252.1, 10946.3, 6727.9, 5994.2, 9444.3, 5428.3, 7591.6, 10086.4, 11049.9, 6628.0, 6003.4], "p50": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 11782.6, 6739.0, 8348.4, 12617.2, 13822.5, 8117.8, 7807.1, 11727.2, 6584.4, 8325.2, 12530.7, 13760.3, 8289.2, 9435.9, 12349.8, 7804.4, 9570.0, 12990.6, 13870.2, 8525.1, 7595.4, 11744.0, 6750.3, 9440.3, 12542.5, 13740.6, 8242.1, 7465.4], "p90": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 15487.0, 8857.9, 10973.3, 16584.1, 18168.3, 10670.2, 10261.8, 14574.6, 8183.2, 10346.6, 15573.1, 17101.3, 10301.9, 11727.1, 15851.4, 10017.4, 12283.5, 16673.9, 17802.9, 10942.3, 9749.1, 14950.8, 8593.6, 12018.0, 15967.2, 17492.5, 10492.7, 9504.0]}, "forward": {"date": ["2017-06-21", "2017-06-22", "2017-06-23", "2017-06-24", "2017-06-25", "2017-06-26", "2017-06-27", "2017-06-28", "2017-06-29", "2017-06-30", "2017-07-01", "2017-07-02", "2017-07-03", "2017-07-04", "2017-07-05", "2017-07-06", "2017-07-07", "2017-07-08", "2017-07-09", "2017-07-10", "2017-07-11", "2017-07-12", "2017-07-13", "2017-07-14", "2017-07-15", "2017-07-16", "2017-07-17", "2017-07-18", "2017-07-19", "2017-07-20", "2017-07-21", "2017-07-22", "2017-07-23", "2017-07-24", "2017-07-25", "2017-07-26", "2017-07-27", "2017-07-28", "2017-07-29", "2017-07-30", "2017-07-31", "2017-08-01", "2017-08-02", "2017-08-03", "2017-08-04", "2017-08-05", "2017-08-06", "2017-08-07", "2017-08-08", "2017-08-09", "2017-08-10", "2017-08-11", "2017-08-12", "2017-08-13", "2017-08-14", "2017-08-15", "2017-08-16", "2017-08-17", "2017-08-18", "2017-08-19", "2017-08-20", "2017-08-21", "2017-08-22", "2017-08-23", "2017-08-24", "2017-08-25", "2017-08-26", "2017-08-27", "2017-08-28", "2017-08-29", "2017-08-30", "2017-08-31", "2017-09-01", "2017-09-02", "2017-09-03", "2017-09-04", "2017-09-05", "2017-09-06", "2017-09-07", "2017-09-08", "2017-09-09", "2017-09-10", "2017-09-11", "2017-09-12"], "actual": [766159.0, 609869.0, 761050.0, 963268.0, 1092611.0, 755368.0, 682218.0, 731897.0, 630812.0, 802273.0, 1207530.0, 1296379.0, 925143.0, 832359.0, 844302.0, 700272.0, 805792.0, 998347.0, 1100833.0, 804159.0, 730535.0, 748800.0, 629651.0, 765490.0, 969077.0, 1100804.0, 818326.0, 730134.0, 767979.0, 688288.0, 782418.0, 932902.0, 1024289.0, 816564.0, 713582.0, 740653.0, 659850.0, 835100.0, 1032311.0, 1123752.0, 885857.0, 988528.0, 964712.0, 728068.0, 827776.0, 965694.0, 1049559.0, 797465.0, 717766.0, 734140.0, 651387.0, 826374.0, 792631.0, 865640.0, 760922.0, 762662.0, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null], "p50": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 787829.0, 658020.0, 748143.0, 944400.0, 1041033.0, 788688.0, 711355.0, 744499.0, 642550.0, 757730.0, 925806.0, 1021995.0, 767985.0, 736830.0, 766835.0, 690332.0, 982866.0, 1144257.0, 1252111.0, 895731.0, 815722.0, 789261.0, 683085.0, 785278.0, 936275.0, 1059315.0, 777132.0, 729433.0]}}};
+const PART = "case";
+const PRINT = location.search.includes("print");
+if (PRINT) document.documentElement.classList.add("printing");
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = { prophet: css("--prophet"), b1: css("--base-1"), b2: css("--base-2"), warm: css("--warm"), cool: css("--cool"),
+            ink: css("--ink"), ink2: css("--ink-2"), line: css("--line"),
+            fit: css("--fit"), cv: css("--cv"), test: css("--test") };
+const SPLIT_COLORS = [C.fit, C.cv, C.test];  // goodness of fit, cross-validation, test: same colors as the timeline
+const tint = c => `color-mix(in srgb, ${c} 35%, transparent)`;
+const FRESH = ["PRODUCE","BREAD/BAKERY","DAIRY","MEATS","POULTRY","SEAFOOD","EGGS","DELI","PREPARED FOODS"];
+const pct = (v, d = 1) => v == null || isNaN(v) ? "–" : (v * 100).toFixed(d) + "%";
+const signed = v => (v >= 0 ? "+" : "") + (v * 100).toFixed(0) + "%";
+const fmt = v => v == null ? "–" : Math.round(v).toLocaleString("en-US");
+const $ = id => document.getElementById(id);
+const E = DATA.eda, M = DATA.prophet, NAME = "Prophet", COLOR = C.prophet;
+
+Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+Chart.defaults.color = C.ink2;
+Chart.defaults.borderColor = C.line;
+Chart.defaults.plugins.legend.display = false;
+Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: css("--surface"), titleColor: C.ink, bodyColor: C.ink2, borderColor: C.line, borderWidth: 1 });
+Chart.defaults.maintainAspectRatio = false;
+if (PRINT) Chart.defaults.animation = false;
+const bar = { borderRadius: 4, borderSkipped: "start", maxBarThickness: 36 };
+const pctAxis = (extra = {}) => ({ ticks: { callback: v => (v * 100).toFixed(0) + "%" }, grid: { color: C.line }, ...extra });
+const builders = {}, charts = {};
+function tiles(id, items) { $(id).innerHTML = items.map(([n, l]) => `<div class="tile"><div class="num">${n}</div><div class="lbl">${l}</div></div>`).join(""); }
+function segment(name, onChange) {
+  const box = document.querySelector(`.seg[data-target="${name}"]`);
+  box.querySelectorAll("button").forEach(b => b.onclick = () => {
+    box.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); onChange(b.dataset.v); });
+}
+
+// ================= numbers used across slides =================
+const row = (split, model) => M.results.find(r => r.split === split && r.model === model);
+const test = row("Test", NAME), cvr = row("Cross-validation", NAME), fit = row("Goodness of fit", NAME), hand = row("Test", "4-week weekday mean");
+const allCov = M.coverage.at(-1), ord = p => M.orders.find(r => r.policy === p);
+const MODELS = [["Last week", C.b1], ["4-week weekday mean", C.b2], [NAME, COLOR]];
+const legend = id => $(id).innerHTML = MODELS.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("");
+
+tiles("title-tiles", [[pct(test.WAPE), "forecast error (WAPE), test"], [pct(hand.WAPE), "hand method (4-week weekday average)"],
+  [`${pct(ord("order at P50")["left over (waste risk)"])} / ${pct(ord("order at P50")["short (lost sales)"])}`, "fresh units left over / short"],
+  [pct(M.series.good_units, 0), "of units in series with under 20% error"]]);
+
+// ================= exploration =================
+tiles("data-tiles", [[E.kpis.series.toLocaleString(), "store × family series"], [E.kpis.days.toLocaleString(), "days"],
+  [pct(E.kpis.zero_rows, 0), "store × family days with zero sales"], [E.kpis.never_sell, "series that never sell"]]);
+builders["c-family"] = () => {
+  const rows = E.family;
+  const ch = new Chart($("c-family"), { type: "bar",
+    data: { labels: rows.map(r => r.family), datasets: [{ data: rows.map(r => r.share), backgroundColor: rows.map(r => FRESH.includes(r.family) ? C.warm : C.prophet), ...bar }] },
+    options: { indexAxis: "y", scales: { x: pctAxis(), y: { ticks: { autoSkip: false, font: { size: 10 } }, grid: { display: false } } },
+      plugins: { tooltip: { callbacks: { label: c => " " + pct(c.raw) } } } } });
+  segment("family", v => { ch.data.datasets[0].data = rows.map(r => v === "share" ? r.share : r.zero_share);
+    ch.data.datasets[0].backgroundColor = rows.map(r => v === "share" ? (FRESH.includes(r.family) ? C.warm : C.prophet) : C.b2); ch.update(); });
+  return ch;
+};
+builders["c-trend"] = () => new Chart($("c-trend"), { type: "line",
+  data: { labels: E.weekly_total.date, datasets: [{ data: E.weekly_total.units_per_day, borderColor: C.prophet, borderWidth: 2, pointRadius: 0, pointHitRadius: 6 }] },
+  options: { interaction: { mode: "index", intersect: false }, scales: { x: { ticks: { maxTicksLimit: 10 }, grid: { display: false } }, y: { ticks: { callback: v => (v / 1e3) + "k" } } },
+    plugins: { tooltip: { callbacks: { title: c => "Week of " + c[0].label, label: c => " " + fmt(c.raw) + " units per day" } } } } });
+builders["c-weekday"] = () => { const k = Object.keys(E.weekday), v = Object.values(E.weekday);
+  return new Chart($("c-weekday"), { type: "bar", data: { labels: k, datasets: [{ data: v, backgroundColor: v.map(x => x > 0 ? C.warm : C.cool), ...bar }] },
+    options: { scales: { y: pctAxis() }, plugins: { tooltip: { callbacks: { label: c => " " + signed(c.raw) + " vs average day" } } } } }); };
+builders["c-dom"] = () => { const v = E.day_of_month;
+  return new Chart($("c-dom"), { type: "bar", data: { labels: v.map((_, i) => i + 1), datasets: [{ data: v, backgroundColor: v.map((x, i) => i < 4 ? C.warm : C.b2), ...bar }] },
+    options: { scales: { y: pctAxis(), x: { grid: { display: false } } }, plugins: { tooltip: { callbacks: { title: c => "Day " + c[0].label, label: c => " " + signed(c.raw) + " vs average day" } } } } }); };
+builders["c-promo"] = () => { const rows = E.promo.by_family.filter(r => r.family !== "SCHOOL AND OFFICE SUPPLIES");
+  return new Chart($("c-promo"), { type: "bar",
+    data: { labels: rows.map(r => r.family), datasets: [{ data: rows.map(r => r.lift - 1), backgroundColor: rows.map(r => FRESH.includes(r.family) ? C.warm : C.prophet), ...bar }] },
+    options: { indexAxis: "y", scales: { x: pctAxis(), y: { ticks: { autoSkip: false, font: { size: 10 } }, grid: { display: false } } },
+      plugins: { tooltip: { callbacks: { label: c => " " + signed(c.raw) + " units when promoted" } } } } }); };
+
+$("promo-month").textContent = signed(E.promo.within_month - 1);
+
+// ================= where the sales are =================
+{
+  const S = E.stores, Q = E.cities.find(c => c.city === "Quito"), top7 = S.slice(0, 7);
+  const cityColor = c => c === "Quito" ? C.warm : c === "Guayaquil" ? C.prophet : C.b2;
+  const rest = E.cities.slice(7), cities = [...E.cities.slice(0, 7), { city: `${rest.length} more cities`, stores: rest.reduce((x, c) => x + c.stores, 0), share: rest.reduce((x, c) => x + c.share, 0) }];
+  $("where-title").textContent = `Quito alone sells ${pct(Q.share, 0)} of all units`;
+  $("where-lead").textContent = `Quito has ${Q.stores} of ${S.length} stores but ${pct(Q.share, 0)} of the units sold in 2017; the ${top7.length} biggest stores are ${top7.every(s => s.city === "Quito") ? "all" : "mostly"} in Quito (${pct(top7.reduce((x, s) => x + s.share, 0), 0)}). The largest store sells ×${Math.round(S[0].units_per_day / S[S.length - 1].units_per_day)} the smallest. So the total error mostly reflects Quito, and Quito's holidays matter most.`;
+  builders["c-cities"] = () => new Chart($("c-cities"), { type: "bar",
+    data: { labels: cities.map(c => `${c.city} (${c.stores})`), datasets: [{ data: cities.map(c => c.share), backgroundColor: cities.map(c => cityColor(c.city)), ...bar }] },
+    options: { indexAxis: "y", scales: { x: pctAxis(), y: { ticks: { autoSkip: false }, grid: { display: false } } }, plugins: { tooltip: { callbacks: { label: c => " " + pct(c.raw) + " of units" } } } } });
+  builders["c-stores"] = () => new Chart($("c-stores"), { type: "bar",
+    data: { labels: S.map(s => `${s.store_nbr} · ${s.city}`), datasets: [{ data: S.map(s => s.share), backgroundColor: S.map(s => cityColor(s.city)), ...bar, maxBarThickness: 8 }] },
+    options: { indexAxis: "y", scales: { x: pctAxis(), y: { ticks: { autoSkip: false, font: { size: 7 } }, grid: { display: false } } },
+      plugins: { tooltip: { callbacks: { label: c => ` ${pct(c.raw)} of units · ${fmt(S[c.dataIndex].units_per_day)} units/day · type ${S[c.dataIndex].type}` } } } } });
+}
+// ================= accuracy =================
+const winRow = n => M.per_window.find(r => r.model === n);
+const beats = prefix => Object.keys(M.per_window[0]).filter(k => k.startsWith(prefix))
+  .filter(k => winRow(NAME)[k] < Math.min(winRow("Last week")[k], winRow("4-week weekday mean")[k])).length;
+const beatDaily = beats("daily"), beatWeekly = beats("weekly");
+$("results-title").textContent = `${pct(test.WAPE)} error against ${pct(hand.WAPE)} for the hand method`;
+$("results-lead").textContent = `WAPE: fit ${pct(fit.WAPE)} → cross-validation ${pct(cvr.WAPE)} → test ${pct(test.WAPE)}. Cross-validation came close to the test. With the promotion plan a store really has (16 of 28 days), the test error is ${pct(M.plan_check.shipped)}. Lowest error in ${beatDaily} of 4 backtest windows on daily units and ${beatWeekly} of 4 on weekly totals; leans ${pct(Math.abs(test.Bias))} ${test.Bias < 0 ? "low" : "high"} (bias).`;
+legend("results-legend");
+const NOTES = { WAPE: "Lower is better. The number to report to the business.", Bias: "Closer to 0 is better. The hand method leans less in cross-validation (+0.2%).",
+  MAPE: "Days with sales only; inflated by small series, so it sits far above WAPE." };
+builders["c-results"] = () => {
+  const splits = ["Goodness of fit", "Cross-validation", "Test"];
+  let metric = "WAPE";
+  const data = k => MODELS.map(([n, c]) => ({ label: n, backgroundColor: c, ...bar, data: splits.map(s => (row(s, n) || {})[k] ?? null) }));
+  const note = () => $("metric-note").textContent = NOTES[metric] + " Baselines have no fit: they are not trained.";
+  const ch = new Chart($("c-results"), { type: "bar", data: { labels: splits, datasets: data(metric) },
+    options: { scales: { y: { grid: { color: C.line }, ticks: { callback: v => Math.round(v * 100) + "%" } }, x: { grid: { display: false }, ticks: { color: c => SPLIT_COLORS[c.index], font: { weight: 600 } } } },
+      plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${pct(c.raw)}` } } } } });
+  note();
+  segment("metric", k => { metric = k; ch.data.datasets = data(k); ch.update(); note(); });
+  return ch;
+};
+builders["c-family-zero"] = () => PRINT && new Chart($("c-family-zero"), { type: "bar",
+  data: { labels: E.family.map(r => r.family), datasets: [{ data: E.family.map(r => r.zero_share), backgroundColor: C.b2, ...bar }] },
+  options: { indexAxis: "y", scales: { x: pctAxis(), y: { ticks: { autoSkip: false, font: { size: 10 } }, grid: { display: false } } } } });
+if (PRINT) $("results-print").innerHTML = `<tr><th>The chart shows WAPE</th><th>Bias CV</th><th>Bias test</th><th>MAPE CV</th><th>MAPE test</th></tr>`
+  + MODELS.map(([n]) => `<tr><td>${n}</td>${[["Cross-validation", "Bias"], ["Test", "Bias"], ["Cross-validation", "MAPE"], ["Test", "MAPE"]]
+      .map(([sp, k]) => `<td>${k === "Bias" ? (row(sp, n)[k] >= 0 ? "+" : "") + pct(row(sp, n)[k]) : pct(row(sp, n)[k])}</td>`).join("")}</tr>`).join("");
+$("timeline").innerHTML = ["26 Apr", "24 May", "21 Jun", "19 Jul"].map((d, i) => `<div class="tl-row"><span style="color:${i < 3 ? C.cv : C.test};font-weight:600">${i < 3 ? "CV" : "Test"} · ${d}</span><div class="tl-bar">
+  <span style="left:0;width:${55 + i * 10}%;background:${tint(C.fit)}"></span>
+  <span style="left:${55 + i * 10}%;width:10%;background:${i === 3 ? C.test : C.cv}"></span></div></div>`).join("")
+  + `<div class="legend" style="margin-top:6px"><span><i style="background:${tint(C.fit)}"></i>training history (goodness of fit)</span><span><i style="background:${C.cv}"></i>cross-validation window</span><span><i style="background:${C.test}"></i>test window</span></div>`;
+
+// ================= business =================
+const p50 = ord("order at P50"), p90 = ord("order at P90"), p10 = ord("order at P10"), hm = ord("4-week weekday mean"), produce = M.per_store_fresh.find(r => r.family === "PRODUCE");
+$("ord-points").innerHTML = [
+  `<b>At the forecast (P50):</b> ${pct(p50["left over (waste risk)"])} of fresh units left over, ${pct(p50["short (lost sales)"])} short. Close, because the forecast barely leans on fresh (bias near 0). The hand method: ${pct(hm["left over (waste risk)"])} / ${pct(hm["short (lost sales)"])}.`,
+  `<b>At P90:</b> shortages drop to ${pct(p90["short (lost sales)"])}, leftovers rise to ${pct(p90["left over (waste risk)"])}. <b>At P10:</b> ${pct(p10["left over (waste risk)"])} waste, ${pct(p10["short (lost sales)"])} short.`,
+  `<b>Per store and week,</b> the produce forecast misses by about ${fmt(produce["avg weekly miss (units)"])} units (mostly kg) out of ${fmt(produce["avg weekly units per store"])} (${pct(produce["miss %"], 0)}).`,
+  `<b>An illustration, not a waste figure:</b> it assumes a daily order with nothing carried over; the data has no stock, shelf life or costs.`,
+  `<b>Where to order (newsvendor rule):</b> at quantile Cu ÷ (Cu + Co). Made-up example: produce costs €1/kg and sells at €1.50. A short kg loses €0.50, a wasted kg €1, so order at the 33rd percentile, below the forecast. A trustworthy range matters as much as the forecast.`,
+].map(p => `<li>${p}</li>`).join("");
+builders["c-ord"] = () => new Chart($("c-ord"), { type: "bar", data: { labels: M.orders.map(r => r.policy), datasets: [
+    { label: "Left over", backgroundColor: C.warm, ...bar, data: M.orders.map(r => r["left over (waste risk)"]) },
+    { label: "Short", backgroundColor: C.cool, ...bar, data: M.orders.map(r => -r["short (lost sales)"]) }] },
+  options: { scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ticks: { callback: v => Math.abs(v * 100).toFixed(0) + "%" } } },
+    plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${pct(Math.abs(c.raw))} of units sold` } } } } });
+
+// ================= where the error sits =================
+const vol = M.by_volume, big = vol.find(r => r.volume === ">100"), wk = M.by_week;
+const small = vol.filter(r => r.volume === "<1 / day" || r.volume === "1–10").map(r => r[NAME]);
+$("cuts-lead").textContent = `${pct(M.series.good_share, 0)} of series have under 20% error, and they hold ${pct(M.series.good_units, 0)} of units. Series above 100 units a day carry ${pct(big["unit share"])} of units at ${pct(big[NAME])} error. Below 10 a day the error is ${pct(Math.min(...small), 0)}–${pct(Math.max(...small), 0)}: there a minimum-stock rule is likely better (worth testing). Week 4 is the hardest (${pct(wk[3][NAME])} against ${pct(wk[0][NAME])} in week 1), but the rise is not steady, and week 4 holds the 10–11 August holiday.`;
+builders["c-volume"] = () => new Chart($("c-volume"), { type: "bar",
+  data: { labels: vol.map(r => `${r.volume} (${pct(r["unit share"])})`), datasets: MODELS.map(([n, c]) => ({ label: n, backgroundColor: c, ...bar, data: vol.map(r => r[n]) })) },
+  options: { scales: { y: pctAxis({ beginAtZero: true }), x: { grid: { display: false } } }, plugins: { legend: { display: true, position: "bottom", labels: { boxWidth: 10 } },
+    tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${pct(c.raw)}` } } } } });
+builders["c-week"] = () => new Chart($("c-week"), { type: "line",
+  data: { labels: wk.map(r => "Week " + r.week), datasets: MODELS.map(([n, c]) => ({ label: n, borderColor: c, backgroundColor: c, borderWidth: 2, pointRadius: 4, data: wk.map(r => r[n]) })) },
+  options: { interaction: { mode: "index", intersect: false }, scales: { y: pctAxis() }, plugins: { legend: { display: true, position: "bottom", labels: { boxWidth: 10 } },
+    tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${pct(c.raw)}` } } } } });
+
+// ================= ranges =================
+$("cov-lead").textContent = `Prophet's 80% range holds the actual on ${pct(allCov["days with sales"], 0)} of days with sales: a little overconfident. It knows past noise, not changing promotion patterns. For tiny series the range is "0 to almost 0" and misses the rare sale. Fix: widen it by the size of past backtest errors before using it for safety stock.`;
+builders["c-cov"] = () => { const vols = M.coverage.map(r => r.volume);
+  return new Chart($("c-cov"), { data: { labels: vols, datasets: [
+      { type: "line", label: "80% target", data: vols.map(() => 0.8), borderColor: C.ink2, borderDash: [5, 4], borderWidth: 1.5, pointRadius: 0 },
+      { type: "bar", label: NAME, backgroundColor: COLOR, ...bar, data: M.coverage.map(r => r["days with sales"]) }] },
+    options: { scales: { y: pctAxis({ min: 0, max: 1 }), x: { grid: { display: false } } }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${pct(c.raw)}` } } } } }); };
+builders["c-ex"] = () => { const X = M.example;
+  return new Chart($("c-ex"), { type: "line", data: { labels: X.date, datasets: [
+    { label: "P90", data: X.p90, borderColor: "transparent", pointRadius: 0, fill: "+1", backgroundColor: COLOR + "33" },
+    { label: "P10", data: X.p10, borderColor: "transparent", pointRadius: 0, fill: false },
+    { label: "Fitted (history)", data: X.fit, borderColor: C.b2, borderWidth: 2, pointRadius: 0 },
+    { label: "Forecast (test)", data: X.p50, borderColor: COLOR, borderWidth: 2, pointRadius: 0 },
+    { label: "Actual", data: X.sales, borderColor: C.ink, backgroundColor: C.ink, borderWidth: 1, pointRadius: 2 }] },
+    options: { interaction: { mode: "index", intersect: false }, scales: { x: { ticks: { maxTicksLimit: 6 }, grid: { display: false } }, y: { ticks: { callback: v => (v / 1e3) + "k" } } },
+      plugins: { tooltip: { filter: c => c.raw != null, callbacks: { label: c => ` ${c.dataset.label}: ${fmt(c.raw)} units` } } } } }); };
+
+// ================= forecast + appendix =================
+builders["c-fwd"] = () => new Chart($("c-fwd"), { type: "line",
+  data: { labels: M.forward.date, datasets: [
+    { label: "Actual", data: M.forward.actual, borderColor: C.ink, borderWidth: 1.5, pointRadius: 0 },
+    { label: "Prophet forecast", data: M.forward.p50, borderColor: COLOR, borderWidth: 2, pointRadius: 0 }] },
+  options: { interaction: { mode: "index", intersect: false }, scales: { x: { ticks: { maxTicksLimit: 8 }, grid: { display: false } }, y: { ticks: { callback: v => (v / 1e3) + "k" } } },
+    plugins: { legend: { display: true, position: "bottom", labels: { boxWidth: 10 } }, tooltip: { filter: c => c.raw != null, callbacks: { label: c => ` ${c.dataset.label}: ${fmt(c.raw)} units` } } } } });
+const GLOSS = [
+  ["WAPE", "Σ|F−A| ÷ ΣA", "Units off per 100 units sold. The business metric.", pct],
+  ["Bias", "(ΣF − ΣA) ÷ ΣA", "Systematic lean: + waste risk, − empty shelves.", v => (v >= 0 ? "+" : "") + pct(v)],
+  ["MAPE", "mean |F−A| ÷ A, days with sales", "Average % miss per row; inflated by small series.", pct],
+  ["MAE", "mean |F−A|", "Average miss in units; depends on series size.", v => v.toFixed(1)],
+  ["RMSE", "√mean (F−A)²", "Like MAE, big misses count more; driven by big series.", v => v.toFixed(1)],
+  ["RMSLE", "√mean (log(1+F)−log(1+A))²", "Relative error (Kaggle's metric); hard to put in euros.", v => v.toFixed(3)],
+  ["R²", "1 − Σ(F−A)² ÷ Σ(A−Ā)²", "Share of variation explained; pooled it is inflated by size differences.", v => v.toFixed(3)],
+];
+$("glossary").innerHTML = `<tr><th>Metric</th><th>Formula</th><th>Meaning</th><th>Fit</th><th>CV</th><th>Test</th><th>Hand method (test)</th></tr>`
+  + GLOSS.map(([k, f, m, show], i) => `<tr><td><b>${k}</b>${i < 3 ? "" : " <span style='color:var(--muted)'>(appendix)</span>"}</td><td style="white-space:nowrap">${f}</td><td>${m}</td><td>${show(fit[k])}</td><td>${show(cvr[k])}</td><td><b>${show(test[k])}</b></td><td>${show(hand[k])}</td></tr>`).join("");
+
+// ================= navigation =================
+const slides = [...document.querySelectorAll(".slide")];
+const build = cv => { if (!charts[cv.id] && builders[cv.id]) charts[cv.id] = builders[cv.id]() || true; };
+if (PRINT) {
+  slides.forEach(s => s.querySelectorAll("canvas").forEach(build));
+} else {
+  const dots = $("dots");
+  slides.forEach((_, i) => { const d = document.createElement("b"); d.onclick = () => go(i); dots.appendChild(d); });
+  let current = 0;
+  function go(i) {
+    current = Math.max(0, Math.min(slides.length - 1, i));
+    slides.forEach((s, k) => s.classList.toggle("active", k === current));
+    [...dots.children].forEach((d, k) => d.classList.toggle("on", k === current));
+    $("count").textContent = `${current + 1} / ${slides.length}`;
+    $("prev").disabled = current === 0;
+    $("next").disabled = current === slides.length - 1;
+    slides[current].querySelectorAll("canvas").forEach(build);
+    try { history.replaceState(null, "", "#" + (current + 1)); } catch (e) {}
+  }
+  $("prev").onclick = () => go(current - 1);
+  $("next").onclick = () => go(current + 1);
+  // charts read their colours once, so switching the theme saves the choice and reloads on the same slide
+  const dark = css("color-scheme") === "dark";
+  $("theme").textContent = dark ? "☀ Light" : "☾ Dark";
+  $("theme").onclick = () => { try { localStorage.setItem("theme", dark ? "light" : "dark"); } catch (e) {} location.reload(); };
+  document.addEventListener("keydown", e => { if (["ArrowRight", "PageDown", " "].includes(e.key)) go(current + 1); if (["ArrowLeft", "PageUp"].includes(e.key)) go(current - 1); });
+  let touchX = null;
+  document.addEventListener("touchstart", e => touchX = e.touches[0].clientX);
+  document.addEventListener("touchend", e => { if (touchX == null) return; const dx = e.changedTouches[0].clientX - touchX; if (Math.abs(dx) > 60) go(current + (dx < 0 ? 1 : -1)); touchX = null; });
+  go((parseInt(location.hash.slice(1)) || 1) - 1);
+}
+</script>
+</body>
+</html>
