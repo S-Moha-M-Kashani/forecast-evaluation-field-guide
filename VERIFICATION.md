@@ -10,4 +10,15 @@ Checked on 8 December 2026.
 - Browser checks confirmed slide navigation, charts and the Prophet explorer's 55 store options and 34 family options, including aggregate selections. Switching to Store 7 / PRODUCE renders seven charts.
 - After publication, GitHub Pages returned HTTP 200. A live browser check confirmed the 16-slide deck, 15 chart canvases, navigation to slide 2 and the public explorer's Store 7 / PRODUCE view with seven charts. No console errors were reported for the live explorer.
 
+## Metrics guide
+
+Checked on 9 December 2026.
+
+- `metrics/backtest.py` refits both sales models for the three cross-validation windows and the final window. It stops if any window's WAPE differs from the published study.
+- `metrics/metrics.py` recomputes the error metrics for cross-validation and the final window and stops if they differ from the published results.
+- `metrics/classify.py` scores each window with a classifier trained only on earlier windows. Usual sales always come from the 28 days before each window.
+- All cut-offs are chosen on the cross-validation windows, then applied unchanged to the final window.
+- Corrected after version 0.2.1: the sales models' alarm lines had been tuned on fitted values of the month before the final window, not on real forecasts. The claim that gradient boosting is cheaper for fresh food above a cost ratio of 2.9 held only in the final window; the guide now says so.
+- The euro amounts are invented. The classifier also sees the latest four weeks of sales, which the gradient-boosting sales model does not.
+
 These checks do not establish an untouched holdout, statistical significance, operational benefit or a Kaggle leaderboard result. The public edition explicitly discloses those limits.

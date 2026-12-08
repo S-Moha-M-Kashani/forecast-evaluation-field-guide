@@ -9,3 +9,5 @@ __pycache__/
 .env.*
 kaggle.json
 .playwright-cli/
+metrics/article.html
+metrics/linkedin.html
