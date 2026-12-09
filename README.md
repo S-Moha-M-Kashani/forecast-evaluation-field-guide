@@ -2,6 +2,8 @@
 
 **A good fit is not enough: the best forecast depends on the business goal.**
 
+The focus is evaluation, not model tuning: the models are the test subjects, and the same checks work for any model.
+
 An independent analysis by **Moha Kashani** of four-week grocery sales forecasts for 54 stores and 33 product families in Ecuador (1,782 daily series, [Corporación Favorita data on Kaggle](https://www.kaggle.com/competitions/store-sales-time-series-forecasting/data)). It compares two forecasting models with a simple rule, the average of the last four same weekdays, and adds a third model that predicts sales surges.
 
 [Presentation](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/) · [Metrics course](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html) · [Metrics slides](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_slides.html) · [Series explorer](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html) · [Main notebook](case_study.ipynb) · [Gradient boosting notebook](extras/gradient_boosting.ipynb)
@@ -18,7 +20,8 @@ An independent analysis by **Moha Kashani** of four-week grocery sales forecasts
 
 - **The cut-off is a business decision.** With example prices of €20 for a correct alarm and €10 for a false one, acting from a 33% chance of a surge earns over 60% more than acting from 50%, although it is right less often.
 - **One month can mislead.** For fresh food, the final window alone suggests that gradient boosting is cheaper once a missing unit costs about 2.9 times a leftover one. In cross-validation, Prophet has fewer leftovers and fewer shortages.
-- **No score settles the inventory policy.** That needs stock, shelf life, margins and the real costs of shortages and leftovers.
+- **Most model gaps are noise.** Between Prophet and gradient boosting, only the recall lead is reliable. The other gaps are smaller than the usual swing from window to window.
+- **Order by the cost, not the middle.** With example prices, ordering at the level that shortage and leftover costs call for (the newsvendor rule) cut order cost by about 17% for Prophet and 24% for gradient boosting in cross-validation: more than the choice of model saves. A real ordering policy still needs stock, shelf life, margins and the true costs.
 
 ## How the models are compared
 
@@ -58,7 +61,7 @@ On days with sales in the final window, the 80% ranges contain the actual value 
 
 ## From a forecast to a decision
 
-The [metrics course](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html) teaches 27 evaluation metrics in 13 lessons, each with a worked example, the real results, when to use it, its trap and an exercise. Every cross-validation score is shown with its spread, and every table is generated from the results files. A shorter [article](metrics/article.md) covers 15 of them. Both turn the forecast into a yes/no question, "will this product group sell at least 20% more than usual?", and prices every alarm:
+The [metrics course](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html) teaches 27 evaluation metrics in 14 lessons, each with a worked example, the real results, when to use it, its trap and an exercise. Every cross-validation score is shown with its spread, and every table is generated from the results files. A shorter [article](metrics/article.md) covers 15 of them. Both turn the forecast into a yes/no question, "will this product group sell at least 20% more than usual?", and prices every alarm:
 
 **Net gain = true positives × gain − false positives × cost**
 

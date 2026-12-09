@@ -88,6 +88,7 @@ def yesno_value(part, label, k):
         return {"accuracy": 1 - s, "balanced_accuracy": .5, "recall": 0, "specificity": 1, "AUC": .5, "PR_AUC": s, "MCC": 0}.get(k)
     model, rule = src
     return (part["rule"][rule] if rule else part["simple_cut"][model]).get(k)
+CO = json.loads((here / "costs.json").read_text())
 C["test"]["rule"] = {c: r["test"] for c, r in C["rule"].items()}
 yesno = lambda keys: table(keys, list(YESNO), lambda m, k: three(lambda w: yesno_value(C["windows"][w], m, k)), lambda m, k: yesno_value(C["test"], m, k))
 
@@ -166,6 +167,24 @@ def money_by_window():
         lines.append(f"| {LABEL[w]} | " + " | ".join(f"**€{v:,}**" if v == max(vals) else f"€{v:,}" for v in vals) + " |")
     return "\n".join(lines)
 
+def cost_prices():
+    lines = ["| Scenario | Fresh: shortage / leftover, per unit | Fresh level | Long-lasting: shortage / leftover, per unit | Long-lasting level |", "|---|---:|---:|---:|---:|"]
+    for s, g in CO["assumptions"]["scenarios"].items():
+        lines.append(f"| {s} | €{g['fresh']['cu']:.2f} / €{g['fresh']['co']:.2f} | {g['fresh']['alpha']:.0%} | €{g['long']['cu']:.2f} / €{g['long']['co']:.2f} | {g['long']['alpha']:.0%} |")
+    return "\n".join(lines)
+
+def costs():
+    """Rows = scenarios, columns = ordering methods; cell 'cv average ± spread (final test)' in € thousands, bold = lowest cv average."""
+    sc = CO["scenarios"]
+    names = list(next(iter(sc.values()))["methods"])
+    lines = [f"| Cost, € thousands per 28 days | " + " | ".join(n.replace("GB", "Gradient boosting") for n in names) + " |", "|---|" + "---:|" * len(names)]
+    for s, v in sc.items():
+        m = v["methods"]
+        top = min(names, key=lambda n: m[n]["cv_mean"])
+        cell = lambda n: (lambda t: f"**{t}**" if n == top else t)(f"{m[n]['cv_mean'] / 1000:,.0f} ± {m[n]['cv_sd'] / 1000:,.0f}") + f" ({m[n]['test'] / 1000:,.0f})"
+        lines.append(f"| {s} | " + " | ".join(cell(n) for n in names) + " |")
+    return "\n".join(lines)
+
 def appendix():
     out = []
     for m in FOUR:
@@ -192,6 +211,7 @@ TABLES = {
     "ranking": yesno(["AUC", "PR_AUC"]),
     "auc_by_window": by_window("AUC", ["Prophet", "Gradient boosting", "Classifier"], lambda w, m, k: C["auc_by_window"][w][m]), "gaps": gaps(),
     "probability": probability(), "calibration": calibration(), "money": money(), "money_by_window": money_by_window(),
+    "cost_prices": cost_prices(), "costs": costs(),
     "fresh": num(["fresh_over", "fresh_short"], ["Prophet", "Gradient boosting"]), "appendix": appendix(),
 }
 VALUES = {"flat_r2": f"{CV['extra']['r2_flat_average']:.3f}", "surges": f"{CV['extra']['surges']:,}", "surge_rows": f"{CV['extra']['surge_rows']:,}",

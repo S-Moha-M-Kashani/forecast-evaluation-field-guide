@@ -1,6 +1,6 @@
 [project]
 name = "forecast-evaluation-field-guide"
-version = "0.4.0"
+version = "0.6.0"
 description = "Retail sales forecasting with baselines, rolling evaluation and uncertainty checks"
 readme = "README.md"
 requires-python = ">=3.13"

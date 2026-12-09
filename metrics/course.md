@@ -23,10 +23,11 @@ You need no maths beyond averages and percentages. Every number in the tables co
 11. [Lesson 10. Can we trust the probability?](#lesson-10-can-we-trust-the-probability)
 12. [Lesson 11. Is the alarm worth money?](#lesson-11-is-the-alarm-worth-money)
 13. [Lesson 12. What does a wrong quantity cost?](#lesson-12-what-does-a-wrong-quantity-cost)
-14. [Lesson 13. How to choose your metrics](#lesson-13-how-to-choose-your-metrics)
-15. [The metrics at a glance](#the-metrics-at-a-glance)
-16. [What these numbers do not prove](#what-these-numbers-do-not-prove)
-17. [Appendix: every number, period by period](#appendix-every-number-period-by-period)
+14. [Lesson 13. Order by the cost, not the middle](#lesson-13-order-by-the-cost-not-the-middle)
+15. [Lesson 14. How to choose your metrics](#lesson-14-how-to-choose-your-metrics)
+16. [The metrics at a glance](#the-metrics-at-a-glance)
+17. [What these numbers do not prove](#what-these-numbers-do-not-prove)
+18. [Appendix: every number, period by period](#appendix-every-number-period-by-period)
 
 </div>
 
@@ -432,7 +433,7 @@ Put a price on each side. In cross-validation, Prophet has fewer leftovers and f
 
 The final month alone would have told a neat story: "the cheaper model depends on your costs". The earlier months do not back it up. That is why you compare on several periods.
 
-The next step goes further: **do not order the middle forecast at all.** If a missing unit costs 4 times a leftover one, order the level that sales stay below 4 ÷ (4 + 1) = 80% of the time. That level is the P80 of a range, and pinball loss at 80% (Lesson 7) is exactly this money cost. A model can even be trained on that loss directly. That is the subject of a follow-up study.
+The next step goes further: **do not order the middle forecast at all.** If a missing unit costs 4 times a leftover one, order the level that sales stay below 4 ÷ (4 + 1) = 80% of the time. That level is the P80 of a range, and pinball loss at 80% (Lesson 7) is exactly this money cost. A model can even be trained on that loss directly. That is the next lesson.
 
 <details><summary>Exercise 12</summary>
 
@@ -441,7 +442,47 @@ A missing unit of bread costs €1 in lost profit; a leftover loaf costs €3, b
 **Answer.** 1 ÷ (1 + 3) = 25%: the level sales stay below only a quarter of the time, well under the middle forecast. Leftovers are the expensive mistake, so order low.
 </details>
 
-## Lesson 13. How to choose your metrics
+## Lesson 13. Order by the cost, not the middle
+
+Lesson 12 ended with an idea: if a shortage and a leftover cost different amounts, the best order is not the middle forecast. It is one level of the range:
+
+**best level = shortage cost ÷ (shortage cost + leftover cost)**
+
+This is the **critical ratio** of the classic *newsvendor problem* (how many newspapers to stock when unsold ones are worthless). The level is the share of days on which sales stay below your order. Worked numbers: a shortage costs €0.30 and a leftover €0.70, so the level is 0.30 ÷ 1.00 = **30%**, an order below the middle. A leftover costs only €0.05, so the level is 0.30 ÷ 0.35 = **86%**, an order well above it.
+
+The matching score is the **pinball loss** of Lesson 7, with q set to that level. So a model can be **trained on cost**: gradient boosting with quantile loss at 30% or 86% learns to forecast that level directly, instead of the middle.
+
+The data has no prices, so the costs per unit are assumptions, in three scenarios. The level is set per group: fresh food and long-lasting goods.
+
+{{cost_prices}}
+
+Five ways to order, in thousands of euros per 28 days for all stores and families. Cross-validation average ± spread, final test in brackets, best in bold:
+
+- **Prophet, middle** and **gradient boosting, middle**: order the middle forecast.
+- **Gradient boosting, middle + markup**: add one percentage markup per group to the middle. For each validation period, the other two validation periods determine the markup. All three determine the final-test markup.
+- **Prophet, at the cost level**: Prophet only gives P10, P50 and P90, so the level is an approximation from that range (a bell shape on the log scale).
+- **Gradient boosting, trained on cost**: retrained with quantile loss at the level.
+
+{{costs}}
+
+What the table shows:
+
+- Aiming at the cost level cuts the cost by about a sixth to a quarter against the same model's middle forecast, in every scenario.
+- Prophet at the cost level wins in cross-validation in all three scenarios, and the final test agrees. Gradient boosting trained on cost is second.
+- A single markup on gradient boosting's middle already gets most of the gain, so a cheap fix is possible without retraining.
+- Gradient boosting is the better middle forecaster on some metrics (Lessons 5 and 7), yet its middle forecast costs the most. A better middle does not mean a cheaper order.
+- Prophet at the cost level also has the smallest spread between periods.
+
+**Caveats.** The prices are assumptions, one guess per group. Prophet's level is an approximation. And the winner is chosen on cross-validation only; the final test checks it once.
+
+<details><summary>Exercise 13</summary>
+
+A shop loses €2 profit on each missing unit, and a leftover unit costs €6. Which level should it order, and would the middle forecast be too high or too low for it?
+
+**Answer.** 2 ÷ (2 + 6) = 25%. The middle forecast (50%) is too high: leftovers are the expensive mistake, so order lower.
+</details>
+
+## Lesson 14. How to choose your metrics
 
 The order that works:
 
@@ -454,7 +495,7 @@ The order that works:
 
 "RMSE, because it is the standard" is not a reason. A good set is often small: one for size, one for direction, one for cost. For a store, that could be WAPE, bias and pinball loss at the cost-based level.
 
-<details><summary>Exercise 13</summary>
+<details><summary>Exercise 14</summary>
 
 You forecast calls to a support centre, to plan staff. Too few staff means long waits and lost customers. Too many means paid idle time. Pick three metrics and say why.
 

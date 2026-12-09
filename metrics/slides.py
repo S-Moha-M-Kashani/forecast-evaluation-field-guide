@@ -8,13 +8,15 @@ Pure standard library. Run from anywhere:
 """
 import json
 from pathlib import Path
+AUTHOR = '<!-- author-footer --><style>#author-footer{position:fixed;right:24px;bottom:76px;z-index:50;display:flex;align-items:center;gap:10px;padding:6px 14px 6px 6px;border-radius:999px;border:1px solid rgba(128,128,128,.35);background:rgba(128,128,128,.14);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font:13px/1.25 system-ui,-apple-system,"Segoe UI",sans-serif;color:inherit;text-decoration:none}#author-footer img{width:34px;height:34px;border-radius:50%;object-fit:cover}#author-footer b{font-weight:600}#author-footer span span{opacity:.75}#author-footer:hover{border-color:#0a66c2}@media print{#author-footer{display:none}}</style><a id="author-footer" href="https://www.linkedin.com/in/moha-kashani/" target="_blank" rel="noopener" title="Questions? Ask me on LinkedIn"><img src="data:image/jpeg;base64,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" alt="Dr. Moha Kashani"><span><span>Questions? Ask me on LinkedIn</span><br><b>Dr. Moha Kashani</b></span></a><!-- /author-footer -->'
 
 here = Path(__file__).parent
 OUT = here.parent / "docs" / "metrics_slides.html"
 data = {name: json.loads((here / f"{name}.json").read_text()) for name in ("metrics", "classify", "costs", "costcurve")}
 SERIES = data["metrics"]["test"]["extra"]["rows"] // 28  # test rows = series x 28 days
 REPO = "https://github.com/S-Moha-M-Kashani/forecast-evaluation-field-guide"
-TITLE = "From advanced statistics to business practice: every forecast metric, explained"
+TITLE = "Beyond Accuracy: Evaluating Forecasting Models for Business Decisions"
+NAV_TITLE = "Beyond Accuracy: every metric explained"
 _w = data["metrics"]["windows"]
 _cv = sorted(_w)[:3]
 WP, WG = (sum(_w[k][m]["WAPE"] for k in _cv) / 3 for m in ("Prophet", "Gradient boosting"))
@@ -96,9 +98,48 @@ GLOSSARY = {
 SLIDES = []  # (id, title, html)
 
 
-def add(id, kicker, title, body, cls=""):
-    SLIDES.append((id, title, f'<section class="slide {cls}" id="{id}" data-title="{title}" aria-hidden="true" tabindex="-1">'
-                              f'<div class="inner"><p class="kicker">{kicker}</p><h2>{title}</h2>{body}</div></section>'))
+# Sources worth reading, by key: (short label, link). Every link was checked to resolve.
+REFS = {
+    "kaggle": ("Kaggle: Store Sales, Corporación Favorita (the data)", "https://www.kaggle.com/competitions/store-sales-time-series-forecasting"),
+    "prophet": ("Taylor & Letham 2018, Forecasting at scale (Prophet)", "https://doi.org/10.1080/00031305.2017.1380080"),
+    "lightgbm": ("Ke et al. 2017, LightGBM (gradient boosting)", "https://papers.nips.cc/paper/6907-lightgbm-a-highly-efficient-gradient-boosting-decision-tree"),
+    "m5": ("Makridakis et al. 2022, M5 accuracy competition (retail forecasting)", "https://doi.org/10.1016/j.ijforecast.2021.11.013"),
+    "fpp-simple": ("Hyndman & Athanasopoulos, FPP3 §5.2: simple forecasting methods", "https://otexts.com/fpp3/simple-methods.html"),
+    "fpp-acc": ("Hyndman & Athanasopoulos, FPP3 §5.8: point forecast accuracy", "https://otexts.com/fpp3/accuracy.html"),
+    "fpp-dist": ("Hyndman & Athanasopoulos, FPP3 §5.9: distributional accuracy", "https://otexts.com/fpp3/distaccuracy.html"),
+    "fpp-tscv": ("Hyndman & Athanasopoulos, FPP3 §5.10: time series cross-validation", "https://otexts.com/fpp3/tscv.html"),
+    "tashman": ("Tashman 2000, Out-of-sample tests of forecasting accuracy", "https://doi.org/10.1016/S0169-2070(00)00065-0"),
+    "bergmeir": ("Bergmeir, Hyndman & Koo 2018, Cross-validation for time series", "https://doi.org/10.1016/j.csda.2017.11.003"),
+    "hk2006": ("Hyndman & Koehler 2006, Another look at forecast accuracy measures", "https://doi.org/10.1016/j.ijforecast.2006.03.001"),
+    "gneiting": ("Gneiting & Raftery 2007, Strictly proper scoring rules", "https://doi.org/10.1198/016214506000001437"),
+    "koenker": ("Koenker & Bassett 1978, Regression quantiles", "https://doi.org/10.2307/1913643"),
+    "sk-eval": ("scikit-learn user guide: model evaluation", "https://scikit-learn.org/stable/modules/model_evaluation.html"),
+    "sk-thresh": ("scikit-learn user guide: tuning the decision threshold", "https://scikit-learn.org/stable/modules/classification_threshold.html"),
+    "fawcett": ("Fawcett 2006, An introduction to ROC analysis", "https://doi.org/10.1016/j.patrec.2005.10.010"),
+    "saito": ("Saito & Rehmsmeier 2015, Precision-recall vs ROC on imbalanced data", "https://doi.org/10.1371/journal.pone.0118432"),
+    "chicco": ("Chicco & Jurman 2020, MCC vs F1 and accuracy", "https://doi.org/10.1186/s12864-019-6413-7"),
+    "arrow": ("Arrow, Harris & Marschak 1951, Optimal inventory policy (newsvendor)", "https://doi.org/10.2307/1906813"),
+}
+# Which sources each slide points to.
+READ = {
+    "study": ["kaggle", "prophet", "lightgbm", "m5"], "cv": ["fpp-tscv", "tashman", "bergmeir"], "error-propagation": ["tashman"],
+    "baselines": ["fpp-simple", "hk2006"], "mae": ["fpp-acc", "hk2006"], "rmse": ["fpp-acc", "hk2006"], "rmsle": ["sk-eval"],
+    "wape": ["hk2006"], "mape": ["hk2006", "fpp-acc"], "bias": ["fpp-acc"], "r2": ["sk-eval"],
+    "coverage": ["fpp-dist", "gneiting"], "pinball": ["fpp-dist", "gneiting", "koenker"],
+    "confusion": ["sk-eval", "fawcett"], "accuracy": ["sk-eval", "chicco"], "precision": ["sk-eval", "saito"], "recall": ["sk-eval", "saito"],
+    "f1": ["chicco"], "auc": ["fawcett", "saito"], "threshold": ["sk-thresh", "saito"], "net-gain": ["sk-thresh"],
+    "newsvendor": ["arrow", "koenker"], "strategies": ["arrow", "koenker"], "cost-matrix": ["sk-thresh", "arrow"], "other-fields": ["arrow", "sk-thresh"],
+}
+
+
+def src(keys):
+    links = " · ".join(f'<a href="{REFS[k][1]}" target="_blank" rel="noopener">{REFS[k][0]}</a>' for k in keys)
+    return f'<p class="src">Read more: {links}</p>' if keys else ""
+
+
+def add(id, kicker, title, body, cls="", nav=None):
+    SLIDES.append((id, nav or title, f'<section class="slide {cls}" id="{id}" data-title="{nav or title}" aria-hidden="true" tabindex="-1">'
+                              f'<div class="inner"><p class="kicker">{kicker}</p><h2>{title}</h2>{body}{src(READ.get(id, []))}</div></section>'))
 
 
 def viz(name, extra=""):
@@ -130,7 +171,7 @@ def study_slide(id, title, table, teaches, general, watch, kicker="Study summary
 add("title", "Data Science course, DHBW", TITLE,
     f'<p class="lead">{SUBTITLE}</p>'
     '<div class="tiles" data-viz="tiles"></div>'
-    '<p class="small">Use ← → to move. Every number on these slides is read from the study’s result files and drawn in your browser.</p>', "cover")
+    '<p class="small">Use ← → to move. Every number on these slides is read from the study’s result files and drawn in your browser.</p>', "cover", NAV_TITLE)
 
 add("how-to", "Start here", "How to use this deck",
     '<ul class="big"><li><b>← →</b> (or the buttons) move between slides; the address bar always shows the slide, so you can share a link such as <code>#precision</code>.</li>'
@@ -354,6 +395,35 @@ study_slide("study-cost", "Study summary: what does a wrong quantity cost?", "tb
             '<p>Order the level α = cu ÷ (cu + co) of the range, not the middle, and score it with pinball loss.</p>',
             '<p>Costs are assumptions, Prophet’s level is an approximation, and a better middle forecast is not a cheaper order. Money is in thousands of euro per 28 days for all stores and families.</p>')
 
+add("cost-matrix", "Beyond retail", "One rule for numbers and alarms: price the two mistakes",
+    '<div class="two"><div class="txt">' + qa(
+        "A forecast feeds a yes/no decision. Which of the four outcomes cost money, and where should the cut-off sit?",
+        [("The cost matrix", "Write a price into each cell. <b>TP</b>: the cost of acting on a real event. <b>FP</b>: acting for nothing (the overage). <b>FN</b>: missing the event (the underage). <b>TN</b>: usually 0."),
+         ("General cut-off", "<code>act when p &gt; (c_FP − c_TN) ÷ ((c_FP − c_TN) + (c_FN − c_TP))</code>. With TP = TN = 0 this is <code>over ÷ (over + under)</code>."),
+         ("Mirror of the newsvendor", "For a number, order the level <code>α = under ÷ (under + over)</code>. Same two prices, read from the other side."),
+         ("Gain or cost view?", "Counting money earned (net gain) or money lost (cost) differs only by a constant: both pick the same cut-off and the same model.")])
+    + '</div><div class="viz-col"><table class="tbl"><thead><tr><th></th><th>Event happens</th><th>No event</th></tr></thead><tbody>'
+    '<tr><th>Alarm / act</th><td><b>TP</b>: cost of acting</td><td><b>FP</b>: overage (wasted action)</td></tr>'
+    '<tr><th>No alarm</th><td><b>FN</b>: underage (missed event)</td><td><b>TN</b>: 0</td></tr></tbody></table>'
+    '<p class="small">In this study: a false alarm is staff time or leftover stock (FP); a missed surge is lost sales (FN). The <a href="#net-gain">net-gain slide</a> uses the simplest version: gain per caught surge, cost per false alarm.</p></div></div>')
+
+add("other-fields", "Beyond retail", "Same recipe, other fields",
+    '<div class="two"><div class="txt"><ol class="big">'
+    '<li><b>Name the decision.</b> What will someone do with the forecast?</li>'
+    '<li><b>Name the two mistakes.</b> Too little and too much, or a missed event and a false alarm.</li>'
+    '<li><b>Price both.</b> A rough guess beats none; try a low, middle and high price.</li>'
+    '<li><b>Number or yes/no?</b> Number: plan at <code>α = under ÷ (under + over)</code>. Yes/no: act when <code>p &gt; over ÷ (over + under)</code>.</li>'
+    '<li><b>Score with the matching metric.</b> Pinball loss at α, or net gain. Validate on rolling windows and check σΔ.</li></ol>'
+    '<div class="note"><h3>Worked example: nurse staffing (illustrative numbers)</h3><p>An idle nurse hour costs €40, an understaffed hour €120. α = 120 ÷ (120 + 40) = 75%: plan for the need that is met on 3 shifts in 4, not for the middle.</p></div></div>'
+    '<div class="viz-col"><table class="tbl"><thead><tr><th>Field</th><th>Too little / missed costs</th><th>Too much / false alarm costs</th><th>Answer</th></tr></thead><tbody>'
+    '<tr><td>Hospital, call-centre staffing</td><td>Long waits, overtime</td><td>Idle staff</td><td>Number</td></tr>'
+    '<tr><td>Spare parts</td><td>A stopped line</td><td>Tied-up capital</td><td>Number</td></tr>'
+    '<tr><td>Energy trading</td><td>Buying at the peak price</td><td>Selling surplus cheaply</td><td>Number</td></tr>'
+    '<tr><td>Fashion, seasonal goods</td><td>Lost sales</td><td>Markdowns</td><td>Number</td></tr>'
+    '<tr><td>Fraud alerts</td><td>Missed fraud</td><td>A blocked good customer</td><td>Yes/no</td></tr>'
+    '<tr><td>Machine maintenance</td><td>A breakdown</td><td>An unneeded service</td><td>Yes/no</td></tr>'
+    '</tbody></table><p class="small">The retail study is one instance: a shortage is the underage, a leftover the overage.</p></div></div>', "wide")
+
 add("cheat-sheet", "Close", "Cheat-sheet: which metric for which question?",
     '<table class="tbl cheat"><thead><tr><th>Your question</th><th>Use</th><th>Beware</th></tr></thead><tbody>'
     '<tr><td>How big is the miss, in units?</td><td>MAE (RMSE if one big miss is worse)</td><td>Big sellers dominate</td></tr>'
@@ -371,6 +441,11 @@ add("cheat-sheet", "Close", "Cheat-sheet: which metric for which question?",
     '<tr><td>Where do we draw the line, and is it worth it?</td><td>Net gain vs cut-off</td><td>Choose on cross-validation, check once on the final test</td></tr>'
     '<tr><td>Is a difference real?</td><td>mean ± SD, σΔ, per-window signs</td><td>Three windows are few</td></tr>'
     '</tbody></table><p class="small">Recipe: write down the decision, price each mistake, pick the metric that weighs mistakes the same way, compare with a baseline, choose on cross-validation, check once on the final test.</p>', "wide")
+
+add("references", "Close", "References: where to read further",
+    '<div class="refs">' + "".join(f'<div><h3>{h}</h3><ul>' + "".join(f'<li><a href="{REFS[k][1]}" target="_blank" rel="noopener">{REFS[k][0]}</a></li>' for k in ks) + '</ul></div>'
+                                   for h, ks in [('The data and the models', ['kaggle', 'prophet', 'lightgbm', 'm5']), ('Testing fairly', ['fpp-tscv', 'tashman', 'bergmeir']), ('Predicting a number', ['fpp-simple', 'fpp-acc', 'hk2006']), ('Predicting a range', ['fpp-dist', 'gneiting', 'koenker']), ('Predicting yes or no', ['sk-eval', 'fawcett', 'saito', 'chicco', 'sk-thresh']), ('From forecast to decision', ['arrow'])]) + '</div>'
+    '<p class="small">Start with the free textbook <a href="https://otexts.com/fpp3/" target="_blank" rel="noopener">Forecasting: Principles and Practice (3rd ed.)</a>; read the papers for the proofs.</p>', "wide")
 
 add("repo", "Close", "Run it yourself",
     f'<p class="lead">All code, the notebooks and the results behind these numbers are open.</p>'
@@ -397,6 +472,9 @@ h3{margin:0 0 .4rem;font-size:1rem}
 p{font-size:clamp(.98rem,1.4vw,1.2rem);line-height:1.45;margin:.4rem 0;max-width:62ch}
 .lead{font-size:clamp(1.05rem,1.7vw,1.5rem);font-weight:500;max-width:52ch}
 .small{font-size:.88rem;color:var(--line);max-width:78ch}
+.src{font-size:.8rem;color:var(--line);max-width:none;margin-top:1.1rem;padding-top:.5rem;border-top:1px solid var(--soft);padding-right:290px}
+.refs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.4rem 1.4rem}.refs ul{margin:.2rem 0 .6rem;padding-left:1.1rem}.refs li{font-size:.92rem;line-height:1.35;margin:.2rem 0}
+@media(max-width:900px){.refs{grid-template-columns:1fr}.src{padding-right:0}}
 .how{font-size:.9rem;color:var(--line);max-width:none;margin:0 0 .5rem}
 ul.big{padding-left:1.2em;font-size:clamp(.95rem,1.35vw,1.15rem);line-height:1.45;max-width:70ch}ul.big li{margin:.3rem 0}ul.big li::marker{color:var(--signal)}
 code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88em;background:var(--notice);padding:.05em .3em}
@@ -795,7 +873,7 @@ def build():
 <script id="data" type="application/json">{blob}</script>
 <script id="gloss" type="application/json">{gl}</script>
 <script>{JS}</script>
-</body>
+{AUTHOR}</body>
 </html>
 """
     OUT.write_text(page, encoding="utf-8")

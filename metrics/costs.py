@@ -107,12 +107,17 @@ for s, groups in SCENARIOS.items():
     co = bt.group.map({g: c[1] for g, c in groups.items()})
     q = orders(s)
 
-    # Markup on the GB middle: for each window, chosen on the other windows (the test: on all three CV windows)
+    # Tune each validation markup on the other two CV windows and the final markup on all three.
     grid_cost = {g: pd.DataFrame({m: cost(bt[bt.group == g], bt.p50_gbm[bt.group == g] * (1 + m), cu[bt.group == g], co[bt.group == g])[0].add(
                                   cost(bt[bt.group == g], bt.p50_gbm[bt.group == g] * (1 + m), cu[bt.group == g], co[bt.group == g])[1]).groupby(bt.cutoff[bt.group == g]).sum()
                                   for m in GRID}) for g in groups}  # window × markup
-    markup = {g: {str(c.date()): float(GRID[grid_cost[g].drop(index=c).sum().to_numpy().argmin()]) for c in CV}
-                 | {str(TEST.date()): float(GRID[grid_cost[g].loc[CV].sum().to_numpy().argmin()])} for g in groups}
+    markup = {}
+    for group in groups:
+        cv_costs = grid_cost[group].loc[CV]
+        markup[group] = {
+            str(c.date()): float(cv_costs.drop(index=c).sum().idxmin()) for c in CV
+        }
+        markup[group][str(TEST.date())] = float(cv_costs.sum().idxmin())
     mk = bt.apply(lambda r: markup[r.group][str(r.cutoff.date())], axis=1)
     q["GB middle + markup"] = bt.p50_gbm * (1 + mk)
     order = ["Prophet middle", "GB middle", "GB middle + markup", "Prophet at cost level", "GB trained on cost"]
