@@ -1,0 +1,41 @@
+"""Expected order cost at every stock level (alpha) for the three price scenarios, from the cached quantile forecasts of costs.py.
+Run from the project root: python3 metrics/costcurve.py   Writes costcurve.json next to this file."""
+import json, statistics
+from pathlib import Path
+import numpy as np, pandas as pd
+
+here = Path(__file__).parent
+costs = json.loads((here / "costs.json").read_text())
+KEYS = ["date", "store_nbr", "family"]
+bt = pd.read_csv("outputs/backtest.csv.gz", parse_dates=["cutoff", "date"])
+CUTOFFS = sorted(bt.cutoff.unique()); CV = CUTOFFS[:-1]
+bt = bt.merge(pd.read_csv("outputs/backtest_quantile.csv.gz", parse_dates=["cutoff", "date"]), on=["cutoff"] + KEYS, validate="1:1")
+bt["q0.5"] = bt.p50_gbm
+train = pd.read_csv("data/train.csv", usecols=["date", "store_nbr", "family", "sales"], parse_dates=["date"])
+sd_ = train.groupby(["store_nbr", "date"]).sales.sum()
+opened = sd_[sd_ > 0].reset_index().groupby("store_nbr").date.min()
+bt = bt[(bt.cutoff - bt.store_nbr.map(opened)).dt.days >= 56].reset_index(drop=True)
+fresh = set(json.load(open("outputs/series_gbm.json"))["fresh"])
+bt["group"] = np.where(bt.family.isin(fresh), "fresh", "long")
+alphas = costs["assumptions"]["alphas"]
+out = {"alphas": alphas, "scenarios": {}}
+for s, groups in costs["assumptions"]["scenarios"].items():
+    out["scenarios"][s] = {}
+    for g, p in groups.items():
+        d = bt[bt.group == g]
+        res = {}
+        for a in alphas:
+            q = d[f"q{a}"]
+            c = p["cu"] * (d.sales - q).clip(lower=0) + p["co"] * (q - d.sales).clip(lower=0)
+            w = c.groupby(d.cutoff).sum()
+            res[str(a)] = {"cv_mean": float(statistics.mean(w[x] for x in CV)), "test": float(w[CUTOFFS[-1]])}
+        out["scenarios"][s][g] = {"cu": p["cu"], "co": p["co"], "critical": p["alpha"], "cost": res}
+        # check against costs.json: trained-on-cost method total = sum of both groups at their alpha
+(here / "costcurve.json").write_text(json.dumps(out, indent=1))
+for s, gs in out["scenarios"].items():
+    for g, v in gs.items():
+        print(s, g, v["critical"], {a: round(c["cv_mean"] / 1000) for a, c in v["cost"].items()})
+# consistency
+for s, gs in out["scenarios"].items():
+    tot = sum(v["cost"][str(v["critical"])]["cv_mean"] for v in gs.values())
+    print(s, round(tot), costs["scenarios"][s]["methods"]["GB trained on cost"]["cv_mean"])

@@ -4,7 +4,7 @@
 
 An independent analysis by **Moha Kashani** of four-week grocery sales forecasts for 54 stores and 33 product families in Ecuador (1,782 daily series, [Corporación Favorita data on Kaggle](https://www.kaggle.com/competitions/store-sales-time-series-forecasting/data)). It compares two forecasting models with a simple rule, the average of the last four same weekdays, and adds a third model that predicts sales surges.
 
-[Presentation](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/) · [Metrics course](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html) · [Series explorer](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html) · [Main notebook](case_study.ipynb) · [Gradient boosting notebook](extras/gradient_boosting.ipynb)
+[Presentation](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/) · [Metrics course](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html) · [Metrics slides](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_slides.html) · [Series explorer](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html) · [Main notebook](case_study.ipynb) · [Gradient boosting notebook](extras/gradient_boosting.ipynb)
 
 ![Prophet wins on WAPE, RMSE and recall; gradient boosting wins on MAPE, RMSLE and precision](metrics/metrics-winners.png)
 
@@ -120,6 +120,7 @@ uv run python metrics/metrics.py    # scores them: cross-validation and final wi
 uv run python metrics/classify.py   # trains the classifier, prices every cut-off
 uv run python metrics/build.py      # redraws the images and the article (macOS with Google Chrome)
 uv run python metrics/course.py     # builds the course page; copy metrics/course.html to docs/metrics_guide.html
+python3 metrics/slides.py           # builds docs/metrics_slides.html from the three result files (metrics, classify, costs)
 ```
 
 The main notebook must run first: the companion reads its forecast exports. The notebooks write generated files into `outputs/`. Training and explaining all series may take several minutes or longer, depending on hardware. The saved notebook outputs can be read without execution.
