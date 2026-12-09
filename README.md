@@ -4,38 +4,61 @@
 
 An independent analysis by **Moha Kashani** of four-week grocery sales forecasts for 54 stores and 33 product families in Ecuador (1,782 daily series, [Corporación Favorita data on Kaggle](https://www.kaggle.com/competitions/store-sales-time-series-forecasting/data)). It compares two forecasting models with a simple rule, the average of the last four same weekdays, and adds a third model that predicts sales surges.
 
-[Presentation](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/) · [Metrics guide](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html) · [Series explorer](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html) · [Main notebook](case_study.ipynb) · [Gradient boosting notebook](extras/gradient_boosting.ipynb)
+[Presentation](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/) · [Metrics course](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html) · [Series explorer](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html) · [Main notebook](case_study.ipynb) · [Gradient boosting notebook](extras/gradient_boosting.ipynb)
 
 ![Prophet wins on WAPE, RMSE and recall; gradient boosting wins on MAPE, RMSLE and precision](metrics/metrics-winners.png)
 
 ## Key findings
 
-| Business question | Metric | Best model | Cross-validation | Final window |
-|---|---|---|---|---|
-| How many units do we miss overall? | WAPE | Prophet | **13.2%** vs 13.9% for gradient boosting | **13.8%** vs 14.3% |
-| Are small products forecast well too? | RMSLE | Gradient boosting | **0.426** vs 0.458 for Prophet | **0.416** vs 0.467 |
-| Which days will bring a sales surge? | AUC | Surge classifier | **0.770** vs 0.706 for Prophet | **0.767** vs 0.686 |
+| Business question | Metric | Best model | Cross-validation, average ± spread | Better in | Final window |
+|---|---|---|---|---|---|
+| How many units do we miss overall? | WAPE | Prophet | **12.7% ± 1.0** vs 13.4% ± 1.9 for gradient boosting | 2 of 3 periods | **13.8%** vs 14.3% |
+| Are small products forecast well too? | RMSLE | Gradient boosting | **0.421 ± 0.024** vs 0.442 ± 0.029 for Prophet | 2 of 3 periods | **0.416** vs 0.467 |
+| Which days will bring a sales surge? | AUC | Surge classifier | **0.767 ± 0.018** vs 0.705 ± 0.014 for Prophet | all 3 periods | **0.767** vs 0.686 |
 
-- **The cut-off is a business decision.** With example prices of €20 for a correct alarm and €10 for a false one, acting from a 33% chance of a surge earns over 50% more than acting from 50%, although it is right less often.
+- **The cut-off is a business decision.** With example prices of €20 for a correct alarm and €10 for a false one, acting from a 33% chance of a surge earns over 60% more than acting from 50%, although it is right less often.
 - **One month can mislead.** For fresh food, the final window alone suggests that gradient boosting is cheaper once a missing unit costs about 2.9 times a leftover one. In cross-validation, Prophet has fewer leftovers and fewer shortages.
 - **No score settles the inventory policy.** That needs stock, shelf life, margins and the real costs of shortages and leftovers.
 
 ## How the models are compared
 
-**Rolling-origin cross-validation** decides which model is better: three 28-day windows from 26 April to 18 July 2017, each forecast by models fitted only on earlier days. The **final window**, 19 July to 15 August 2017, checks whether the result holds.
+**Rolling-origin cross-validation** decides which model is better. There are three 28-day windows from 26 April to 18 July 2017. For each one, the models are fitted only on earlier days and forecast the next 28 days in one go. The **final window**, 19 July to 15 August 2017, checks whether the result holds.
 
-| Model | WAPE, cross-validation | WAPE, final | RMSLE, cross-validation | RMSLE, final | Bias, cross-validation | Bias, final |
-|---|---:|---:|---:|---:|---:|---:|
-| Repeat last week | 17.22% | 17.24% | 0.566 | 0.587 | −2.90% | −1.65% |
-| Four-week weekday mean | 16.07% | 16.51% | 0.512 | 0.510 | **+0.16%** | +1.56% |
-| Prophet | **13.22%** | **13.79%** | 0.458 | 0.467 | −0.76% | −0.90% |
-| Global gradient boosting | 13.88% | 14.31% | **0.426** | **0.416** | −2.49% | **−0.60%** |
+A store counts in a window only once it has sold for 56 days before the window starts. This removes store 52, which opened on 20 April 2017, from the April and May windows, for every model alike. The main notebook and the presentation keep it; that raises every model's error there (Prophet's cross-validation WAPE: 13.22%) and changes no winner.
 
-Prophet has the lower WAPE in two of the three cross-validation windows and in the final one. Gradient boosting wins the window from 21 June. On days with sales in the final window, the 80% ranges contain the actual value 75.0% of the time for Prophet and 80.2% for gradient boosting.
+### Cross-validation grades
+
+Average of the three windows ± their standard deviation, then the final window. Bold marks the best average.
+
+| Model | WAPE, cross-validation | WAPE, final | RMSLE, cross-validation | RMSLE, final | Bias, cross-validation | Bias, final | MASE, cross-validation | MASE, final |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Repeat last week | 17.12% ± 0.23 | 17.24% | 0.547 ± 0.026 | 0.587 | −2.92% ± 2.47 | −1.65% | 0.970 ± 0.071 | 1.386 |
+| Four-week weekday mean | 15.54% ± 1.29 | 16.51% | 0.484 ± 0.044 | 0.510 | +0.80% ± 2.24 | +1.56% | 0.840 ± 0.093 | 1.289 |
+| Prophet | **12.74% ± 0.99** | **13.79%** | 0.442 ± 0.029 | 0.467 | **−0.13% ± 2.01** | −0.90% | 0.781 ± 0.083 | 1.222 |
+| Global gradient boosting | 13.44% ± 1.87 | 14.31% | **0.421 ± 0.024** | **0.416** | −1.93% ± 2.52 | **−0.60%** | **0.746 ± 0.098** | **1.121** |
+
+### The models compared window by window
+
+Each model's spread is larger than the gap between them, because some months are harder for every model. The fair comparison is the gap in each window.
+
+| Metric | Comparison | 26 Apr window | 24 May window | 21 Jun window | Average gap ± spread | Who was better |
+|---|---|---:|---:|---:|---:|---|
+| WAPE | Prophet − Gradient boosting | −1.4 pts | −1.1 pts | +0.4 pts | −0.7 pts ± 0.9 pts | Prophet, 2 of 3 |
+| RMSE (units) | Prophet − Gradient boosting | −43.7 | −42.1 | −8.6 | −31.5 ± 19.8 | Prophet, all three |
+| MAPE (days with sales) | Prophet − Gradient boosting | +1.5 pts | −0.8 pts | +1.8 pts | +0.8 pts ± 1.5 pts | Gradient boosting, 2 of 3 |
+| RMSLE | Prophet − Gradient boosting | +0.036 | −0.002 | +0.030 | +0.021 ± 0.021 | Gradient boosting, 2 of 3 |
+| MASE | Prophet − Gradient boosting | +0.025 | +0.008 | +0.073 | +0.035 ± 0.034 | Gradient boosting, all three |
+| ROC-AUC | Classifier − Prophet | +0.043 | +0.045 | +0.096 | +0.061 ± 0.030 | Classifier, all three |
+| PR-AUC | Classifier − Prophet | +0.053 | +0.019 | +0.120 | +0.064 ± 0.052 | Classifier, all three |
+| Net gain, false alarm €10 | Classifier − Prophet | −530 € | −3,690 € | +6,400 € | +727 € ± 5,161 € | Prophet, 2 of 3 |
+
+Prophet's WAPE lead holds in two of three windows; gradient boosting's MASE lead holds in all three. The classifier ranks surges better than Prophet in every window, but its lead in net gain holds in only one. Three windows are too few for a formal significance test.
+
+On days with sales in the final window, the 80% ranges contain the actual value 75.0% of the time for Prophet and 80.2% for gradient boosting.
 
 ## From a forecast to a decision
 
-The [metrics guide](metrics/article.md) explains 15 metrics in plain language, with formula, retail use, general use, advantage and weakness. It then turns the forecast into a yes/no question, "will this product group sell at least 20% more than usual?", and prices every alarm:
+The [metrics course](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html) teaches 27 evaluation metrics in 13 lessons, each with a worked example, the real results, when to use it, its trap and an exercise. Every cross-validation score is shown with its spread, and every table is generated from the results files. A shorter [article](metrics/article.md) covers 15 of them. Both turn the forecast into a yes/no question, "will this product group sell at least 20% more than usual?", and prices every alarm:
 
 **Net gain = true positives × gain − false positives × cost**
 
@@ -49,8 +72,8 @@ The prices are invented to show the method. The best cut-offs are chosen on the 
 |---|---|
 | [`case_study.ipynb`](case_study.ipynb) | Data exploration, baselines, Prophet, evaluation, ordering example |
 | [`extras/gradient_boosting.ipynb`](extras/gradient_boosting.ipynb) | Global gradient boosting, calibrated ranges, comparison with Prophet |
-| [`metrics/`](metrics/) | Metrics guide, surge classifier, net gain, charts and the code behind them |
-| [`docs/`](docs/) | Web pages: presentation, metrics guide and interactive explorers |
+| [`metrics/`](metrics/) | Metrics course and article, surge classifier, net gain, charts and the code behind them |
+| [`docs/`](docs/) | Web pages: presentation, metrics course and interactive explorers |
 | [`kaggle/`](kaggle/) | Candidate submission files, not submitted |
 | [`VERIFICATION.md`](VERIFICATION.md) | How the results were checked |
 
@@ -68,7 +91,7 @@ The [Prophet explorer](https://s-moha-m-kashani.github.io/forecast-evaluation-fi
 - The example leftover/shortage calculations are positive and negative forecast errors against observed sales. They are **not measured food waste, recovered revenue or an inventory simulation**.
 - Aggregate coverage can hide failures. For series below one unit per day, coverage on positive-sales days is only about 47% for Prophet and 44% for gradient boosting.
 - Gradient-boosting ranges use empirical residual percentiles from earlier backtests. This is a useful calibration check, without an established finite-sample coverage guarantee for dependent time series.
-- The rolling windows cover spring and summer 2017. Annual robustness and differences between models have not been established by a statistical significance test.
+- The rolling windows cover spring and summer 2017. Annual robustness has not been tested. Differences between models are shown window by window with their spread, but three windows are too few for a statistical significance test.
 
 ## Reproduce the analysis
 
@@ -89,13 +112,14 @@ uv run jupyter nbconvert --to notebook --execute \
   --output gradient-boosting-executed.ipynb extras/gradient_boosting.ipynb
 ```
 
-To recompute the metrics guide after both notebooks have run:
+To recompute the metrics course and article after both notebooks have run:
 
 ```bash
 uv run python metrics/backtest.py   # saves the forecasts of both models for all four windows
 uv run python metrics/metrics.py    # scores them: cross-validation and final window
 uv run python metrics/classify.py   # trains the classifier, prices every cut-off
-uv run python metrics/build.py      # redraws the images and pages (macOS with Google Chrome)
+uv run python metrics/build.py      # redraws the images and the article (macOS with Google Chrome)
+uv run python metrics/course.py     # builds the course page; copy metrics/course.html to docs/metrics_guide.html
 ```
 
 The main notebook must run first: the companion reads its forecast exports. The notebooks write generated files into `outputs/`. Training and explaining all series may take several minutes or longer, depending on hardware. The saved notebook outputs can be read without execution.

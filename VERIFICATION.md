@@ -19,6 +19,9 @@ Checked on 9 December 2026.
 - `metrics/classify.py` scores each window with a classifier trained only on earlier windows. Usual sales always come from the 28 days before each window.
 - All cut-offs are chosen on the cross-validation windows, then applied unchanged to the final window.
 - Corrected after version 0.2.1: the sales models' alarm lines had been tuned on fitted values of the month before the final window, not on real forecasts. The claim that gradient boosting is cheaper for fresh food above a cost ratio of 2.9 held only in the final window; the guide now says so.
+- Corrected after version 0.2.2: store 52 opened on 20 April 2017, six days before the first window, and Prophet's upper forecast for it reached about 47 billion units. A store now counts in a window only once it has sold for 56 days before it starts, for every model and also for the classifier's training windows. `metrics/metrics.py` still checks the study's published numbers on the data before this rule. No winner changes.
+- Every cross-validation score in the course is the average of the three windows ± their standard deviation, and models are also compared by the gap in each window.
+- `metrics/course.py` builds the course page from `metrics.json`, `classify.json` and the charts, so no table number is typed by hand. A browser check confirmed 26 tables, 13 exercises, working contents links and the hover notes on each window's name.
 - The euro amounts are invented. The classifier also sees the latest four weeks of sales, which the gradient-boosting sales model does not.
 
 These checks do not establish an untouched holdout, statistical significance, operational benefit or a Kaggle leaderboard result. The public edition explicitly discloses those limits.

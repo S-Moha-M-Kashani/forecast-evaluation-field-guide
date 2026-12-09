@@ -42,13 +42,15 @@ I did this for three periods, from 26 April to 18 July 2017. Those scores decide
 
 | WAPE (units missed per 100 sold, explained below) | Weekday average | Prophet | Gradient boosting |
 |---|---:|---:|---:|
-| Period from 26 April | 18.3% | **14.9%** | 16.2% |
-| Period from 24 May | 15.7% | **12.9%** | 13.9% |
+| Period from 26 April | 16.7% | **13.8%** | 15.1% |
+| Period from 24 May | 15.8% | **12.6%** | 13.7% |
 | Period from 21 June | 14.2% | 11.8% | **11.4%** |
-| Cross-validation, all three | 16.1% | **13.2%** | 13.9% |
+| Cross-validation, all three | 15.5% | **12.7%** | 13.4% |
 | Final test, from 19 July | 16.5% | **13.8%** | 14.3% |
 
-Prophet wins overall, but not every time. If I had looked only at the June period, I would have picked the other model.
+Prophet wins overall, but not every time. If I had looked only at the June period, I would have picked the other model. Each model's score moves by one to two points from period to period, so compare the gap in each period: Prophet is ahead in two of the three.
+
+One store opened on 20 April 2017, just before the first period. No model can learn a store from a few days, so a store only counts once it has sold for 56 days before a period starts. That rule is the same for every model.
 
 **How to read the other tables:** the first number is the cross-validation score, and the number in brackets is the final test. Bold marks the best score in cross-validation.
 
@@ -60,8 +62,8 @@ Prophet wins overall, but not every time. If I had looked only at the June perio
 
 | | Weekday average | Prophet | Gradient boosting |
 |---|---:|---:|---:|
-| MAE (units) | 78.3 (77.5) | **64.4** (64.8) | 67.6 (67.2) |
-| RMSE (units) | 319.0 (278.6) | **256.2** (232.4) | 289.8 (237.8) |
+| MAE (units) | 75.3 (77.5) | **61.7** (64.8) | 65.1 (67.2) |
+| RMSE (units) | 301.7 (278.6) | **240.3** (232.4) | 273.1 (237.8) |
 
 RMSE is more than three times as large as MAE. That gap tells you something: a few very large misses, mostly on big sellers, sit among many small ones.
 
@@ -74,9 +76,9 @@ RMSE is more than three times as large as MAE. That gap tells you something: a f
 
 | | Weekday average | Prophet | Gradient boosting |
 |---|---:|---:|---:|
-| Bias | **+0.2%** (+1.6%) | −0.8% (−0.9%) | −2.5% (−0.6%) |
+| Bias | +0.8% (+1.6%) | **−0.1%** (−0.9%) | −1.9% (−0.6%) |
 
-In cross-validation, the simple weekday average leans least, although its misses are the largest. Gradient boosting has the smallest bias in the final test and the largest in cross-validation, so one month is not enough to judge a lean.
+In cross-validation, Prophet leans least. Gradient boosting has the smallest bias in the final test and the largest in cross-validation, so one month is not enough to judge a lean.
 
 - **Use it** to spot a steady lean, which fills a warehouse or empties a shelf.
 - **Watch out:** a bias of zero does not mean an accurate forecast. C has zero bias and still misses by 10 in four weeks out of five. Always read bias next to an error metric.
@@ -93,9 +95,9 @@ There are several ways to turn a miss into a percentage, and they disagree.
 
 | | Weekday average | Prophet | Gradient boosting |
 |---|---:|---:|---:|
-| WAPE | 16.1% (16.5%) | **13.2%** (13.8%) | 13.9% (14.3%) |
-| MAPE (days with sales) | 45.5% (40.4%) | 37.2% (37.0%) | **36.5%** (35.4%) |
-| RMSLE | 0.512 (0.510) | 0.458 (0.467) | **0.426** (0.416) |
+| WAPE | 15.5% (16.5%) | **12.7%** (13.8%) | 13.4% (14.3%) |
+| MAPE (days with sales) | 45.1% (40.4%) | 37.1% (37.0%) | **36.2%** (35.4%) |
+| RMSLE | 0.485 (0.510) | 0.443 (0.467) | **0.421** (0.416) |
 
 Here the winner changes. Prophet is better where most of the units are. Gradient boosting is better on the many small series.
 
@@ -107,7 +109,7 @@ Notice also that the same Prophet forecast is "13% wrong" or "37% wrong". When s
 
 **R² (R squared).** How much better is the model than always predicting the overall average? 1 is perfect, 0 is no better than the average, and below 0 is worse.
 
-Prophet scores 0.965 in cross-validation and gradient boosting 0.955. That sounds excellent, until you check a forecast that does almost nothing: give each series one flat number, its average over the previous 28 days. No weekdays, no promotions, no model. It scores **0.896**.
+Prophet scores 0.969 in cross-validation and gradient boosting 0.960. That sounds excellent, until you check a forecast that does almost nothing: give each series one flat number, its average over the previous 28 days. No weekdays, no promotions, no model. It scores **0.902**.
 
 R² is high because stores and products differ hugely in size, and knowing the size already explains most of the variation.
 
@@ -156,7 +158,7 @@ Every case now ends in one of four ways:
 
 **What you lose.** Size. A forecast of 121 and one of 300 both become "yes". So keep the sales forecast for deciding *how much* to order, and use the yes/no answer for deciding *whether to act*.
 
-In this study, "usual" is the average for that weekday in the four weeks before the forecast starts. I only looked at series selling at least 10 units a day. About one case in five was a surge: 20,339 of 97,564 in cross-validation, and 6,552 of 31,948 in the final test.
+In this study, "usual" is the average for that weekday in the four weeks before the forecast starts. I only looked at series selling at least 10 units a day. About one case in five was a surge: 19,822 of 96,376 in cross-validation, and 6,552 of 31,948 in the final test.
 
 ![Alarms and surges, per 100](metrics-alarms.png)
 
@@ -170,13 +172,13 @@ These are the metrics for yes/no answers:
 
 | | Always say "no surge" | Prophet | Gradient boosting |
 |---|---:|---:|---:|
-| Accuracy | 79.2% (79.5%) | 79.3% (79.4%) | **80.7%** (80.3%) |
-| Precision | – | 50.5% (49.7%) | **57.6%** (54.1%) |
-| Recall | 0% (0%) | **39.5%** (36.0%) | 28.7% (27.2%) |
-| F1 | – | **0.443** (0.417) | 0.383 (0.362) |
-| AUC | 0.5 (0.5) | **0.706** (0.686) | 0.696 (0.671) |
+| Accuracy | 79.4% (79.5%) | 79.4% (79.4%) | **80.7%** (80.3%) |
+| Precision | – | 49.9% (49.7%) | **56.1%** (54.1%) |
+| Recall | 0% (0%) | **39.3%** (36.0%) | 27.5% (27.2%) |
+| F1 | – | **0.440** (0.417) | 0.369 (0.362) |
+| AUC | 0.5 (0.5) | **0.708** (0.686) | 0.691 (0.671) |
 
-Look at accuracy first. Someone who always says "no surge" scores 79.2%, almost the same as Prophet, without catching a single surge. In the final test they even narrowly beat it. When the event you care about is uncommon, accuracy mostly rewards you for ignoring it.
+Look at accuracy first. Someone who always says "no surge" scores 79.4%, the same as Prophet, without catching a single surge. In the final test they even narrowly beat it. When the event you care about is uncommon, accuracy mostly rewards you for ignoring it.
 
 Precision and recall tell you more. Gradient boosting raises fewer alarms, and more of them are right. Prophet raises more alarms and catches more surges.
 
@@ -201,11 +203,11 @@ The recipe is the same for almost any yes/no problem:
 | 6. Check the probabilities | Of the cases given 25%, about 25% should happen | Given 25% on average: 25% happened |
 | 7. Choose the cut-off from the costs | Act when the expected gain is above the expected cost | With the example prices in the next section: raise the alarm from 33% |
 
-The classifier ranks surges better than both sales forecasts: its AUC in cross-validation is **0.770**, against 0.706 for Prophet and 0.696 for gradient boosting. It also wins in each of the three periods and in the final test (0.767, against 0.686 and 0.671).
+The classifier ranks surges better than both sales forecasts: its AUC in cross-validation is **0.766**, against 0.708 for Prophet and 0.691 for gradient boosting. It also wins in each of the three periods and in the final test (0.767, against 0.686 and 0.671).
 
 - **Use a sales forecast plus a line** when you need the quantity anyway, or when the line changes often. You can move it without training again.
 - **Use a classifier** when the yes/no decision matters most and you have many past examples.
-- **Watch out:** 50% is only a default cut-off. At 50% this classifier is more accurate (81.1%) than both sales forecasts, but it catches only 19% of the surges.
+- **Watch out:** 50% is only a default cut-off. At 50% this classifier is more accurate (81.0%) than both sales forecasts, but it catches only 18% of the surges.
 
 ## 8. Is the alarm worth money?
 
@@ -215,7 +217,7 @@ Give each outcome a price. Then one formula compares every model and every cut-o
 
 The data has no prices, so here are invented ones. Acting on a real surge earns **€20**: the extra profit, after paying for the action. Acting on a false alarm costs **€10**: wasted work and leftovers.
 
-For Prophet, with the line at 20% above usual, the three cross-validation periods give 8,034 × €20 − 7,860 × €10 = €82,080. That is **€27,360 per 28 days**, compared with never acting.
+For Prophet, with the line at 20% above usual, the three cross-validation periods give 7,782 × €20 − 7,803 × €10 = €77,610. That is **€25,870 per 28 days**, compared with never acting.
 
 What about missed surges? Here they count as zero, because doing nothing is the starting point. If you prefer to give them a cost, do not also count that avoided loss as a gain. That would count the same money twice.
 
@@ -225,10 +227,10 @@ What about missed surges? Here they count as zero, because doing nothing is the 
 
 With €10 and €20 that is 10 ÷ 30 = **33%**. So the classifier should raise the alarm from 33%, not from 50%. Per 28 days, with the final test in brackets:
 
-- Cut-off 50%: €19,233 (€18,000)
-- Cut-off 33%: **€29,940** (€29,320)
+- Cut-off 50%: €16,777 (€17,880)
+- Cut-off 33%: **€27,353** (€29,590)
 
-At 33%, half of the alarms are false, and it still earns over 50% more. The more accurate cut-off was not the more profitable one.
+At 33%, about half of the alarms are false, and it still earns over 60% more. The more accurate cut-off was not the more profitable one.
 
 **Finding the best cut-off.** Try every cut-off on the cross-validation periods, work out the net gain each time, and draw the curve. The peak is the best cut-off for that price. Then use that cut-off on the final test, to see what it earns on days that did not help to choose it.
 
@@ -238,9 +240,9 @@ Read each curve from left to right. On the left, the alarm rings too often and f
 
 For the classifier, the simple formula lands close to the peak each time:
 
-- **False alarm €5:** the formula says 20%, the peak is at 18%.
-- **False alarm €10:** the formula says 33%, the peak is at 32%.
-- **False alarm €20:** the formula says 50%, the peak is at 49%.
+- **False alarm €5:** the formula says 20%, the peak is at 19%.
+- **False alarm €10:** the formula says 33%, the peak is at 34%.
+- **False alarm €20:** the formula says 50%, the peak is at 47%.
 
 The formula works because this classifier's probabilities are close to reality (step 6 of the recipe). A forecast such as "20% above usual" is not a probability, so for the sales models you have to search for the line.
 
@@ -248,7 +250,7 @@ Now compare the three models, each with its best cut-off:
 
 ![Net gain for three prices of a false alarm](metrics-net.png)
 
-The classifier earns the most at all three prices, in cross-validation and in the final test. But the lead is not always large, and it does not hold in every single period. In the period from 24 May, Prophet's alarms earned more at €10 and €20.
+The classifier earns the most at all three prices, in cross-validation and in the final test. But the lead is not always large, and it does not hold in every single period. At €10, Prophet's alarms earned more in the periods from 26 April and 24 May; at €20, in the period from 24 May. Period by period, the classifier won only one of the three at €10.
 
 When false alarms are cheap, raise many alarms. When they are expensive, raise only the safest ones. The same models, with a different cut-off.
 
@@ -262,7 +264,7 @@ The same thinking works for the sales forecast itself, when you need the quantit
 | Fresh families, per 100 units sold | Prophet | Gradient boosting |
 |---|---:|---:|
 | Too many | **4.9** (5.5) | 5.1 (7.9) |
-| Too few | **6.0** (5.0) | 6.9 (4.1) |
+| Too few | **5.5** (5.0) | 6.3 (4.1) |
 
 Now put a price on each side. In cross-validation, Prophet is better on both, so it is cheaper whatever the prices are. In the final test the answer depends on the prices: gradient boosting becomes cheaper once a missing unit costs more than about **2.9 times** as much as a leftover one.
 
@@ -329,7 +331,7 @@ No row in these tables is "the best metric". A good set is often small: one for 
 - The data records sales, not demand. If a shelf was empty, we do not see what customers wanted. "Too many" and "too few" are forecast errors against sales, not measured waste or lost revenue.
 - Both models were given the real promotion calendar for all 28 days. A store would usually know only part of it in advance.
 - Some gaps between the two models are small, and I have not tested whether they are statistically significant.
-- The 20% surge line and the 10-unit minimum are my choices. Other limits would give other numbers.
+- The 20% surge line, the 10-unit minimum and the 56-day rule for new stores are my choices. Other limits would give other numbers.
 - The €20, €10 and other prices are invented, and equal for every product. The net gains show the method, not real profit.
 - The classifier also sees the latest four weeks of sales, which the gradient boosting sales model does not. Part of its lead may come from that, not from being a classifier.
 

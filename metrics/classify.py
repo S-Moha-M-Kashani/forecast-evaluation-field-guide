@@ -8,7 +8,8 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingClassifier
-from sklearn.metrics import accuracy_score, f1_score, precision_score, recall_score, roc_auc_score
+from sklearn.metrics import (accuracy_score, average_precision_score, balanced_accuracy_score, brier_score_loss, f1_score, log_loss,
+                             matthews_corrcoef, precision_score, recall_score, roc_auc_score)
 
 here = Path(__file__).parent
 notebook = next(p for p in here.parent.glob("**/extras/gradient_boosting.ipynb"))
@@ -16,7 +17,7 @@ cells = json.loads(notebook.read_text())["cells"]
 for i in (2, 4):  # load the data, build the features
     exec("".join(cells[i]["source"]))
 
-SURGE, MIN_LEVEL = 1.2, 10                # as in metrics.py
+SURGE, MIN_LEVEL, MIN_HISTORY = 1.2, 10, 56  # as in metrics.py
 GAIN = 20                                 # assumed euros gained by acting on a real surge, after the cost of acting
 COSTS = [5, 10, 20]                       # assumed euros lost by acting on a false alarm
 TEST = LAST - pd.Timedelta(days=H - 1)
@@ -32,7 +33,7 @@ def window(cutoff):
                         "store_nbr": np.tile(sales.columns.get_level_values(0), H), "family": np.tile(sales.columns.get_level_values(1), H),
                         "usual": tile(usual), "last_week": tile(past[-7:]), "level": np.tile(past.mean(axis=0), H)})
     w = df[df.date.between(cutoff, cutoff + pd.Timedelta(days=H - 1))].merge(ref, on=KEYS)
-    w = w[(w.level >= MIN_LEVEL) & (w.usual > 0)].copy()
+    w = w[(w.level >= MIN_LEVEL) & (w.usual > 0) & ((cutoff - w.store_nbr.map(opened)).dt.days >= MIN_HISTORY)].copy()
     w["surge"] = w.sales >= SURGE * w.usual
     w["cutoff"] = cutoff
     w["log_usual"] = np.log1p(w.usual)
@@ -42,6 +43,7 @@ def window(cutoff):
     w["days_ahead"] = (w.date - cutoff).dt.days
     return w
 
+opened = store_day[store_day > 0].reset_index().groupby("store_nbr").date.min()  # first day each store sold anything
 INPUTS = FEATURES + ["log_usual", "older_vs_usual", "last_vs_usual", "promo_vs_usual", "days_ahead"]
 every = pd.concat([window(TEST - pd.Timedelta(days=H * k)) for k in range(26)])
 
@@ -66,15 +68,21 @@ def score(rows, name, cut):
     y, alarm = rows.surge, rows[name] >= cut
     return {"cut": round(float(cut), 3), "alarms": int(alarm.sum()), "TP": int((alarm & y).sum()), "FP": int((alarm & ~y).sum()),
             "accuracy": accuracy_score(y, alarm), "precision": precision_score(y, alarm, zero_division=0), "recall": recall_score(y, alarm),
-            "F1": f1_score(y, alarm), "AUC": roc_auc_score(y, rows[name])}
+            "F1": f1_score(y, alarm), "AUC": roc_auc_score(y, rows[name]), "specificity": (~alarm & ~y).sum() / (~y).sum(),
+            "balanced_accuracy": balanced_accuracy_score(y, alarm), "MCC": matthews_corrcoef(y, alarm), "PR_AUC": average_precision_score(y, rows[name])}
+probability = lambda rows: {"Brier": brier_score_loss(rows.surge, rows.Classifier), "log_loss": log_loss(rows.surge, rows.Classifier),
+                            "base_rate": rows.surge.mean()}  # only the classifier gives a real probability
 
 LINES = np.arange(80, 251) / 100           # alarm lines tried for the sales models, as a multiple of usual sales
 CUTS = {"Classifier": np.arange(1, 100) / 100, "Prophet": LINES, "Gradient boosting": LINES}
 res = {"gain": GAIN, "train_rows": int(((every.cutoff < TEST) & every.usable).sum())}
 for split, rows in [("cv", cv), ("test", test_rows)]:
     bins = pd.cut(rows.Classifier, [0, .1, .2, .3, .4, .5, 1])
-    res[split] = {"rows": len(rows), "surges": int(rows.surge.sum()), "simple_cut": {n: score(rows, n, 0.5 if n == "Classifier" else SURGE) for n in CUTS},
+    res[split] = {"rows": len(rows), "surges": int(rows.surge.sum()), "probability": probability(rows), "simple_cut": {n: score(rows, n, 0.5 if n == "Classifier" else SURGE) for n in CUTS},
                   "calibration": [{"bin": str(k), "rows": len(g), "predicted": g.Classifier.mean(), "real": g.surge.mean()} for k, g in rows.groupby(bins, observed=True)]}
+res["windows"] = {str(c.date()): {"simple_cut": {n: score(w, n, 0.5 if n == "Classifier" else SURGE) for n in CUTS}, "probability": probability(w),
+                                  "rule": {str(k): score(w, "Classifier", k / (k + GAIN)) for k in COSTS}}
+                  for c, w in scored.groupby("cutoff")}
 res["auc_by_window"] = {str(c.date()): {n: roc_auc_score(w.surge, w[n]) for n in CUTS} for c, w in scored.groupby("cutoff")}
 
 # Net gain at every cut-off on cross-validation. The peak is the chosen cut-off; the test shows what it earns on new days
