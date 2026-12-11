@@ -1934,8 +1934,19 @@ def one_paragraph_per_quote(m):
     """LinkedIn keeps only the first paragraph of a quote block, so every paragraph (or list) of a box becomes its own block."""
     parts = re.findall(r"<p>.*?</p>|<ul>.*?</ul>|<ol>.*?</ol>", m[1], re.S)
     assert "".join(parts).replace("\n", "") == re.sub(r">\s+<", "><", m[1].strip()).replace("\n", ""), m[1][:80]  # nothing dropped
-    return "".join(f"<blockquote>\n{x}\n</blockquote>\n" for x in parts)
+    out = []
+    for x in parts:   # LinkedIn glues the items of a list inside a quote into one line, so each item becomes a quote paragraph of its own
+        items = re.findall(r"<li>(.*?)</li>", x, re.S)
+        if not items:
+            out.append(x)
+        for n, item in enumerate(items, 1):
+            out.append(f"<p>{f'{n}.' if x.startswith('<ol>') else '•'} {item.strip()}</p>")
+    return "".join(f"<blockquote>\n{x}\n</blockquote>\n" for x in out)
 li = re.sub(r"<blockquote>(.*?)</blockquote>", one_paragraph_per_quote, li, flags=re.S)
+# LinkedIn glues a list inside a list item to the item's text without a space, so the inner items join the sentence
+li = re.sub(r"(?<=[^>\s])<ul>\s*((?:<li>.*?</li>\s*)+)</ul>\s*</li>", lambda m: " " + " ".join(re.findall(r"<li>(.*?)</li>", m[1], re.S)) + "</li>", li, flags=re.S)
+# LinkedIn turns a link whose text looks like an address without https:// into an http:// link
+li = re.sub(r'(<a href="(https://[^"]+)">)(?!https://)((?:www\.)?[\w.-]+\.(?:com|org|io)/[^<]*)</a>', lambda m: f"{m[1]}{m[2]}</a>", li)
 assert all(q.count("<p>") <= 1 for q in re.findall(r"<blockquote>.*?</blockquote>", li, re.S))
 for img in re.findall(r"\[\[(.*?)\]\]", li):
     assert (here / img).exists(), img
@@ -1960,7 +1971,7 @@ def readme_section():
     b = HPG["boot"]
     return f"""## Which model wins over a full year
 
-The case study above tests on three periods in spring and summer 2017. The guide in `metrics/` repeats the test on **13 rolling periods of 28 days** ({SPAN}, Christmas included) plus the same final test, with every model trained on the 779 days before each period. Scores are WAPE (units missed per 100 sold).
+The case study above tests on one month. The first edition of the metrics study tested on three periods in spring and summer 2017. The guide in `metrics/` repeats the test on **13 rolling periods of 28 days** ({SPAN}, Christmas included) plus the same final test, with every model trained on the 779 days before each period. Scores are WAPE (units missed per 100 sold).
 
 | Forecast | 13 periods: average ± spread | Middle period | Average rank (1 = best) | Final test |
 |---|---|---|---|---|
