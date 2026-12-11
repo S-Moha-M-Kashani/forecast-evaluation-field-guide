@@ -1,12 +1,12 @@
-# Retail forecasting: from evaluation to ordering decisions
+# A field guide to evaluating forecasts: from error scores to business decisions
 
 **A good fit is not enough: the best forecast depends on the business goal, and one test month can mislead.**
 
 The focus is evaluation, not model tuning: the models are the test subjects, and the same checks work for any model.
 
-An independent analysis by **Moha Kashani** of four-week grocery sales forecasts for 54 stores and 33 product families in Ecuador (1,782 daily series, [Corporación Favorita data on Kaggle](https://www.kaggle.com/competitions/store-sales-time-series-forecasting/data)). It started as a case study on one test month. It now also repeats the test over a full year: seven forecasts (simple rules, exponential smoothing, Prophet, gradient boosting, and two tuned models) on 13 rolling 28-day periods plus a final test. A third model that predicts sales surges is used to teach decision-based metrics.
+An independent analysis by **Moha Kashani** of four-week grocery sales forecasts for 54 stores and 33 product families in Ecuador (1,782 daily series, [Corporación Favorita data on Kaggle](https://www.kaggle.com/competitions/store-sales-time-series-forecasting/data)). It started as a case study on one test month. It now also repeats the test over a full year: seven forecasts (simple rules, exponential smoothing, Prophet, gradient boosting, and two tuned models) on 13 rolling 28-day periods plus a final test. A third model that predicts sales surges is used to teach decision-based metrics. The guide explains the method and can be read in five fields; only retail was measured (see Cases below).
 
-[Presentation](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/) · [Article](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_article.html) · [Metrics course](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html) · [Metrics slides](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_slides.html) · [Forecast explorer, 3 models](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/forecast_explorer.html) · [Series explorer](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html) · [Dictionary](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_glossary.html) · [Main notebook](case_study.ipynb) · [Gradient boosting notebook](extras/gradient_boosting.ipynb)
+[Presentation](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/) · [Guide](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html) · [Metrics course](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html) · [Metrics slides](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_slides.html) · [Forecast explorer, 3 models](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/forecast_explorer.html) · [Series explorer](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html) · [Dictionary](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_glossary.html) · [Main notebook](case_study.ipynb) · [Gradient boosting notebook](extras/gradient_boosting.ipynb)
 
 ![A year of forecasts, period by period](metrics/eval13-year.png)
 
@@ -32,7 +32,7 @@ MAE, RMSE, RMSLE and R² are in the appendix of the notebook and the slides. Thi
 
 ## From a forecast to a decision
 
-The [metrics course](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html) teaches the evaluation metrics step by step, each with a worked example, the real results, when to use it, its trap and an exercise. The [article](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_article.html) covers 15 metrics and the year-long comparison. The [dictionary](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_glossary.html) explains every term in plain words. Every number in them is computed from the saved result files, not typed by hand.
+The [metrics course](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html) teaches the evaluation metrics step by step, each with a worked example, the real results, when to use it, its trap and an exercise. The [guide](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html) covers 15 metrics and the year-long comparison. The [dictionary](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_glossary.html) explains every term in plain words. Every number in them is computed from the saved result files, not typed by hand.
 
 **Net gain = true positives × gain − false positives × cost**
 
@@ -42,7 +42,7 @@ The prices are invented to show the method. The best cut-off is a business decis
 
 ## Which model wins over a full year
 
-The case study above tests on three periods in spring and summer 2017. The article in `metrics/` repeats the test on **13 rolling periods of 28 days** (20 Jul 2016 – 18 Jul 2017, Christmas included) plus the same final test, with every model trained on the 779 days before each period. Scores are WAPE (units missed per 100 sold).
+The case study above tests on three periods in spring and summer 2017. The guide in `metrics/` repeats the test on **13 rolling periods of 28 days** (20 Jul 2016 – 18 Jul 2017, Christmas included) plus the same final test, with every model trained on the 779 days before each period. Scores are WAPE (units missed per 100 sold).
 
 | Forecast | 13 periods: average ± spread | Middle period | Average rank (1 = best) | Final test |
 |---|---|---|---|---|
@@ -73,7 +73,31 @@ So the large gap in the first table measures robustness to a damaged history, no
 **Cost of fresh food** (assumed prices). Ordering at the cost level instead of the middle forecast changed the order cost by −8% for tuned gradient boosting (a clear gain) and by +2% for gradient boosting with default settings (no clear winner).
 Against one flat tuned markup, the cost level was not clearly cheaper for either model.
 
-Details: `metrics/winner.md` and sections 2 and 6 of the article.
+Details: `metrics/winner.md` and sections 2 and 6 of the guide.
+
+<!-- cases: written by sync_public.py -->
+## Cases
+
+Only retail was measured. For every other field the guide shows the same retail results as a stand-in, with the field's own words, prices and examples. A stand-in shows how the method reads in that field. It is not a result for that field.
+
+| Field | Status | Where |
+|---|---|---|
+| Retail (grocery sales, Ecuador) | Measured on real data | [the guide](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html), notebooks, `metrics/` |
+| Energy | Stand-in on the same retail data (not measured) | [the guide](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=energy) |
+| Hospitals | Stand-in on the same retail data (not measured) | [the guide](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=hospital) |
+| Insurance | Stand-in on the same retail data (not measured) | [the guide](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=insurance) |
+| Spare parts | Stand-in on the same retail data (not measured) | [the guide](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=spare_parts) |
+
+## Adding a case
+
+- Make one folder per case under `cases/<name>/` on `main`: a data note, a run script and the result files.
+- Add one row to the table above.
+- In the guide, replace the stand-in for that field with the real numbers.
+
+## The first edition
+
+The first edition studied three test periods. Its pages are kept as they were, under [retail-edition/](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/retail-edition/index.html). Its code is on the branch [`forecast-retail`](https://github.com/S-Moha-M-Kashani/forecast-evaluation-field-guide/tree/forecast-retail). It matches the LinkedIn article "Beyond Accuracy".
+<!-- end of cases -->
 
 ## Run
 
@@ -94,7 +118,7 @@ uv run jupyter nbconvert --to notebook --execute \
   --output gradient-boosting-executed.ipynb extras/gradient_boosting.ipynb
 ```
 
-To recompute the year-long study, article, course, slides and explorer after both notebooks have run (the first steps are slow; results are cached per period in `outputs/backtest13/`):
+To recompute the year-long study, guide, course, slides and explorer after both notebooks have run (the first steps are slow; results are cached per period in `outputs/backtest13/`):
 
 ```bash
 uv run python metrics/backtest13.py     # five forecasters on 13 rolling periods plus the final test
@@ -109,7 +133,7 @@ uv run python metrics/quantiles13.py    # gradient boosting at each order level 
 uv run python metrics/costs.py
 uv run python metrics/costcurve.py
 uv run python metrics/significance.py   # three chances per comparison
-uv run python metrics/build.py          # images, article and dictionary (macOS with Google Chrome); also rewrites the results section above
+uv run python metrics/build.py          # images, guide and dictionary (macOS with Google Chrome); also rewrites the results section above
 uv run python metrics/course.py         # the course page
 uv run python metrics/slides.py         # the slide deck
 uv run python metrics/explorer13.py     # the three-model forecast explorer
@@ -127,8 +151,8 @@ The HTML pages in `docs/` are presentation snapshots. The slide deck is best vie
 |---|---|
 | [`case_study.ipynb`](case_study.ipynb) | Data exploration, baselines, Prophet, evaluation, ordering example |
 | [`extras/gradient_boosting.ipynb`](extras/gradient_boosting.ipynb) | Global gradient boosting, calibrated ranges, comparison with Prophet |
-| [`metrics/`](metrics/) | The year-long study, the metrics article and course, the surge classifier, charts and the code behind them |
-| [`docs/`](docs/) | Web pages: presentation, article, metrics course, slides, dictionary and interactive explorers |
+| [`metrics/`](metrics/) | The year-long study, the guide and the metrics course, the surge classifier, charts and the code behind them |
+| [`docs/`](docs/) | Web pages: presentation, guide, metrics course, slides, dictionary and interactive explorers |
 | [`kaggle/`](kaggle/) | Candidate submission files, not submitted |
 | [`VERIFICATION.md`](VERIFICATION.md) | How the results were checked |
 
