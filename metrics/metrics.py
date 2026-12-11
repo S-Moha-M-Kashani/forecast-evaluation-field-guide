@@ -1,4 +1,5 @@
-"""Score the saved 28-day forecasts: cross-validation (three windows) to compare models, the final test to check. Run backtest.py first, then:
+"""Score the saved 28-day forecasts of the year-long backtest: 13 cross-validation windows to compare models, the final test to check.
+Run backtest13.py, tune.py and assemble13.py first, then:
     uv run python metrics/metrics.py
 Trains nothing. Writes metrics.json next to this file."""
 import json
@@ -12,9 +13,11 @@ from sklearn.metrics import (accuracy_score, f1_score, mean_absolute_error, mean
 KEYS = ["date", "store_nbr", "family"]
 SURGE, MIN_LEVEL = 1.2, 10  # surge = 20% above the usual weekday; only series selling 10+ units a day
 MIN_HISTORY = 56            # days a store must have been selling before a window starts
-MODELS = {"Last week": "last_week", "Weekday mean": "weekday_mean", "Prophet": "p50_prophet", "Gradient boosting": "p50_gbm"}
+MODELS = {"Last week": "last_week", "Weekday mean": "weekday_mean", "ETS": "p50_ets", "Prophet": "p50_prophet", "Gradient boosting": "p50_gbm",
+          "Prophet tuned": "p50_prophet_tuned", "Gradient boosting tuned": "p50_gbm_tuned"}
+RANGE_TAGS = {"ETS": "ets", "Prophet": "prophet", "Gradient boosting": "gbm", "Prophet tuned": "prophet_tuned", "Gradient boosting tuned": "gbm_tuned"}
 
-bt = pd.read_csv("outputs/backtest.csv.gz", parse_dates=["cutoff", "date"])
+bt = pd.read_csv("outputs/backtest13.csv.gz", parse_dates=["cutoff", "date"])
 TEST = bt.cutoff.max()
 # A store counts in a window only after it has sold for 56 days before the cutoff: no model can learn a store from a few days.
 # This removes store 52 (opened 20 Apr 2017) from the April and May windows, for every model alike.
@@ -26,7 +29,7 @@ wide = train.pivot_table(index="date", columns=["store_nbr", "family"], values="
 naive = [wide.loc[c - pd.Timedelta(days=63):c - pd.Timedelta(days=1)].diff(7).abs().iloc[7:].mean().rename("scale").reset_index().assign(cutoff=c)
          for c in bt.cutoff.unique()]
 bt = bt.merge(pd.concat(naive), on=["cutoff", "store_nbr", "family"], how="left", validate="m:1")
-published_cv = bt[bt.cutoff < TEST]  # as the study scored it, kept only to check against the study below
+raw = bt  # before the young-store rule, kept only to check against the study below
 bt = bt[(bt.cutoff - bt.store_nbr.map(opened)).dt.days >= MIN_HISTORY]
 gbm_json = json.load(open("outputs/series_gbm.json"))
 fresh = set(gbm_json["fresh"])
@@ -55,48 +58,48 @@ def score(d):
             m |= {"accuracy": accuracy_score(surge, flag), "precision": precision_score(surge, flag),
                   "recall": recall_score(surge, flag), "F1": f1_score(surge, flag),
                   "AUC": roc_auc_score(surge, busy[col] / busy.weekday_mean), "flagged": int(flag.sum()), "hits": int((flag & surge).sum())}
-        if name == "Prophet":  # Prophet's 80% range, P10 to P90
-            lo, hi = d.p10_prophet, d.p90_prophet
+        if name in RANGE_TAGS:  # the 80% range of every model that has one, P10 to P90
+            lo, hi = d[f"p10_{RANGE_TAGS[name]}"], d[f"p90_{RANGE_TAGS[name]}"]
             m |= ranges(y, lo, hi) | {"coverage_sold": y.between(lo, hi)[sold].mean()}
         out[name] = {k: round(float(v), 5) for k, v in m.items()}
     p, g = out["Prophet"], out["Gradient boosting"]
     out["extra"] = {"rows": len(d), "surge_rows": len(busy), "surges": int(surge.sum()), "lazy_accuracy": round(1 - surge.mean(), 5),
                     "r2_flat_average": round(r2_score(y, d.level), 5),  # one flat number per series: its last 28-day average
                     # shortage cost ÷ leftover cost at which both models cost the same on fresh food
-                    "break_even_cost_ratio": round((g["fresh_over"] - p["fresh_over"]) / (p["fresh_short"] - g["fresh_short"]), 3)}
+                    "break_even_cost_ratio": round((g["fresh_over"] - p["fresh_over"]) / (p["fresh_short"] - g["fresh_short"]), 3) if p["fresh_short"] != g["fresh_short"] else None}
     return out
 
 test = bt[bt.cutoff == TEST]
 res = {"cv": score(bt[bt.cutoff < TEST]), "test": score(test), "windows": {str(c.date()): score(w) for c, w in bt.groupby("cutoff")}}
 assert len(test) == 49_896  # no store is that young in the test window
 
-# Gradient boosting's ranges: test only. They are built from its cross-validation errors, so scoring them there would not be fair
-days = pd.to_datetime(gbm_json["days"][-28:])
-assert days[0] == TEST
-stores = set(test.store_nbr.astype(str))
-families = set(test.family)
-gbm_ranges = pd.concat([pd.DataFrame({"date": days, "store_nbr": int(k.split("|")[0]), "family": k.split("|")[1], "p10_gbm": s["lo"], "p90_gbm": s["hi"]})
-                    for k, s in gbm_json["series"].items() if k.split("|")[0] in stores and k.split("|")[1] in families])
-test = test.merge(gbm_ranges, on=KEYS, validate="1:1")
-assert len(test) == 49_896
-for name, tag in [("Prophet", "prophet"), ("Gradient boosting", "gbm")]:
-    lo, hi, sold = test[f"p10_{tag}"], test[f"p90_{tag}"], test.sales > 0
-    # the saved gradient-boosting ranges are rounded to 0.1 units, which shifts coverage on tiny series: use the study's exact value
-    exact = next(r for r in json.load(open("outputs/gbm.json"))["coverage"] if r["volume"] == "all series")["days with sales"]
-    res["test"][name] |= {"coverage_sold": round(float(test.sales.between(lo, hi)[sold].mean() if tag == "prophet" else exact), 5),
-                          **{k: round(float(v), 5) for k, v in ranges(test.sales, lo, hi).items()}}
-
-# Must agree with the published study, for cross-validation (before the young-store rule) and test
-for split, label in [("cv", "Cross-validation"), ("test", "Test")]:
-    for name, file in [("Prophet", "prophet"), ("Gradient boosting", "gbm"), ("Weekday mean", "prophet"), ("Last week", "prophet")]:
-        ref = next(r for r in json.load(open(f"outputs/{file}.json"))["results"] if r["split"] == label and r["model"] == name.replace("Weekday mean", "4-week weekday mean"))
-        for k in ["MAE", "RMSE", "Bias", "WAPE", "MAPE", "RMSLE", "R²"]:
-            got = (score(published_cv) if split == "cv" else res["test"])[name][k.replace("²", "2")]
-            assert abs(got - ref[k]) < 0.002 * max(1, abs(ref[k])), (split, name, k, got, ref[k])
+# Must agree with the published study on the test window (same 779 days of history)
+for name, file in [("Prophet", "prophet"), ("Gradient boosting", "gbm"), ("Weekday mean", "prophet"), ("Last week", "prophet")]:
+    ref = next(r for r in json.load(open(f"outputs/{file}.json"))["results"] if r["split"] == "Test" and r["model"] == name.replace("Weekday mean", "4-week weekday mean"))
+    for k in ["MAE", "RMSE", "Bias", "WAPE", "MAPE", "RMSLE", "R²"]:
+        got = res["test"][name][k.replace("²", "2")]
+        diff = abs(got - ref[k]) / max(1, abs(ref[k]))
+        print(f"published check test {name:18} {k:6} got {got:.5f} study {ref[k]:.5f} rel diff {diff:.5f}")
+        assert diff < 0.002, ("test", name, k, got, ref[k])
+# The weekday mean of the last three cross-validation windows is the same rule as in the study (before the young-store rule)
+for c in raw.cutoff.drop_duplicates().sort_values().iloc[-4:-1]:
+    w = raw[raw.cutoff == c]
+    got = (w.weekday_mean - w.sales).abs().sum() / w.sales.sum()
+    ref = next(r for r in json.load(open("outputs/prophet.json"))["per_window"] if r["model"] == "4-week weekday mean")[f"daily {c.date()}"]
+    print(f"weekday mean WAPE {c.date()} got {got:.5f} study {ref:.5f}")
+    assert abs(got - ref) < 0.0005, (c, got, ref)
+# Every window and model against evaluation13.json (cv windows and test, after the young-store rule)
+ev = json.load(open(Path(__file__).with_name("evaluation13.json")))
+worst = 0
+for name in MODELS:
+    for c, w in res["windows"].items():
+        ref = ev["cv"][name]["WAPE"]["windows"][c] if c in ev["cv"][name]["WAPE"]["windows"] else ev["test"][name]["WAPE"]
+        worst = max(worst, abs(w[name]["WAPE"] - ref))
+        assert abs(w[name]["WAPE"] - ref) < 0.0005, (name, c, w[name]["WAPE"], ref)
+print(f"evaluation13.json cross-check: 14 windows x {len(MODELS)} models, largest WAPE difference {worst:.6f}")
 
 Path(__file__).with_name("metrics.json").write_text(json.dumps(res, indent=1))
 for split in ("cv", "test"):
     print(split, res[split]["extra"]); print(pd.DataFrame({n: res[split][n] for n in MODELS}).round(4).to_string())
-SHOW = ["WAPE", "MAE", "RMSE", "Bias", "MAPE", "RMSLE", "precision", "recall", "F1", "AUC", "accuracy"]
-print("\nProphet | gradient boosting, window by window")
-print(pd.DataFrame({c: {k: f"{w['Prophet'][k]:.4f} | {w['Gradient boosting'][k]:.4f}" for k in SHOW} for c, w in res["windows"].items()}).to_string())
+print("\nWAPE, window by window")
+print(pd.DataFrame({c: {n: w[n]["WAPE"] for n in MODELS} for c, w in res["windows"].items()}).T.round(4).to_string())

@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forecast explorer: three models over a full year</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/*__CSS_VARS__*/
+/*__NAV_CSS__*/
+/*__FOLD_CSS__*/
+:root{color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font)}
+main{max-width:1240px;margin:0 auto;padding:28px 16px 48px}
+.kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--m-prophet);font-weight:600}
+h1{font-size:clamp(26px,3.6vw,40px);line-height:1.1;margin:6px 0 10px;letter-spacing:-.02em}
+.lead{color:var(--ink-2);max-width:80ch;margin:0 0 18px}
+.guide{background:var(--biz-bg);border:1px solid var(--biz);border-radius:12px;padding:12px 16px;margin:0 0 18px;max-width:100ch}
+.guide h2{font-size:15px;margin:0 0 4px;color:var(--biz-ink)}
+.guide p{margin:0;color:var(--ink)}
+.pick{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+select,.pick button,.seg button{font:500 14px var(--font)}
+select{max-width:100%;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.tag{font-size:12px;font-weight:600;color:var(--warm);border:1px solid var(--warm);border-radius:999px;padding:2px 10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0;margin-bottom:16px}
+.card h3{margin:0 0 2px;font-size:15px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:8px}
+.chart{position:relative;height:380px}.chart.short{height:200px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:3px;margin:4px 0 10px;background:var(--bg);gap:2px}
+.seg button{border:0;background:transparent;color:var(--ink-2);padding:5px 10px;border-radius:9px;cursor:pointer}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.legend{display:flex;gap:8px 12px;flex-wrap:wrap;margin:2px 0 8px}
+.legend button{display:inline-flex;gap:6px;align-items:center;font:500 13px var(--font);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer}
+.legend button i{width:18px;height:3px;border-radius:2px;display:inline-block}
+.legend button.off{color:var(--muted);text-decoration:line-through}.legend button.off i{opacity:.3}
+.switch{display:flex;gap:8px;align-items:center;margin:4px 0 2px;font-weight:500}
+.switch input{width:18px;height:18px}
+.why{color:var(--ink-2);font-size:13px;margin:0 0 6px;max-width:100ch}
+.chips{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));margin-bottom:16px}
+.chip{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 16px;border-top:4px solid var(--line)}
+.chip .nm{font-weight:600;font-size:13px;color:var(--ink-2)}.chip .num{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
+.chip .row{color:var(--ink-2);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:#fff;background:var(--th);font-weight:600;font-size:12px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.best{background:#dff3e8;font-weight:700}
+tr.test td{border-top:2px solid var(--warm)}tr.mean td{font-weight:700;background:var(--bg)}
+td.na{color:var(--muted)}
+.note{color:var(--muted);font-size:13px;margin-top:8px}
+.scroll{overflow-x:auto}
+@media(max-width:600px){#tbl th:nth-child(2),#tbl td:nth-child(2){display:none}}
+@media(max-width:600px){main{padding:18px 10px 36px}.card{padding:12px}.chart{height:300px}}
+</style>
+</head>
+<body>
+<!--__NAV__-->
+<main>
+  <div class="kicker">Forecast explorer · three models over a full year</div>
+  <h1>Pick any store and product, see three forecasts against the truth</h1>
+  <p class="lead">One year of 28-day forecasts: 13 rolling periods and a final test (392 days, 20 Jul 2016 to 15 Aug 2017). Every model forecasts each period without seeing it first.</p>
+  <div class="guide"><h2>What am I looking at?</h2>
+    <p>The dark line is what the shops really sold each day. The coloured lines are what three forecasting methods (Prophet, gradient boosting and a tuned gradient boosting) said before the days happened. Each 28-day period (a shaded band) is a new forecast. The table shows how far off each method was in each period: lower is better, and the best one in each row is green.</p></div>
+  <div class="pick">
+    <select id="store" aria-label="store"></select>
+    <select id="family" aria-label="product family"></select>
+    <span id="level" class="tag"></span>
+  </div>
+  <div id="view">
+  <div class="card">
+    <h3 id="ctitle"></h3><div class="sub" id="csub"></div>
+    <div class="legend" id="legend"></div>
+    <label class="switch"><input type="checkbox" id="h15"> Prophet with history from June 2015</label>
+    <p class="why">Why: default Prophet, fitted on a 779-day history, goes wrong on series with long low-sales stretches (several families have months of near-zero recorded sales early in the data). Starting the history in June 2015 avoids most of them.</p>
+    <div class="seg" id="zoom" aria-label="zoom to one period"></div>
+    <div class="note" style="margin:0 0 6px">The vertical scale stops at 2.5 times the highest actual sales. A forecast far above that leaves the chart (see its error in the table).</div>
+    <div class="chart"><canvas id="main"></canvas></div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="card">
+    <h3>Error per period (WAPE, lower is better)</h3>
+    <div class="sub" id="tsub"></div>
+    <div class="scroll"><table id="tbl"></table></div>
+    <div class="note" id="tnote"></div>
+  </div>
+  <div class="card">
+    <h3>The same errors as bars</h3><div class="sub">One group per period. The last group is the final test.</div>
+    <div class="chart short"><canvas id="bars"></canvas></div>
+  </div>
+  </div>
+  <details class="fold"><summary>For data scientists</summary><div class="foldb">
+    <p><b>WAPE</b> (weighted absolute percentage error) is the sum of absolute errors divided by the sum of actual sales, per 28-day period: &Sigma;|forecast &minus; sales| / &Sigma;sales. For a total (All stores or All families) it is computed over the member series together, not as an average of their scores, so big series count more. A period with no sales shows a dash.</p>
+    <p><b>Young-store rule.</b> A series counts in a period only if its store had sold for at least 56 days before the cutoff (this removes store 52 from the first 12 periods). The same rule is applied to every model, and it is the rule behind the published scores. Series that do not count in a period are drawn, but not scored, and are left out of totals.</p>
+    <p><b>Lines</b> are the p50 forecast (the median), not a mean. <b>Two history designs.</b> The three main models use a sliding 779-day history before each cutoff. The extra Prophet line uses an expanding history that starts on 1 June 2015 (and never goes further back), so the earliest months of near-zero sales do not enter the fit. The tuned gradient boosting settings were chosen on the sliding history. The mean over 13 periods is the plain mean of the 13 period scores; the final test is shown apart.</p>
+  </div></details>
+</main>
+<script>
+/*__DATA__*/
+const COL = /*__COLOURS__*/;
+const MODELS = [
+  {k:"p", name:"Prophet", col:COL["Prophet"]},
+  {k:"g", name:"Gradient boosting", col:COL["Gradient boosting"]},
+  {k:"t", name:"GB tuned", col:COL["GB tuned"]},
+  {k:"h", name:"Prophet, history from Jun 2015", col:"#d4880f", extra:true},
+];
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const keys = Object.keys(DATA.series);
+const stores = [...new Set(keys.map(k => k.split("|")[0]))].sort((a, b) => a === "all" ? -1 : b === "all" ? 1 : a - b);
+const families = [...new Set(keys.map(k => k.split("|")[1]))].sort((a, b) => a === "all" ? -1 : b === "all" ? 1 : a.localeCompare(b));
+stores.forEach(s => $("store").add(new Option(s === "all" ? "All stores" : "Store " + s, s)));
+families.forEach(f => $("family").add(new Option(f === "all" ? "All families" : f, f)));
+$("store").value = "44"; $("family").value = "PRODUCE";
+const NP = DATA.cutoffs.length;           // 14: 13 periods + the final test
+const periodName = i => i < 13 ? "Period " + (i + 1) : "Final test";
+const short = d => new Date(d + "T00:00").toLocaleDateString("en-GB", {day: "numeric", month: "short"});
+const longDate = d => new Date(d + "T00:00").toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short", year: "numeric"});
+const range = i => short(DATA.dates[i * 28]) + " – " + short(DATA.dates[i * 28 + 27]) + " " + DATA.dates[i * 28 + 27].slice(0, 4);
+const pct = v => v == null ? "–" : (v * 100).toFixed(1) + "%";
+const off = {}; MODELS.forEach(m => off[m.k] = false);
+let zoom = -1, chart, bars, cur;
+
+function shown() { return MODELS.filter(m => !m.extra || $("h15").checked); }
+function wapes(s, k) { return s.ae[k].map((e, i) => s.ss[i] > 0 && s.n[i] !== 0 ? e / s.ss[i] : null); }
+function meanOf(a) { const v = a.slice(0, 13).filter(x => x != null); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; }
+
+// light bands: one per period, the final test tinted and named
+const bands = {id: "bands", beforeDatasetsDraw(c) {
+  const {ctx, chartArea: a, scales: {x}} = c; if (!a) return;
+  const lo = Math.round(x.min), hi = Math.round(x.max);
+  ctx.save();
+  for (let i = 0; i < NP; i++) {
+    const x0 = x.getPixelForValue(i * 28 - .5), x1 = x.getPixelForValue(i * 28 + 27.5);
+    if (x1 < a.left || x0 > a.right) continue;
+    const l = Math.max(x0, a.left), r = Math.min(x1, a.right);
+    ctx.fillStyle = i === 13 ? "rgba(235,104,52,.12)" : i % 2 ? "rgba(34,48,74,.06)" : "rgba(34,48,74,0)";
+    ctx.fillRect(l, a.top, r - l, a.bottom - a.top);
+    if (i) { ctx.strokeStyle = i === 13 ? css("--warm") : css("--line"); ctx.lineWidth = i === 13 ? 1.5 : 1; ctx.beginPath(); ctx.moveTo(x0, a.top); ctx.lineTo(x0, a.bottom); ctx.stroke(); }
+    ctx.fillStyle = i === 13 ? css("--warm") : css("--muted"); ctx.font = "600 11px " + css("--font"); ctx.textAlign = "center";
+    if (r - l > 40) ctx.fillText(i === 13 ? "Final test" : "P" + (i + 1), (l + r) / 2, a.top + 12);
+  }
+  ctx.restore();
+}};
+Chart.defaults.font.family = css("--font"); Chart.defaults.animation = false;
+
+// The scale follows the actual sales (2.5 times their peak), so one runaway forecast cannot flatten the chart; a line that leaves the chart is clipped.
+function yMax(s, lo, hi) { const a = Math.max(1, ...s.a.slice(lo, hi + 1).filter(v => v != null)); return Math.ceil(a * 2.5); }
+function drawMain(s) {
+  const lines = [{label: "Actual sales", data: s.a, borderColor: css("--ink"), borderWidth: 1.3, pointRadius: 0, order: 0}];
+  MODELS.forEach(m => { if (m.extra && !$("h15").checked) return;
+    lines.push({label: m.name, data: s[m.k], borderColor: m.col, borderWidth: 1.6, borderDash: m.extra ? [5, 3] : [], pointRadius: 0, hidden: off[m.k], order: 1}); });
+  const lo = zoom < 0 ? 0 : zoom * 28, hi = zoom < 0 ? 391 : zoom * 28 + 27;
+  if (chart) chart.destroy();
+  chart = new Chart($("main"), {type: "line", data: {labels: DATA.dates, datasets: lines}, plugins: [bands],
+    options: {maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
+      plugins: {legend: {display: false}, tooltip: {callbacks: {title: c => longDate(c[0].label)}}},
+      scales: {x: {min: lo, max: hi, ticks: {color: css("--muted"), maxRotation: 0, autoSkip: true, maxTicksLimit: zoom < 0 ? 13 : 8, callback(v) { return short(DATA.dates[v]); }}, grid: {display: false}},
+               y: {beginAtZero: true, max: yMax(s, lo, hi), ticks: {color: css("--muted"), callback: v => v.toLocaleString()}, grid: {color: css("--line")}}}}});
+}
+
+function table(s) {
+  const ms = shown(), W = Object.fromEntries(ms.map(m => [m.k, wapes(s, m.k)]));
+  let wins = Object.fromEntries(ms.map(m => [m.k, 0]));
+  const best = i => { const v = ms.filter(m => !m.extra).map(m => [W[m.k][i], m.k]).filter(x => x[0] != null); return v.length ? v.reduce((a, b) => b[0] < a[0] ? b : a)[1] : null; };
+  let h = "<tr><th>Period</th><th>Days</th>" + ms.map(m => `<th class="n">${m.name}</th>`).join("") + "</tr>";
+  for (let i = 0; i < NP; i++) {
+    const b = best(i); if (b && i < 13) wins[b]++;
+    h += `<tr class="${i === 13 ? "test" : ""}"><td>${periodName(i)}</td><td>${range(i)}</td>` + ms.map(m => {
+      const v = W[m.k][i]; return `<td class="n ${v == null ? "na" : ""} ${b === m.k ? "best" : ""}">${s.n[i] === 0 ? "not scored" : pct(v)}</td>`; }).join("") + "</tr>";
+    if (i === 12) { const mb = (() => { const v = ms.filter(m => !m.extra).map(m => [meanOf(W[m.k]), m.k]).filter(x => x[0] != null); return v.length ? v.reduce((a, c) => c[0] < a[0] ? c : a)[1] : null; })();
+      h += `<tr class="mean"><td>Mean, 13 periods</td><td></td>` + ms.map(m => `<td class="n ${mb === m.k ? "best" : ""}">${pct(meanOf(W[m.k]))}</td>`).join("") + "</tr>"; }
+  }
+  $("tbl").innerHTML = h;
+  const scored = W[ms[0].k].slice(0, 13).filter(x => x != null).length;
+  $("chips").innerHTML = ms.map(m => `<div class="chip" style="border-top-color:${m.col}"><div class="nm">${m.name}</div>
+    <div class="num">${pct(meanOf(W[m.k]))}</div><div class="row">mean over ${scored} scored periods</div>
+    <div class="row">${m.extra ? "Other history design: not ranked with the three" : `Periods won: <b>${wins[m.k]}</b> of ${scored}`}</div><div class="row">Final test: <b>${pct(W[m.k][13])}</b></div></div>`).join("");
+  $("tnote").textContent = [...new Set(s.n)].length > 1 || s.n.some(n => n === 0) ? "Not every series counts in every period (young-store rule), so the number of series changes between periods." : "";
+  return W;
+}
+
+function drawBars(W) {
+  const ms = shown(); if (bars) bars.destroy();
+  bars = new Chart($("bars"), {type: "bar", data: {labels: DATA.cutoffs.map((c, i) => i < 13 ? "P" + (i + 1) : "Test"),
+    datasets: ms.map(m => ({label: m.name, data: W[m.k].map(v => v == null ? null : v * 100), backgroundColor: m.col}))},
+    options: {maintainAspectRatio: false, plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => ` ${c.dataset.label}: ${c.raw == null ? "–" : c.raw.toFixed(1) + "%"}`}}},
+      scales: {x: {grid: {display: false}, ticks: {color: css("--muted")}}, y: {beginAtZero: true, ticks: {color: css("--muted"), callback: v => v + "%"}, grid: {color: css("--line")}}}}});
+}
+
+function legend() {
+  $("legend").innerHTML = `<button disabled style="opacity:1;cursor:default"><i style="background:${css("--ink")}"></i>Actual sales</button>` +
+    shown().map(m => `<button data-k="${m.k}" class="${off[m.k] ? "off" : ""}"><i style="background:${m.col}"></i>${m.name}</button>`).join("");
+  $("legend").querySelectorAll("button[data-k]").forEach(b => b.onclick = () => { off[b.dataset.k] = !off[b.dataset.k]; legend(); drawMain(cur); });
+}
+function zoomBar() {
+  const labs = [["All 392 days", -1], ...Array.from({length: NP}, (_, i) => [i < 13 ? "P" + (i + 1) : "Final test", i])];
+  $("zoom").innerHTML = labs.map(([t, v]) => `<button data-v="${v}" class="${v === zoom ? "on" : ""}">${t}</button>`).join("");
+  $("zoom").querySelectorAll("button").forEach(b => b.onclick = () => { zoom = +b.dataset.v; zoomBar(); drawMain(cur); });
+}
+
+function render() {
+  const st = $("store").value, fa = $("family").value, key = st + "|" + fa;
+  cur = DATA.series[key];
+  const lvl = st === "all" && fa === "all" ? "all series together" : st === "all" ? "one family, all stores" : fa === "all" ? "one store, all families" : "one series";
+  $("level").textContent = lvl;
+  $("ctitle").textContent = (st === "all" ? "All stores" : "Store " + st) + " · " + (fa === "all" ? "All families" : fa);
+  $("csub").textContent = "Units sold per day, with each model's median forecast. Period bands: P1 to P13, then the final test.";
+  $("tsub").textContent = lvl === "one series" ? "Computed on this series alone." : "Computed on the sum of the series in this view (not an average of their scores).";
+  legend(); drawMain(cur); const W = table(cur); drawBars(W);
+}
+$("store").onchange = $("family").onchange = render;
+$("h15").onchange = () => { legend(); render(); };
+zoomBar(); render();
+</script>
+</body>
+</html>

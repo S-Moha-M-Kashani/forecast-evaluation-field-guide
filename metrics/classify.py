@@ -1,8 +1,9 @@
-"""Surge alarms two ways: cut a sales forecast at a line, or train a classifier. Then price both. Run backtest.py first, then:
+"""Surge alarms two ways: cut a sales forecast at a line, or train a classifier. Then price both. Run backtest13.py, tune.py and assemble13.py first, then:
     uv run python metrics/classify.py
-Same three cross-validation windows and the same test as the sales models. Each window is scored by a classifier trained only on
-earlier windows. Cut-offs are chosen on cross-validation, then checked once on the test. Writes classify.json."""
+Same 13 cross-validation windows and the same test as the sales models. Each window is scored by a classifier trained only on
+earlier windows that lie inside its 779-day history. Cut-offs are chosen on cross-validation, then checked once on the test. Writes classify.json."""
 import json
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -12,16 +13,16 @@ from sklearn.metrics import (accuracy_score, average_precision_score, balanced_a
                              matthews_corrcoef, precision_score, recall_score, roc_auc_score)
 
 here = Path(__file__).parent
-notebook = next(p for p in here.parent.glob("**/extras/gradient_boosting.ipynb"))
-cells = json.loads(notebook.read_text())["cells"]
-for i in (2, 4):  # load the data, build the features
-    exec("".join(cells[i]["source"]))
+sys.path.insert(0, str(here))
+import backtest13  # chdir to the project root; its gradient-boosting namespace holds the feature table back to 2014-06-02
+from backtest13 import CV_CUTOFFS, TEST_CUTOFF, history_start
+globals().update({k: v for k, v in backtest13.gbm_env().items() if k in ("df", "sales", "FEATURES", "store_day", "n_series", "H", "OUT")})
 
 SURGE, MIN_LEVEL, MIN_HISTORY = 1.2, 10, 56  # as in metrics.py
 GAIN = 20                                 # assumed euros gained by acting on a real surge, after the cost of acting
 COSTS = [5, 10, 20]                       # assumed euros lost by acting on a false alarm
-TEST = LAST - pd.Timedelta(days=H - 1)
-FOLDS = [TEST - pd.Timedelta(days=H * k) for k in (3, 2, 1)]  # the cross-validation windows
+TEST = TEST_CUTOFF
+FOLDS = list(CV_CUTOFFS)  # the 13 cross-validation windows
 KEYS = ["date", "store_nbr", "family"]
 
 def window(cutoff):
@@ -45,18 +46,21 @@ def window(cutoff):
 
 opened = store_day[store_day > 0].reset_index().groupby("store_nbr").date.min()  # first day each store sold anything
 INPUTS = FEATURES + ["log_usual", "older_vs_usual", "last_vs_usual", "promo_vs_usual", "days_ahead"]
-every = pd.concat([window(TEST - pd.Timedelta(days=H * k)) for k in range(26)])
+FIRST_TRAIN = history_start(FOLDS[0])  # the earliest window any fold may train on starts on or after this day
+every = pd.concat([window(TEST - pd.Timedelta(days=H * k)) for k in range(41)])
+assert every.cutoff.min() >= FIRST_TRAIN and every.cutoff.min() - pd.Timedelta(days=H) < FIRST_TRAIN  # 14 windows of the backtest and 27 before them
+train_mask = lambda cutoff: (every.cutoff < cutoff) & (every.cutoff >= history_start(cutoff)) & every.usable  # windows inside the 779-day history
 
 def fit_predict(cutoff):
     """Train on the windows before the cutoff (open days only), then give every case in this window its chance of a surge."""
-    train_rows, rows = every[(every.cutoff < cutoff) & every.usable], every[every.cutoff == cutoff]
+    train_rows, rows = every[train_mask(cutoff)], every[every.cutoff == cutoff]
     assert train_rows.date.max() < cutoff
     model = HistGradientBoostingClassifier(max_iter=200, learning_rate=0.05, max_leaf_nodes=31, min_samples_leaf=200,
                                            categorical_features="from_dtype", early_stopping=False, random_state=0)
     return rows.assign(Classifier=model.fit(train_rows[INPUTS], train_rows.surge).predict_proba(rows[INPUTS])[:, 1])
 
 # The sales models' real forecasts for the same rows, as a ratio to usual sales
-sales_models = pd.read_csv(OUT / "backtest.csv.gz", parse_dates=["cutoff", "date"])[["cutoff", *KEYS, "weekday_mean", "p50_prophet", "p50_gbm"]]
+sales_models = pd.read_csv(OUT / "backtest13.csv.gz", parse_dates=["cutoff", "date"])[["cutoff", *KEYS, "weekday_mean", "p50_prophet", "p50_gbm"]]
 scored = pd.concat([fit_predict(c) for c in [*FOLDS, TEST]]).merge(sales_models, on=["cutoff", *KEYS], how="left", validate="1:1")
 assert np.allclose(scored.usual, scored.weekday_mean)
 scored["Prophet"], scored["Gradient boosting"] = scored.p50_prophet / scored.usual, scored.p50_gbm / scored.usual
@@ -75,7 +79,7 @@ probability = lambda rows: {"Brier": brier_score_loss(rows.surge, rows.Classifie
 
 LINES = np.arange(80, 251) / 100           # alarm lines tried for the sales models, as a multiple of usual sales
 CUTS = {"Classifier": np.arange(1, 100) / 100, "Prophet": LINES, "Gradient boosting": LINES}
-res = {"gain": GAIN, "train_rows": int(((every.cutoff < TEST) & every.usable).sum())}
+res = {"gain": GAIN, "train_rows": int(train_mask(TEST).sum())}
 for split, rows in [("cv", cv), ("test", test_rows)]:
     bins = pd.cut(rows.Classifier, [0, .1, .2, .3, .4, .5, 1])
     res[split] = {"rows": len(rows), "surges": int(rows.surge.sum()), "probability": probability(rows), "simple_cut": {n: score(rows, n, 0.5 if n == "Classifier" else SURGE) for n in CUTS},
@@ -99,6 +103,29 @@ for n, cuts in CUTS.items():
 res["rule"] = {str(c): {"cut": c / (c + GAIN), "cv_net": per_month("Classifier", c / (c + GAIN), c), "test_net": net(test_rows, "Classifier", c / (c + GAIN), c),
                         "cv": score(cv, "Classifier", c / (c + GAIN)), "test": score(test_rows, "Classifier", c / (c + GAIN)),
                         "half_cv_net": per_month("Classifier", .5, c), "half_test_net": net(test_rows, "Classifier", .5, c)} for c in COSTS}
+# Walk-forward cut-off: for cv period k (k >= 2) choose the cut-off that earned most on periods 1..k-1, apply it to period k.
+# Compared with the cut-off chosen on all 13 periods (in-sample), both over periods 2..13.
+def net_grid(n, cuts, cost):
+    """Net gain per cv period (rows) at every cut-off (columns): an alarm is a score >= the cut-off."""
+    out = []
+    for c in FOLDS:
+        w = cv[cv.cutoff == c]
+        pos, neg = (np.sort(w.loc[m, n].dropna().to_numpy()) for m in (w.surge, ~w.surge))
+        out.append(GAIN * (len(pos) - np.searchsorted(pos, cuts, side="left")) - cost * (len(neg) - np.searchsorted(neg, cuts, side="left")))
+    return np.array(out)
+
+res["walk_forward"] = {"periods": [str(c.date()) for c in FOLDS[1:]], "note": "means over cv periods 2..13; in-sample = the cut-off chosen on all 13"}
+for n, cuts in CUTS.items():
+    res["walk_forward"][n] = {}
+    for c in COSTS:
+        G = net_grid(n, cuts, c)
+        b_all = int(np.argmax(G.sum(axis=0)))
+        assert np.isclose(cuts[b_all], res["curves"][n][str(c)]["best_cut"]), (n, c)  # same choice as the curves above
+        assert [int(G[k, b_all]) for k in range(len(FOLDS))] == list(res["curves"][n][str(c)]["net_by_window"].values())[:len(FOLDS)], (n, c)
+        picks = [int(np.argmax(G[:k].sum(axis=0))) for k in range(1, len(FOLDS))]
+        res["walk_forward"][n][str(c)] = {"cuts": [float(cuts[i]) for i in picks],
+                                          "walk_forward_net": float(np.mean([G[k, i] for k, i in zip(range(1, len(FOLDS)), picks)])),
+                                          "in_sample_cut": float(cuts[b_all]), "in_sample_net": float(G[1:, b_all].mean())}
 (here / "classify.json").write_text(json.dumps(res, indent=1, default=float))
 
 pd.set_option("display.width", 250)
@@ -109,5 +136,9 @@ for n in CUTS:
     for c in COSTS:
         d = res["curves"][n][str(c)]
         print(f"{n:18} €{c:<3} cv best {d['best_cut']:.2f} €{d['best_net']:,} | test €{d['test_net']:,} | test peak {d['test_peak_cut']:.2f} €{d['test_peak_net']:,} | edge {d['at_edge']} | {d['net_by_window']}")
+for n in CUTS:
+    for c in COSTS:
+        d = res["walk_forward"][n][str(c)]
+        print(f"walk-forward {n:18} €{c:<3} €{d['walk_forward_net']:,.0f} vs in-sample €{d['in_sample_net']:,.0f} (periods 2..13) cuts {d['cuts']}")
 for c, r in res["rule"].items():
     print("rule", c, {k: v if not isinstance(v, dict) else {a: round(b, 3) for a, b in v.items()} for k, v in r.items()})
