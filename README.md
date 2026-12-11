@@ -42,7 +42,7 @@ The prices are invented to show the method. The best cut-off is a business decis
 
 ## Which model wins over a full year
 
-The case study above tests on three periods in spring and summer 2017. The guide in `metrics/` repeats the test on **13 rolling periods of 28 days** (20 Jul 2016 – 18 Jul 2017, Christmas included) plus the same final test, with every model trained on the 779 days before each period. Scores are WAPE (units missed per 100 sold).
+The case study above tests on one month. The first edition of the metrics study tested on three periods in spring and summer 2017. The guide in `metrics/` repeats the test on **13 rolling periods of 28 days** (20 Jul 2016 – 18 Jul 2017, Christmas included) plus the same final test, with every model trained on the 779 days before each period. Scores are WAPE (units missed per 100 sold).
 
 | Forecast | 13 periods: average ± spread | Middle period | Average rank (1 = best) | Final test |
 |---|---|---|---|---|
