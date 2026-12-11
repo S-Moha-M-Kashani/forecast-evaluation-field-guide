@@ -9,12 +9,13 @@ import pandas as pd
 
 class HoldoutIsolationTest(unittest.TestCase):
     def test_cv_markups_use_only_the_other_cv_windows(self):
-        forecasts = pd.read_csv("outputs/backtest.csv.gz", parse_dates=["cutoff"])
+        forecasts = pd.read_csv("outputs/backtest13.csv.gz", parse_dates=["cutoff"])
         training = pd.read_csv("data/train.csv", usecols=["store_nbr", "date", "sales"], parse_dates=["date"])
         by_day = training.groupby(["store_nbr", "date"]).sales.sum()
         opened = by_day[by_day > 0].reset_index().groupby("store_nbr").date.min()
         eligible = forecasts[(forecasts.cutoff - forecasts.store_nbr.map(opened)).dt.days >= 56]
         cv = eligible[eligible.cutoff < eligible.cutoff.max()].copy()
+        self.assertEqual(cv.cutoff.nunique(), 13)
         fresh = json.loads(Path("outputs/series_gbm.json").read_text())["fresh"]
         cv["group"] = np.where(cv.family.isin(fresh), "fresh", "long")
         results = json.loads(Path(__file__).with_name("costs.json").read_text())

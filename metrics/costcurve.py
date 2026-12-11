@@ -1,4 +1,4 @@
-"""Expected order cost at every stock level (alpha) for the three price scenarios, from the cached quantile forecasts of costs.py.
+"""Expected order cost at every stock level (alpha) for the three price scenarios, from the quantile forecasts of quantiles13.py (13 cv windows).
 Run from the project root: python3 metrics/costcurve.py   Writes costcurve.json next to this file."""
 import json, statistics
 from pathlib import Path
@@ -7,10 +7,12 @@ import numpy as np, pandas as pd
 here = Path(__file__).parent
 costs = json.loads((here / "costs.json").read_text())
 KEYS = ["date", "store_nbr", "family"]
-bt = pd.read_csv("outputs/backtest.csv.gz", parse_dates=["cutoff", "date"])
+bt = pd.read_csv("outputs/backtest13.csv.gz", parse_dates=["cutoff", "date"])
 CUTOFFS = sorted(bt.cutoff.unique()); CV = CUTOFFS[:-1]
-bt = bt.merge(pd.read_csv("outputs/backtest_quantile.csv.gz", parse_dates=["cutoff", "date"]), on=["cutoff"] + KEYS, validate="1:1")
+assert len(CV) == 13
+bt = bt.merge(pd.read_csv("outputs/backtest13_quantile.csv.gz", parse_dates=["cutoff", "date"]), on=["cutoff"] + KEYS, validate="1:1")
 bt["q0.5"] = bt.p50_gbm
+assert len(bt) == 698_544
 train = pd.read_csv("data/train.csv", usecols=["date", "store_nbr", "family", "sales"], parse_dates=["date"])
 sd_ = train.groupby(["store_nbr", "date"]).sales.sum()
 opened = sd_[sd_ > 0].reset_index().groupby("store_nbr").date.min()
@@ -38,4 +40,6 @@ for s, gs in out["scenarios"].items():
 # consistency
 for s, gs in out["scenarios"].items():
     tot = sum(v["cost"][str(v["critical"])]["cv_mean"] for v in gs.values())
-    print(s, round(tot), costs["scenarios"][s]["methods"]["GB trained on cost"]["cv_mean"])
+    ref = costs["scenarios"][s]["methods"]["GB trained on cost"]["cv_mean"]
+    print(s, round(tot), ref)
+    assert abs(tot - ref) <= 1, f"{s}: curve at critical level {tot:.1f} differs from costs.json {ref}"
