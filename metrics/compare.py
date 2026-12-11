@@ -132,6 +132,123 @@ def row(fig, top, h, title, a, b, lower=True, scale=1, unit="", gap_unit="", dec
     for k, (t, c, size, w) in enumerate(lines):
         assert not any(word in t.lower() for word in BANNED), t
         fig.text(0.825, y0 + bh * (0.92 - step * k), t, ha="center", va="center", fontsize=size, color=c, fontweight=w)
+    kinds = ["gap", "range", "a", "same", "b", "block", "verdict", "foot"] if sig else ["gap", "none", "none", "none", "foot"]
+    assert len(kinds) == len(lines)
+    told = notes(title.split(" · ")[0], na, nb, ma, mb, lower, scale, unit, gap_unit, dec, absval, sig, why, (ta, tb), cost, wins, n, agree, [l[0] for l in lines])
+    half = step * bh * 0.46
+    return [[66.8, round((1 - (y0 + bh * (0.92 - step * k)) - half) * 100, 2), 31.4, round(2 * half * 100, 2), told[kind][0], told[kind][1], told[kind][2]]
+            for k, kind in enumerate(kinds)]
+
+
+DRAWS = 2000   # as in significance.py (checked in build.py)
+REPLAY = ("<ol><li>Pick 13 periods at random from the 13 real ones. A period may come up twice, another not at all (resampling with replacement).</li>"
+          "<li>Inside each picked period, pick the series the same way. A series is one store with one product family.</li>"
+          "<li>Score both sides on exactly this same pick (paired), average the 13 periods, and take the gap.</li>"
+          f"<li>Do this {DRAWS:,} times. Each time is one replay (paired bootstrap).</li></ol>")
+
+
+def notes(metric, na, nb, ma, mb, lower, scale, unit, gap_unit, dec, absval, sig, why, test, cost, wins, n, agree, shown):
+    """The explanation behind every line of one verdict box: {kind: (topic, title, html)}. shown = the lines as drawn, in order."""
+    A, B = (x[0].upper() + x[1:] for x in (na, nb))
+    f = lambda x: mn(f"{x:,.{dec}f}{unit}")
+    part = lambda head, body: f"<h5>{head}</h5>{body}"
+    p = lambda t: f"<p>{t}</p>"
+    q = lambda t: f"<p class='q'>The box says: <b>{t}</b></p>"
+    absval = absval or bool(sig and sig.get("zone_rule") == "0.5 points of bias")   # the bias card compares sizes of the lean
+    aim = "closer to zero" if absval else "lower" if lower else "higher"
+    lead = A if ((ma < mb) == lower) else B
+    ta, tb = test
+    out = {}
+    foot = (q(shown[-1]) + part("In plain words", p(f"A simple count with no replay: in how many of the {n} periods did a side have the better score? "
+            "The mark at the end is the final test: the last 28 days, kept aside and never used to choose anything. "
+            "✓ means the same side is ahead there as in the average of the periods. ✗ means the other side is ahead there."))
+            + part("In this chart", p(f"{short(na) if wins * 2 >= n else short(nb)} had the better score in {max(wins, n - wins)} of {n} periods. "
+                                       f"Final test: {A} {f(ta * scale)}, {B} {f(tb * scale)}. {'It agrees' if agree else 'It disagrees'} with the average."))
+            + part("Keep in mind", p("The final test is one single period. It is a sanity check, not a proof.")))
+    out["foot"] = ("foot", "Ahead in how many periods, and the final test", foot)
+    if not sig:
+        g = ma - mb
+        out["gap"] = ("gap", "The gap: how far apart the two are",
+                      q(shown[0]) + part("In plain words", p(f"The average score of {A} minus the average score of {B}, in the unit of the score itself"
+                                         f"{' (' + gap_unit.strip() + ')' if gap_unit.strip() else ''}. It is not a percentage of improvement."))
+                      + part("In this chart", p(f"{A} averages {f(ma)} over the {n} periods and {B} averages {f(mb)}. For {metric}, {aim} is better, so {lead} is ahead on average.")))
+        reason = ("AUC is a ranking score. Every replay would need all rows sorted again, and the score is not a simple sum, so it was left out."
+                  if "ranking" in why else "The classifier's scores were saved per period only, not series by series, so the series cannot be picked again.")
+        out["none"] = ("none", "Why this box has no chances",
+                       part("In plain words", p(f"Other boxes show three chances. They come from replaying the study {DRAWS:,} times on slightly different picks of the data (bootstrap). "
+                                                "That was not possible here.")) + part("Why not", p(reason))
+                       + part("What the box does instead", p("It shows the gap, the count of periods and the final test, and it names no winner.")))
+        return out
+    pc = lambda x: "under 1%" if 0 < x < .005 else "over 99%" if .995 <= x < 1 else f"{x:.0%}"
+    three = lambda suf="": f"{short(na)} better {pc(sig['p_a' + suf])}, the same {pc(sig['p_same' + suf])}, {short(nb)} better {pc(sig['p_b' + suf])}"
+    if cost:
+        zone_words = "±2% of the order cost of the cheaper side"
+        zone_here = "A cost gap of less than 2% counts as the same. A planner would not change an ordering rule for less."
+        r_lo, r_hi = (1 - r for r in reversed(sig["ratio_interval90"]))
+        saving = 1 - sig["ratio"]
+        out["gap"] = ("gap", "Cheaper by how much",
+                      q(shown[0]) + part("In plain words", p("Order cost is the money lost on ordering too much plus the money lost on ordering too little, at the prices of this guide. "
+                                         "The line compares the average cost of the two sides."))
+                      + part("In this chart", p(f"{A} costs {f(ma)} per period on average and {B} costs {f(mb)}. "
+                                                 f"For every €100 that {short(nb)} costs, {short(na)} costs about €{100 * sig['ratio']:.0f}. That is {abs(saving):.1%} {'cheaper' if saving > 0 else 'dearer'}."))
+                      + part("Scale", p("A percentage of the other side's cost. This one is a size, not a chance.")))
+        rng_here = mn(f"From {r_lo:+.1%} to {r_hi:+.1%}. ") + ("Both ends are savings, so the direction did not flip." if r_lo > 0 else
+                                                              "Both ends are extra costs, so the direction did not flip." if r_hi < 0 else "Zero is inside the range, so the direction is open.")
+        what = "saving"
+    else:
+        best = (min if lower else max)(sig["a"], sig["b"]) if not absval else min(abs(sig["a"]), abs(sig["b"]))
+        if absval:
+            zone_words = "±0.5 points, fixed for bias"
+            zone_here = "A gap in the size of the lean of less than 0.5 points counts as the same."
+        else:
+            zone_words = "2% of the better average score"
+            zone_here = (f"The better average is {f(best * scale)}. 2% of that is {sig['zone'] * scale:.2g}{gap_unit}. A gap smaller than that counts as the same. "
+                         "So ±2% is 2% of the score, not 2 percentage points.")
+        g = sig["gap"] * scale
+        i_lo, i_hi = (x * scale for x in sig["interval90"])
+        out["gap"] = ("gap", "The gap: how far apart the two are",
+                      q(shown[0]) + part("In plain words", p((f"The size of the lean (bias without its sign) of {A} minus that of {B}" if absval else f"The average score of {A} minus the average score of {B}")
+                                         + f", in the unit of the score itself{' (' + gap_unit.strip() + ')' if gap_unit.strip() else ''}. It is a size, not a chance and not a percentage of improvement."))
+                      + part("In this chart", p(f"{A} averages {f(ma)} over the {n} periods and {B} averages {f(mb)}. The gap is " + mn(f"{g:+,.{dec}f}{gap_unit}")
+                                                 + f". For {metric}, {aim} is better, so {lead} is ahead on average.")))
+        rng_here = mn(f"From {i_lo:+,.{dec}f} to {i_hi:+,.{dec}f}{gap_unit}. ") + ("Zero is outside the range, so the direction did not flip." if i_lo * i_hi > 0
+                                                                                  else "Zero is inside the range, so the direction is open.")
+        what = "gap"
+    out["range"] = ("range", f"The 90% range: how much the {what} could move",
+                    q(shown[1]) + part("In plain words", p(f"With a slightly different year the {what} would come out a little different. We replay the study {DRAWS:,} times and look at the {what} each time. "
+                                       f"The range holds the middle 90 of every 100 replays (5th to 95th percentile).")) + part("In this chart", p(rng_here))
+                    + part("How one replay works", REPLAY))
+    for side, name, other in (("a", na, nb), ("b", nb, na)):
+        share = sig[f"p_{side}"]
+        out[side] = ("chance", f"“{short(name)} better”: a chance, not a size",
+                     q(shown[2 if side == "a" else 4]) + part("In plain words", p(f"This does not mean {short(name)} is {pc(share)} better. It is a chance: in how many of {DRAWS:,} replays of the study "
+                                        f"did {short(name)} come out ahead by more than a hair?"))
+                     + part("Scale", p(f"A share of the {DRAWS:,} replays, from 0% (never) to 100% (every time). The three lines always add up to 100%."))
+                     + part("In this chart", p(f"{three()[0].upper() + three()[1:]}. "
+                                                + ("100% means all replays here. It is not a promise about the future." if share == 1 else "")))
+                     + part("How it is counted", REPLAY + p(f"Then count the replays where {short(name)} leads {short(other)} by more than the “same” zone ({zone_words}).")))
+    out["same"] = ("same", "“Same”: too close to matter",
+                   q(shown[3]) + part("In plain words", p("A tiny gap changes no decision. So a small zone around zero is called practically the same (region of practical equivalence). "
+                                      "The zone was fixed before the results were seen."))
+                   + part("In this chart", p(f"{zone_here} That happened in {pc(sig['p_same'])} of the {DRAWS:,} replays."))
+                   + part("How it is counted", REPLAY + p("Then count the replays where the gap stays inside the zone.")))
+    moved = sig["block_changes_largest"]
+    out["block"] = ("block", "Check in 3-period blocks: a second opinion",
+                    q(shown[5]) + part("In plain words", p("Periods next to each other look alike (autocorrelation). Picking them one by one can make us too sure. "
+                                       "So we count again and pick the periods in blocks of 3 neighbours (circular block bootstrap)."))
+                    + part("In this chart", p(f"The three numbers are in the order of the lines above. Blocks: {three('_block')}. Main count: {three()}. "
+                                               + ("The largest share changes sides, so the answer depends on how the periods are picked." if moved else "The same side stays largest, so the answer does not depend on this choice.")))
+                    + part("How it is used", p("A winner is named only if the main count and this check both give it at least 95%.")))
+    v = sig["verdict"]
+    top = max(("a", "same", "b"), key=lambda k: sig[f"p_{k}"])
+    out["verdict"] = ("verdict", "The bold line: when a winner is named",
+                      q(shown[6]) + part("In plain words", p("The box names a side only when all three checks pass. Otherwise it says “No clear winner” and tells which way the count leans."))
+                      + part("The three checks", "<ol><li>The side gets at least 95% in the main count.</li><li>It also gets at least 95% in the check with 3-period blocks.</li>"
+                                                "<li>It stays the largest when the “same” zone is made 1%, 2%, 3% or 5% wide.</li></ol>")
+                      + part("In this chart", p(f"Largest share: {pc(sig['p_' + top])} in the main count and {pc(sig['p_' + top + '_block'])} in blocks. "
+                                                 f"It {'stays' if sig['zone_stable'] else 'does not stay'} the largest for every zone width. "
+                                                 + ("All three pass, so the side is named." if v != "none" else "Not all three pass, so no winner is named."))))
+    return out
 
 
 def cards(name, rows):
@@ -140,8 +257,10 @@ def cards(name, rows):
     foot = 0.3 / (2.5 * n + 0.3)                       # a strip at the bottom for the one-line legend
     fig = plt.figure(figsize=(9, 2.5 * n + 0.3), dpi=150)
     h = (1 - foot) / n
+    spots = []
     for i, r in enumerate(rows):
-        row(fig, 1 - i * h, h, **r)
+        spots += row(fig, 1 - i * h, h, **r)
     fig.text(0.015, foot * 0.45, LEGEND, fontsize=9.5, color=MUTED, va="center")
     fig.savefig(here / f"{name}.png", facecolor="white")
     plt.close(fig)
+    return spots   # [left %, top %, width %, height %, topic, title, explanation] per line of every verdict box

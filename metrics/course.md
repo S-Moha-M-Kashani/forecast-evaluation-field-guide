@@ -4,7 +4,7 @@
 
 This course teaches the evaluation metrics of data science (the ways to score a model) with one real example from start to finish. You will learn what each metric asks, how it is calculated, what it said about real models, when to use it, and how it can fool you.
 
-You need no maths beyond averages and percentages. Every number comes from code you can run yourself: [github.com/S-Moha-M-Kashani/forecast-evaluation-field-guide](https://github.com/S-Moha-M-Kashani/forecast-evaluation-field-guide). The companion [article](article.html) tells the same story in one piece.
+You need no maths beyond averages and percentages. Every number comes from code you can run yourself: [github.com/S-Moha-M-Kashani/{{name}}]({{repo}}). The companion [guide](guide.html) tells the same story in one piece.
 
 **How to read it.** Each lesson starts with an **In short** line. White text is for everyone. Amber boxes marked 💼 are for managers. Blue boxes and folds marked 🔬 are for data scientists; you can skip them and lose nothing of the story. Click a fold to open it. The buttons at the top choose how much is open: *Simple* hides the technical parts, *Everything* opens all of them.
 
@@ -708,4 +708,4 @@ Each model's metrics in each period, then the average ± spread, then the final 
 
 {{tab:appendix}}
 
-The study, all the code and an interactive explorer: [github.com/S-Moha-M-Kashani/forecast-evaluation-field-guide](https://github.com/S-Moha-M-Kashani/forecast-evaluation-field-guide). Data: [Kaggle, Store Sales – Time Series Forecasting](https://www.kaggle.com/competitions/store-sales-time-series-forecasting/data) (Corporación Favorita).
+The study, all the code and an interactive explorer: [github.com/S-Moha-M-Kashani/{{name}}]({{repo}}). Data: [Kaggle, Store Sales – Time Series Forecasting](https://www.kaggle.com/competitions/store-sales-time-series-forecasting/data) (Corporación Favorita).

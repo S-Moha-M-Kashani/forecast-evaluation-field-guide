@@ -1,4 +1,4 @@
-"""Build the images, article.html and linkedin.html from article.md and the JSON files of the year-long study. Needs Google Chrome.
+"""Build the images, guide.html and linkedin.html from article.md and the JSON files of the year-long study. Needs Google Chrome.
     uv run python metrics/build.py
 Reads metrics.json, classify.json, costs.json, costcurve.json, significance.json, winner.json (run their scripts first).
 Every number in the article comes from these files; an unknown or missing placeholder stops the build."""
@@ -10,6 +10,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import mistune
+import compare
 from compare import cards
 
 here = Path(__file__).parent
@@ -353,6 +354,16 @@ def sweep_sentence():
             if ahead else " Against the tuned markup the cost level is clearly ahead at no price ratio.")
     return out
 
+def sweep_at(r):
+    """The extra cost paragraph of a field reading: the saving of the cost level at the field's price ratio, from the sweep."""
+    c = next(x for x in SWEEP if x["ratio"] == r)["comparisons"]
+    vm, vk = c["rule_vs_middle"], c["rule_vs_markup"]
+    gap = lambda v: f"{pct0(abs(saving(v)))} {'less' if saving(v) > 0 else 'more'}"
+    return (f"At a price ratio of {r} (shortage price ÷ leftover price), the cost level cost {gap(vm)} than the middle forecast. "
+            f"Verdict: {rule1(vm, 'the cost level', 'the middle forecast')}. Against the flat markup it cost {gap(vk)}. "
+            f"Verdict: {rule1(vk, 'the cost level', 'the flat markup')}. These figures are for gradient boosting with default settings, "
+            "on the perishable families, with the markup re-tuned at this ratio.")
+
 def manager_cost_sentence():
     ch, mk = G_LVL / G_MID - 1, G_MK / G_MID - 1
     first = (f"With assumed prices for fresh food, ordering at the cost level instead of the middle forecast changed gradient boosting's order cost by "
@@ -484,7 +495,7 @@ def table_three():
         assert t["Weekday mean"]["sliding"] == t["Weekday mean"]["from_2015"]  # the weekday average uses only the last 28 days
         rows.append(f"| {day(date.fromisoformat(w))} | " + " | ".join(pct1(t[m][h]) for _, m, h in cols) + " |")
     head = "| WAPE, period from | " + " | ".join(c for c, _, _ in cols) + " |\n|---|" + "---:|" * len(cols)
-    return ("\n".join([head, *rows]) + "\n\n*After the young-store rule, as everywhere in this article. Scored on all stores, as in the first version, "
+    return ("\n".join([head, *rows]) + "\n\n*After the young-store rule, as everywhere in this guide. Scored on all stores, as in the first version, "
             "Prophet with the history from June 2015 gives " + and_list([pct1(v["wape"]) for v in _val]) + ", the published numbers.*")
 
 GS = WIN["gap_splits"]
@@ -628,6 +639,7 @@ def test_surges_sentence():
     return f"That month had about as many real surges as the year or more ({t:,} against {cv:,.0f} per 28 days on average), so fewer surges do not explain it."
 
 EXTRA = {
+    **{f"sweep_at_{r}": (lambda r=r: sweep_at(r)) for r in (2, 4, 10)},   # field readings only
     "win_min": lambda: str(min(r["wins"] for r in RIV.values())), "wins_GT_G": lambda: str(RIV["Gradient boosting"]["wins"]),
     "rank_GT": lambda: f"{R1['mean_ranks'][R1['winner']]:.2f}", "rank_G_default": lambda: f"{R2['mean_ranks'][R2['winner']]:.2f}",
     "chance_min": lambda: chance(min(r["boot_clear"] for r in RIV.values())), "holm_max": lambda: ceil3(max(r["wilcoxon_p_holm"] for r in RIV.values())),
@@ -899,12 +911,33 @@ RESEARCH = [  # question, what research says, source (numbers of the article's r
     ("Still open", "A rule registered before any score is seen · resampling whole stores · demand instead of sales · a stock model with carryover.", "", "Not done yet.", "open"),
 ]
 
+def guide_cover():
+    """The cover of the field guide: the six steps as a path, and the five fields. metrics-cover.png stays the cover of the first article."""
+    steps = ["Name the decision", "Price the two mistakes", "Pick the matching score", "Beat a simple baseline", "Compare models fairly", "Check once on a final test"]
+    cards_ = "".join(f'<div class="d{" w" if n == 6 else ""}"><div class="n">STEP {n}</div><h2>{t}</h2></div>' for n, t in enumerate(steps, 1))
+    fields_ = "".join(f"<span>{f}</span>" for f in ("Retail", "Spare parts", "Hospitals", "Energy", "Insurance"))
+    shot("metrics-guide-cover.png", 1920, 1080,
+         f'<div class="k">A FIELD GUIDE</div><h1>Evaluating forecasts,<br>from error scores to <em>business decisions.</em></h1><div class="row">{cards_}</div>'
+         f'<div class="fl"><b>Read in five fields</b>{fields_}</div>'
+         f'<div class="f"><span><b>Dr. Moha Kashani</b> · AI &amp; ML Consultant</span><span><b>15 metrics</b> · measured on <b>1,782</b> real retail series · the other fields are a stand-in</span></div>',
+         """body{width:1920px;height:1080px;overflow:hidden;background:#fbf5ec;color:#22252e;padding:80px 120px 0;position:relative}
+.k{font-size:28px;letter-spacing:7px;font-weight:bold;color:#e8573f}
+h1{font-size:88px;letter-spacing:-3px;line-height:1.04;margin:18px 0 0;font-weight:bold}h1 em{font-style:normal;color:#e8573f}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:54px}
+.d{border-radius:28px;padding:26px 34px 30px;height:170px;background:#efe6d8;display:flex;flex-direction:column;justify-content:space-between}
+.d.w{background:#e8573f;color:#fff;box-shadow:0 24px 60px rgba(232,87,63,.3)}
+.n{font-size:20px;letter-spacing:5px;font-weight:bold;color:#7b7468}.d.w .n{color:#ffe1d9}
+.d h2{font-size:40px;letter-spacing:-1px;margin:0}
+.fl{margin-top:44px;font-size:28px;display:flex;align-items:center;gap:14px;color:#22252e}.fl b{margin-right:10px}
+.fl span{border:2px solid #d9ccb6;border-radius:999px;padding:8px 22px;color:#5d574d;background:#fff}
+.f{position:absolute;left:120px;right:120px;bottom:64px;display:flex;justify-content:space-between;font-size:26px;color:#7b7468}.f b{color:#22252e}""")
+
 def research():
     """The methods of section 11 on one grey card: what research says and how far this study follows it."""
     dot = {"done": "#00a37a", "part": "#e9a23b", "open": "#9aa1ab"}
     rows = "".join(f'<tr><td class="q">{q}</td><td>{say}</td><td class="src">{src}</td><td><i style="background:{dot[st]}"></i>{here_}</td></tr>' for q, say, src, here_, st in RESEARCH)
     shot("metrics-research.png", 1800, 1270,
-         '<div class="c"><div class="k">🔬 RESEARCH</div><h1>How research does it</h1><p class="s">The standard method for each question of this article, and how far this study follows it</p>'
+         '<div class="c"><div class="k">🔬 RESEARCH</div><h1>How research does it</h1><p class="s">The standard method for each question of this guide, and how far this study follows it</p>'
          f'<table><tr><th>Question</th><th>What research says</th><th>Source</th><th>In this study</th></tr>{rows}</table>'
          '<p class="f"><i style="background:#00a37a"></i>done &nbsp;&nbsp; <i style="background:#e9a23b"></i>done in part &nbsp;&nbsp; <i style="background:#9aa1ab"></i>still open &nbsp;&nbsp;·&nbsp;&nbsp; [ref. n] = reference n in section 11.</p></div>',
          """body{background:#eef0f3}.c{padding:52px 60px 40px}.k{font-size:20px;letter-spacing:5px;font-weight:bold;color:#6b7280;margin-bottom:10px}
@@ -1154,7 +1187,7 @@ def sweep():
         ax.fill_between(r, lo, hi, color=color, alpha=.15, lw=0); ax.plot(r, m, "o-", color=color, lw=2.4, ms=5, label=f"Cost level {label}")
     ax.set_xscale("log"); ax.set_xticks(r); ax.xaxis.set_major_formatter(lambda v, _: f"{v:.2g}"); ax.minorticks_off()
     y0, y1 = min(-5, min(allv) - 3), max(10, max(allv) * 1.25 + 3)
-    for x, t in ((3 / 7, "article's prices\n€0.30 / €0.70"), (1, "equal prices:\nno saving possible")):
+    for x, t in ((3 / 7, "guide's prices\n€0.30 / €0.70"), (1, "equal prices:\nno saving possible")):
         ax.axvline(x, color=MUTED, ls=":", lw=1.2); ax.text(x * 1.05, y1 - .04 * (y1 - y0), t, fontsize=9, color=MUTED, va="top", bbox=dict(fc="white", ec="none", pad=1.5), zorder=6)
     ax.yaxis.set_major_formatter(lambda v, _: MINUS(f"{v:.0f}%")); ax.set_ylim(y0, y1)
     ax.set_xlabel("Price of a missing unit ÷ price of a leftover unit", fontsize=9.5, color=MUTED); ax.set_ylabel("Saving, fresh food", fontsize=9.5, color=MUTED)
@@ -1184,34 +1217,39 @@ def zones():
     fig.savefig(here / "metrics-zones.png", facecolor="white"); plt.close(fig)
 
 # ---------- the article ----------
-md = (here / "article.md").read_text()
+import domains, theme
+SOURCE = domains.fill((here / "article.md").read_text())   # with the {{domain:…}} markers of the field readings (domains.py)
+md = domains.strip(SOURCE)                    # the retail reading: markers removed, text exactly as before
 
 # ---------- every picture says who it is for and how to read it ----------
-GLOSSARY_URL = "https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_glossary.html"   # public address once metrics_glossary.html is published
-SLIDES_URL = "https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_slides.html"
+GLOSSARY_URL = theme.PUBLIC_PAGES + "metrics_glossary.html"   # public address once metrics_glossary.html is published
+SLIDES_URL = theme.PUBLIC_PAGES + "metrics_slides.html"
 AUD = {"biz": [("biz", "💼 For managers and business teams")], "ds": [("ds", "🔬 Technical · for data scientists and analysts")]}
 AUD["both"] = AUD["biz"] + AUD["ds"]
-_lines = md.split("\n")
-for _k, _ln in enumerate(_lines):
-    if (re.match(r"!\[.*\]\(([\w.-]+)\)$", _ln) and "metrics-cover.png" not in _ln) or re.match(r"\{\{c:[\w,]+\}\}$", _ln):
-        assert re.match(r"\{\{for:(biz|ds|both)\}\}$", _lines[_k - 1]), f"no audience label directly above: {_ln}"
-        _cap = next(x for x in _lines[_k + 1:] if x.strip())
-        assert _cap.startswith("*") and "(#words-explained)" in _cap, f"no caption with the dictionary link under: {_ln}"
-# One simple rule for the reader: a picture without a label is for everyone. Only technical pictures in the main part get a (blue) label.
-# Section 12 is for data scientists as a whole, so its pictures need no label of their own.
-_cut = md.index("## 🔬 12.")
-_head = re.sub(r"^\{\{for:(biz|both)\}\}\n", "", md[:_cut], flags=re.M)
-_tail = re.sub(r"^\{\{for:(biz|ds|both)\}\}\n", "", md[_cut:], flags=re.M)
-md = _head + _tail
-N_FOR = len(re.findall(r"^\{\{for:ds\}\}$", md, re.M))
-md = re.sub(r"^\{\{plain:(.*?)\}\}\n", r"@@PLAIN:\1@@\n\n", md, flags=re.M)
-# "In short" lines of the metric subsections, the end of a "Read more" fold, and lines for the web page only
-SHORTS = re.findall(r"^\{\{short:(.*?)\}\}$", md, re.M)
+def prepare(md):
+    """Audience labels, "In plain words" and "In short" lines: the same steps for every reading."""
+    _lines = md.split("\n")
+    for _k, _ln in enumerate(_lines):
+        if (re.match(r"!\[.*\]\(([\w.-]+)\)$", _ln) and "metrics-guide-cover.png" not in _ln) or re.match(r"\{\{c:[\w,]+\}\}$", _ln):
+            assert re.match(r"\{\{for:(biz|ds|both)\}\}$", _lines[_k - 1]), f"no audience label directly above: {_ln}"
+            _cap = next(x for x in _lines[_k + 1:] if x.strip())
+            assert _cap.startswith("*") and "(#words-explained)" in _cap, f"no caption with the dictionary link under: {_ln}"
+    # One simple rule for the reader: a picture without a label is for everyone. Only technical pictures in the main part get a (blue) label.
+    # Section 12 is for data scientists as a whole, so its pictures need no label of their own.
+    _cut = md.index("## 🔬 12.")
+    _head = re.sub(r"^\{\{for:(biz|both)\}\}\n", "", md[:_cut], flags=re.M)
+    _tail = re.sub(r"^\{\{for:(biz|ds|both)\}\}\n", "", md[_cut:], flags=re.M)
+    md = _head + _tail
+    md = re.sub(r"^\{\{plain:(.*?)\}\}\n", r"@@PLAIN:\1@@\n\n", md, flags=re.M)
+    # "In short" lines of the metric subsections, the end of a "Read more" fold, and lines for the web page only
+    md = re.sub(r"^\{\{short:(.*?)\}\}\n", r"@@SHORT:\1@@\n\n", md, flags=re.M)
+    md = re.sub(r"^\{\{endmore\}\}\n", "@@ENDMORE@@\n\n", md, flags=re.M)
+    md = re.sub(r"^\{\{web:(.*?)\}\}\n", r"@@WEB:\1@@\n\n", md, flags=re.M)  # the plain-words line of a technical picture
+    return re.sub(r"^\{\{for:(biz|ds|both)\}\}\n", r"@@FOR:\1@@\n\n", md, flags=re.M)
+md = prepare(md)
+N_FOR = len(re.findall(r"^@@FOR:ds@@$", md, re.M))
+SHORTS = re.findall(r"^@@SHORT:(.*?)@@$", md, re.M)
 assert len(SHORTS) == 17 and not any("{{" in t or "@@" in t for t in SHORTS), len(SHORTS)   # one per subsection 3.1 to 5.8, plain text only
-md = re.sub(r"^\{\{short:(.*?)\}\}\n", r"@@SHORT:\1@@\n\n", md, flags=re.M)
-md = re.sub(r"^\{\{endmore\}\}\n", "@@ENDMORE@@\n\n", md, flags=re.M)
-md = re.sub(r"^\{\{web:(.*?)\}\}\n", r"@@WEB:\1@@\n\n", md, flags=re.M)  # the plain-words line of a technical picture
-md = re.sub(r"^\{\{for:(biz|ds|both)\}\}\n", r"@@FOR:\1@@\n\n", md, flags=re.M)
 
 # ---------- guards: hand-typed wording in article.md must be true for the data (checked only while the phrase is in the text) ----------
 def produce_months():
@@ -1273,27 +1311,46 @@ active = [(phrase, f) for phrase, f in GUARDS if phrase in md]
 for phrase, f in active:
     assert f(), f"article.md says '{phrase}', which the data does not support"
 print(f"guards: {len(active)} of {len(GUARDS)} phrases found in article.md and true")
+CARDS_DONE = {}   # picture file -> the lines of its verdict boxes that can be clicked, with their explanations
+assert SIG["draws"] == compare.DRAWS
 def card_images(m):
     keys = m[1].split(",")
     name = "cmp-" + "-".join(keys)
-    cards(name, [CARDS[k] for k in keys])
+    if f"{name}.png" not in CARDS_DONE:   # every reading shows the same card picture: render it once
+        CARDS_DONE[f"{name}.png"] = cards(name, [CARDS[k] for k in keys])
+        for spot in CARDS_DONE[f"{name}.png"]:
+            checked(spot[5] + spot[6])
     return f"![Comparison with uncertainty]({name}.png)"
-md = re.sub(r"\{\{c:([\w,]+)\}\}", card_images, md)
 def checked(text):
     """Every generated piece of text follows the wording rules: no banned words, no em dash."""
     assert not BANNED.search(text) and "—" not in text, text
     return text
-md = re.sub(r"\{\{(m|s|md|t):(\w+)\|(\w+)\|(\w+)\}\}", lambda m: checked(stat_placeholder(m)), md)
-md = re.sub(r"\{\{v:(\w+)\}\}", lambda m: checked(v_sentence(m[1])), md)
-md = re.sub(r"\{\{x:(\w+)\}\}", lambda m: checked(EXTRA[m[1]]()), md)
-assert "{{" not in md and "}}" not in md, re.findall(r"\{\{.*?\}\}", md)
+def expand(md, lex=None):
+    """Fill every placeholder. For a field reading, lex swaps the words of each generated piece; its digits must not change."""
+    def out(text):
+        text = checked(text)
+        if lex is None:
+            return text
+        new = checked(lex(text))
+        assert re.findall(r"\d", new) == re.findall(r"\d", text), f"the field words changed a number: {text!r} -> {new!r}"
+        return new
+    md = re.sub(r"\{\{c:([\w,]+)\}\}", card_images, md)
+    md = re.sub(r"\{\{(m|s|md|t):(\w+)\|(\w+)\|(\w+)\}\}", lambda m: out(stat_placeholder(m)), md)
+    md = re.sub(r"\{\{v:(\w+)\}\}", lambda m: out(v_sentence(m[1])), md)
+    md = re.sub(r"\{\{x:(\w+)\}\}", lambda m: out(EXTRA[m[1]]()), md)
+    assert "{{" not in md and "}}" not in md, re.findall(r"\{\{.*?\}\}", md)
+    return md
+md = expand(md)
 
-html = mistune.create_markdown(plugins=["table"])(md).replace("<h2>📘 7. The metrics at a glance", '<h2 id="the-metrics-at-a-glance">📘 7. The metrics at a glance')
-html = html.replace("<h2>📖 13. Words explained</h2>", '<h2 id="words-explained">📖 13. Words explained</h2>', 1)
-assert html.count('id="words-explained"') == 1
 slug = lambda t: re.sub(r"[^a-z0-9]+", "-", re.sub(r"<[^>]+>|&\w+;", "", t).lower()).strip("-") or "check-cross"
-_wx = html.index('id="words-explained"')
-html = html[:_wx] + re.sub(r"<li><strong>(.*?)</strong>", lambda m: f'<li id="w-{slug(m[1])}"><strong>{m[1]}</strong>', html[_wx:])
+def md_html(md):
+    """Markdown to HTML, with the anchors of section 7, section 13 and every dictionary term."""
+    html = mistune.create_markdown(plugins=["table"])(md).replace("<h2>📘 7. The metrics at a glance", '<h2 id="the-metrics-at-a-glance">📘 7. The metrics at a glance')
+    html = html.replace("<h2>📖 13. Words explained</h2>", '<h2 id="words-explained">📖 13. Words explained</h2>', 1)
+    assert html.count('id="words-explained"') == 1
+    _wx = html.index('id="words-explained"')
+    return html[:_wx] + re.sub(r"<li><strong>(.*?)</strong>", lambda m: f'<li id="w-{slug(m[1])}"><strong>{m[1]}</strong>', html[_wx:])
+html = md_html(md)
 _ids = re.findall(r'<li id="(w-[^"]+)"', html)
 assert len(_ids) == len(set(_ids)) > 60, "every term of the dictionary has its own anchor"
 tables = re.findall(r"<table>.*?</table>", html, re.S)
@@ -1306,7 +1363,7 @@ GLANCE = html.index('id="the-metrics-at-a-glance"')
 REF_START = next(i for i, t in enumerate(tables) if html.index(t) > GLANCE)  # the three reference tables follow this heading
 
 comparison_charts(); threshold_pr(); order_level(); headline(); sweep(); zones()
-puzzle(); alarms(); cost(); net_gain(); curves(); cover(); research(); order_cost(); order_rule()
+puzzle(); alarms(); cost(); net_gain(); curves(); cover(); guide_cover(); research(); order_cost(); order_rule()
 shot("metrics-recipe.png", 1600, 890, f'<div class="c"><h1>How to build a yes/no model</h1><p class="s">Seven steps that work for almost any yes/no question</p>{RECIPE}</div>', "td:first-child{font-size:23px;font-weight:bold;white-space:normal;width:32%}")
 shot("metrics-table-windows.png", 1800, 1060, f'<div class="c"><h1>WAPE in every period</h1><p class="s">Units missed per 100 sold. Lower is better; the best of each row is in bold.</p>{T_WINDOWS}</div>',
      "table{font-size:21px}td{padding:9px 14px}th{font-size:18px;padding:10px 14px}td:first-child{font-size:21px}")
@@ -1323,14 +1380,13 @@ for (name, title, sub, height), table in zip(REFERENCE, tables[REF_START:REF_STA
 for img in sorted(set(re.findall(r"\(([\w-]+\.png)\)", md))):
     assert (here / img).exists(), f"missing image {img}"
 
-# article.html: one self-contained page to read, in the shared look (theme.py), with folds for the deeper layers
+# guide.html: one self-contained page to read, in the shared look (theme.py), with folds for the deeper layers
 import theme
 IMG = r'src="((?:metrics|cmp|eval13|winner)-[\w-]+\.png)"'
-PUBLIC = "https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/"
+PUBLIC = theme.PUBLIC_PAGES
 def local_links(h):
     """The slide deck and the dictionary sit next to this page, here and in the public docs/ folder, so they are linked by file name."""
     return re.sub(rf'href="{re.escape(PUBLIC)}(metrics_slides\.html|metrics_glossary\.html)', r'href="\1', h)
-page = re.sub(r'(<p><strong>References</strong></p>\s*<ol>.*?</ol>)', r'<div class="refs">\1</div>', html, flags=re.S)
 SIGNS = "⚠️|📘|🛠|💡|💼|🔬|⏱|📖"
 SEC_LABELS = {1: "Start", 2: "A fair test", 3: "A number", 4: "A range", 5: "Yes or no", 6: "Cost", 7: "At a glance",
               8: "Limits", 9: "Other fields", 10: "Take-aways", 11: "Research", 12: "Full tables", 13: "Words"}
@@ -1393,27 +1449,68 @@ def signs(h):
         assert all(f'id="ref-{k}"' in h for k in set(re.findall(r'href="#ref-(\d+)"', h))), "every reference mark has its source"
     h = re.sub(r"<p>@@WEB:(.*?)@@</p>", r'<p class="webnote">\1</p>', h, flags=re.S)
     return h.replace("</h1>", f"</h1><!-- {n} technical frames -->", 1) if n else h
-page = local_links(signs(page.replace("<h1>", '<h1 id="top">', 1)))
-assert "@@" not in page and 'class="btn"' in page and page.count('id="words-explained"') == 1
-assert page.count('class="fold ds tf"') == N_FOR, (page.count('class="fold ds tf"'), N_FOR)
-assert page.count('class="fold more"') == len(SHORTS) and page.count('<p class="short">') == len(SHORTS)
-assert 'class="fold ds box"><summary><span class="st"><span class="sg">🔬</span> The abstract' in page, "the abstract is a closed fold"
-page = re.sub(IMG, lambda m: f'src="data:image/png;base64,{base64.b64encode((here / m[1]).read_bytes()).decode()}"', page)
+def web_page(md):
+    """The finished markdown of one reading as the body of the web page: anchors, signs, folds, local links (pictures not embedded)."""
+    page = re.sub(r'(<p><strong>References</strong></p>\s*<ol>.*?</ol>)', r'<div class="refs">\1</div>', md_html(md), flags=re.S)
+    page = local_links(signs(page.replace("<h1>", '<h1 id="top">', 1)))
+    assert "@@" not in page and 'class="btn"' in page and page.count('id="words-explained"') == 1
+    assert page.count('class="fold ds tf"') == N_FOR, (page.count('class="fold ds tf"'), N_FOR)
+    assert page.count('class="fold more"') == len(SHORTS) and page.count('<p class="short">') == len(SHORTS)
+    assert 'class="fold ds box"><summary><span class="st"><span class="sg">🔬</span> The abstract' in page, "the abstract is a closed fold"
+    return page
+page = web_page(md)
+by_name = lambda h: re.sub(IMG, r'data-i="\1"', h)   # a picture in a <template> is named, not embedded: the script takes it from <main>
+READINGS = [("retail", "Retail", by_name(page))]
+page = re.sub(IMG, lambda m: f'data-i="{m[1]}" src="data:image/png;base64,{base64.b64encode((here / m[1]).read_bytes()).decode()}"', page)
 assert not re.search(r'src="[\w-]+\.png"', page), "an image was not embedded"
 
+# the field readings (domains/*.md): the same steps, with the field's passages and words. A broken field file is reported and left out.
+stand_in_box = lambda h: re.sub(r'<blockquote>(\s*<p><strong>(?:<span class="sg">)?📌)', r'<blockquote class="std">\1', h, count=1)   # the banner
+for _path in domains.fields():
+    try:
+        _f = domains.load(_path)
+        READINGS.append((_f.name, _f.label, stand_in_box(by_name(web_page(expand(prepare(domains.apply(SOURCE, _f)), _f.lex))))))
+    except (ValueError, AssertionError, KeyError) as e:
+        print(f"FIELD READING LEFT OUT: {_path.stem}: {e!r}"[:600])
+for _n, _, _h in READINGS:
+    assert not re.search(r'src="[\w-]+\.png"', _h) and 'src="data:' not in _h, _n
+print("readings:", ", ".join(n for n, _, _ in READINGS))
+TEMPLATES = "".join(f'<template id="v-{n}" data-label="{lb}">{h}</template>' for n, lb, h in READINGS)
+# the bar (design: one slim row "Read as a … in …", the contents as a side list on a wide screen, as a row on a narrow one)
+LEVELS = [("simple", "Quick reader", "The story only. Technical parts are hidden."),
+          ("manager", "Manager", "The story and the business boxes. Technical parts are folded."),
+          ("all", "Data scientist or analyst", "Everything is open: methods, tables, checks.")]
+menu = lambda kind, items: (f'<details class="dd"><summary><span class="ddv"></span></summary><div class="ddm{" fld" if kind == "field" else ""}" role="group">'
+                            + "".join(f'<button data-{kind}="{k}" data-label="{lb}">{lb}{f"<small>{note}</small>" if note else ""}</button>' for k, lb, note in items)
+                            + "</div></details>")
+FIELD_ROW = ('<span class="rd">in</span>' + menu("field", [(n, lb, "") for n, lb, _ in READINGS])) if len(READINGS) > 1 else ""
+
 TOC = "".join(f'<a href="#{sec_id(k)}" data-sec="{sec_id(k)}"><b>{k}</b> {v}</a>' for k, v in SEC_LABELS.items())
-BAR = (f'<div class="cbar"><nav class="toc" aria-label="Contents">{TOC}</nav><div class="ctl">'
-       '<span class="seg" role="group" aria-label="How much to show"><button data-level="simple">Simple</button><button data-level="manager">Manager</button><button data-level="all">Everything</button></span>'
-       '<span class="lvn"><span class="ln-simple">The story only. Technical parts are hidden.</span><span class="ln-manager">The story, with technical parts folded. Click ＋ to open one.</span>'
+BAR = (f'<div class="cbar"><div class="ctl"><span class="rd">Read as a</span>{menu("level", LEVELS)}{FIELD_ROW}'
+       '<span class="lvn"><span class="ln-simple">Technical parts are hidden.</span><span class="ln-manager">Technical parts are folded. Click ＋ to open one.</span>'
        '<span class="ln-all">Every part is open.</span></span>'
-       '<button data-fold="open">Open everything</button><button data-fold="close">Close everything</button></div></div>')
+       '<button class="ico" data-fold="open" title="Open everything" aria-label="Open everything">＋</button>'
+       '<button class="ico" data-fold="close" title="Close everything" aria-label="Close everything">－</button></div>'
+       f'<nav class="toc" aria-label="Contents">{TOC}</nav></div>')
+MENU_JS = """
+(function(){
+  var dds=Array.prototype.slice.call(document.querySelectorAll('.cbar details.dd'));
+  function sync(){dds.forEach(function(d){var on=d.querySelector('button.on');if(on)d.querySelector('.ddv').textContent=on.getAttribute('data-label')})}
+  document.addEventListener('click',function(e){
+    dds.forEach(function(d){if(!d.contains(e.target)||(e.target.closest&&e.target.closest('.ddm button')))d.open=false});
+    setTimeout(sync,0);
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')dds.forEach(function(d){d.open=false})});
+  sync();
+})();
+"""
 BAR_JS = """
 (function(){
-  var toc=document.querySelector('.toc'),links={},hs=Array.prototype.slice.call(document.querySelectorAll('h2[id]'));
+  var toc=document.querySelector('.toc'),links={};
   Array.prototype.forEach.call(toc.querySelectorAll('a'),function(a){links[a.getAttribute('data-sec')]=a});
   function current(){
     var y=window.innerHeight*.3,best=null;
-    hs.forEach(function(h){if(h.offsetParent!==null&&h.getBoundingClientRect().top<y)best=h});
+    Array.prototype.forEach.call(document.querySelectorAll('main h2[id]'),function(h){if(h.offsetParent!==null&&h.getBoundingClientRect().top<y)best=h});
     Object.keys(links).forEach(function(k){links[k].classList.toggle('on',!!best&&best.id===k)});
     var a=best&&links[best.id];if(a&&toc.scrollWidth>toc.clientWidth)toc.scrollLeft=a.offsetLeft-toc.clientWidth/2+a.offsetWidth/2;
   }
@@ -1424,6 +1521,57 @@ BAR_JS = """
     if(document.body.classList.contains('lvl-simple')&&el.closest('details.fold.ds'))document.querySelector('[data-level="manager"]').click();
     for(var p=el;p;p=p.parentElement){if(p.tagName==='DETAILS')p.open=true}
   });
+})();
+"""
+FIELD_JS = """
+(function(){
+  var main=document.querySelector('main.paper'),bar=document.querySelector('.fld'),pics={},cur='retail';if(!bar)return;
+  var each=function(sel,f){Array.prototype.forEach.call(main.querySelectorAll(sel),f)};
+  each('img[data-i]',function(i){pics[i.getAttribute('data-i')]=i.getAttribute('src')});
+  var store={get:function(){try{return localStorage.getItem('articleField')}catch(e){return null}},
+             set:function(v){try{localStorage.setItem('articleField',v)}catch(e){}}};
+  // the reader's place: the first visible piece of text under the bar, counted from the heading before it
+  var HEAD='h2,h3,h4',PIECE='h2,h3,h4,p,li,tr,img,summary,pre';
+  var all=function(sel){return Array.prototype.slice.call(main.querySelectorAll(sel))};
+  var folds=function(){return all('details')};
+  var seen=function(e){return e.offsetParent!==null};
+  function place(){
+    var top=document.querySelector('.cbar').getBoundingClientRect().bottom,ps=all(PIECE).filter(seen),e=null;
+    for(var k=0;k<ps.length;k++){if(ps[k].getBoundingClientRect().bottom>top+2){e=ps[k];break}}
+    if(!e)return null;
+    var hs=all(HEAD),h=-1;hs.forEach(function(x,n){if(x===e||x.compareDocumentPosition(e)&4)h=n});
+    var from=h<0?0:all(PIECE).indexOf(hs[h]);
+    return {heads:hs.length,h:h,n:all(PIECE).indexOf(e)-from,y:e.getBoundingClientRect().top};
+  }
+  function back(k){
+    var hs=all(HEAD),ps=all(PIECE),h=k.h;
+    if(hs.length!==k.heads||h<0){h=-1}
+    var from=h<0?0:ps.indexOf(hs[h]),end=h>=0&&hs[h+1]?ps.indexOf(hs[h+1]):ps.length,e=ps[Math.min(from+k.n,Math.max(from,end-1))];
+    while(e&&!seen(e)&&e!==hs[h]){e=ps[ps.indexOf(e)-1]}
+    if(e&&seen(e))window.scrollBy(0,e.getBoundingClientRect().top-k.y);
+  }
+  function show(v,first){
+    var t=document.getElementById('v-'+v);if(!t){v='retail';t=document.getElementById('v-retail')}
+    if(v!==cur){
+      var keep=first||window.scrollY<=0?null:place(),was=first?null:folds().map(function(d){return d.open});
+      main.innerHTML=t.innerHTML;cur=v;
+      each('img[data-i]',function(i){i.src=pics[i.getAttribute('data-i')]});
+      if(!first){
+        var b=document.querySelector('[data-level].on');if(b)b.click();
+        var now=folds();if(now.length===was.length)now.forEach(function(d,k){d.open=was[k]});   // folds stay as the reader left them
+        if(keep){
+          var until=Date.now()+1500,moved=function(){until=0};
+          back(keep);each('img',function(i){i.addEventListener('load',function(){if(Date.now()<until)back(keep)})});   // a picture that loads late must not push the text
+          ['wheel','touchstart','keydown','mousedown'].forEach(function(n){window.addEventListener(n,moved,{once:true,passive:true})});
+        }
+        window.dispatchEvent(new Event('scroll'));
+      }
+    }
+    Array.prototype.forEach.call(bar.querySelectorAll('[data-field]'),function(b){b.classList.toggle('on',b.getAttribute('data-field')===v)});
+    store.set(v);
+  }
+  bar.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-field]');if(b)show(b.getAttribute('data-field'))});
+  show(new URLSearchParams(location.search).get('field')||store.get()||'retail',true);
 })();
 """
 STYLE = """body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 var(--font)}
@@ -1474,14 +1622,241 @@ body.lvl-simple .ln-simple,body.lvl-manager .ln-manager,body.lvl-all .ln-all{dis
 @media print{.cbar{display:none}body{background:#fff}.paper{border:0;margin:0;padding:0;max-width:none}details.fold.ds{display:block!important}}"""
 HEAD = '<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
 CSS_ALL = theme.css_vars() + theme.NAV_CSS + theme.FOLD_CSS + STYLE
-(here / "article.html").write_text(f'{HEAD}<title>Beyond Accuracy: Evaluating Forecasting Models for Business Decisions</title><style>{CSS_ALL}</style></head>'
-                                   f'<body>{theme.nav_html("article")}{BAR}<main class="paper">{page}</main><script>{theme.FOLD_JS}{BAR_JS}</script></body></html>')
+# ---------- explanations at a click: the words of the dictionary (section 13) and the lines of the verdict boxes ----------
+def _svg(body, h=120):
+    return (f'<svg viewBox="0 0 280 {h}" role="img" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica Neue,Arial,sans-serif" font-size="11" fill="#333">{body}</svg>')
+def _matrix(strong=(), light=()):
+    cells = {"hit": (96, 34, "Hit"), "fa": (188, 34, "False alarm"), "miss": (96, 76, "Missed"), "no": (188, 76, "Correct “no”")}
+    out = ('<text x="138" y="12" text-anchor="middle" fill="#777">What really happened</text><text x="138" y="28" text-anchor="middle" font-weight="700">Event</text>'
+           '<text x="230" y="28" text-anchor="middle" font-weight="700">No event</text><text x="88" y="58" text-anchor="end" font-weight="700">Alarm</text>'
+           '<text x="88" y="100" text-anchor="end" font-weight="700">No alarm</text>')
+    for k, (x, y, label) in cells.items():
+        fill = "#f47230" if k in strong else "#fbd3bd" if k in light else "#f1f1ee"
+        out += (f'<rect x="{x}" y="{y}" width="86" height="38" rx="6" fill="{fill}" stroke="#fff" stroke-width="2"/>'
+                f'<text x="{x + 43}" y="{y + 23}" text-anchor="middle" fill="{"#fff" if k in strong else "#333"}">{label}</text>')
+    return _svg(out, 120)
+_bell = lambda x0, x1: " ".join(f"{x:.0f},{96 - 70 * math.exp(-((x - 140) / 46) ** 2):.1f}" for x in range(x0, x1 + 1, 4))
+_axis = '<line x1="14" x2="266" y1="60" y2="60" stroke="#999"/>'
+SVGS = {
+    "matrix": _matrix(),
+    "precision": _matrix(("hit",), ("fa",)),
+    "recall": _matrix(("hit",), ("miss",)),
+    "accuracy": _matrix(("hit", "no")),
+    "spread": _svg('<rect x="20" y="34" width="150" height="26" rx="3" fill="#f47230"/><line x1="130" x2="210" y1="47" y2="47" stroke="#191919" stroke-width="1.6"/>'
+                   '<line x1="130" x2="130" y1="41" y2="53" stroke="#191919" stroke-width="1.6"/><line x1="210" x2="210" y1="41" y2="53" stroke="#191919" stroke-width="1.6"/>'
+                   '<text x="20" y="24">20% ± 5</text><text x="170" y="78" text-anchor="middle" fill="#777">average</text><line x1="170" x2="170" y1="62" y2="68" stroke="#777"/>'
+                   '<text x="170" y="96" text-anchor="middle" fill="#777">the black line runs from 15% to 25%</text>', 104),
+    "zone": _svg(_axis + '<rect x="112" y="46" width="56" height="28" fill="#cfcfcf" opacity=".8"/><line x1="140" x2="140" y1="40" y2="80" stroke="#191919"/>'
+                 '<text x="140" y="34" text-anchor="middle" font-weight="700">the same</text><text x="140" y="94" text-anchor="middle" fill="#777">gap = 0</text>'
+                 '<text x="58" y="34" text-anchor="middle" fill="#257de0" font-weight="700">one side better</text><text x="222" y="34" text-anchor="middle" fill="#f47230" font-weight="700">other side better</text>'
+                 '<text x="140" y="112" text-anchor="middle" fill="#777">the grey zone is fixed in advance</text>', 118),
+    "range": _svg(_axis + '<line x1="200" x2="200" y1="44" y2="76" stroke="#191919"/><text x="200" y="92" text-anchor="middle" fill="#777">gap = 0</text>'
+                  '<rect x="52" y="52" width="96" height="16" rx="8" fill="#f47230"/><circle cx="104" cy="60" r="4" fill="#fff"/>'
+                  '<text x="100" y="40" text-anchor="middle" font-weight="700">90 of 100 replays land here</text>'
+                  '<text x="140" y="112" text-anchor="middle" fill="#777">the bar does not touch zero: the direction is clear</text>', 118),
+    "rolling": _svg("".join(f'<rect x="{14 + 22 * k}" y="{16 + 22 * k}" width="150" height="14" rx="3" fill="#cfcfcf"/><rect x="{166 + 22 * k}" y="{16 + 22 * k}" width="20" height="14" rx="3" fill="#f47230"/>'
+                            for k in range(4)) + '<text x="14" y="112" fill="#777">grey: days the model learns from</text><text x="14" y="126" fill="#f47230">orange: the next 28 days, forecast and scored</text>', 132),
+    "quantile": _svg(f'<polygon points="20,96 {_bell(20, 116)} 116,96" fill="#fbd3bd"/><polyline points="{_bell(20, 260)}" fill="none" stroke="#f47230" stroke-width="2"/>'
+                     '<line x1="14" x2="266" y1="96" y2="96" stroke="#999"/><line x1="116" x2="116" y1="20" y2="100" stroke="#191919"/>'
+                     '<text x="116" y="14" text-anchor="middle" font-weight="700">the 30% level</text><text x="66" y="90" text-anchor="middle">30%</text>'
+                     '<text x="186" y="90" text-anchor="middle">70%</text><text x="140" y="114" text-anchor="middle" fill="#777">possible values, low to high</text>', 120),
+    "pinball": _svg('<line x1="14" x2="266" y1="96" y2="96" stroke="#999"/><polyline points="60,14 150,96 262,82" fill="none" stroke="#f47230" stroke-width="2.4"/>'
+                    '<line x1="150" x2="150" y1="90" y2="102" stroke="#191919"/><text x="150" y="114" text-anchor="middle" fill="#777">real value = the edge</text>'
+                    '<text x="62" y="60" text-anchor="middle">real value above</text><text x="62" y="74" text-anchor="middle">the edge: costs 9</text>'
+                    '<text x="222" y="60" text-anchor="middle">real value below</text><text x="222" y="74" text-anchor="middle">the edge: costs 1</text>', 120),
+    "coverage": _svg('<rect x="14" y="34" width="252" height="40" rx="6" fill="#fbd3bd"/>' + "".join(
+        f'<circle cx="{28 + 25 * k}" cy="{y}" r="5" fill="{"#191919" if 34 <= y <= 74 else "#d1242f"}"/>' for k, y in enumerate((52, 44, 66, 20, 58, 48, 62, 90, 40, 56)))
+        + '<text x="140" y="112" text-anchor="middle" fill="#777">8 of 10 real values fall inside the range: 80%</text>', 118),
+}
+_F = lambda *lines: "".join(f"<div>{l}</div>" for l in lines)
+WORD_EXTRA = [   # [names in the dictionary (any one is enough), formula, picture]
+    [["mae"], _F("MAE = mean of |F − A|"), ""], [["rmse"], _F("RMSE = √( mean of (F − A)² )"), ""],
+    [["bias"], _F("Bias = Σ(F − A) ÷ ΣA"), ""], [["wape"], _F("WAPE = Σ|F − A| ÷ ΣA"), ""],
+    [["mape"], _F("MAPE = mean of ( |F − A| ÷ A )"), ""], [["rmsle"], _F("RMSLE = √( mean of (log(1 + F) − log(1 + A))² )"), ""],
+    [["r²"], _F("R² = 1 − Σ(F − A)² ÷ Σ(A − mean A)²"), ""], [["mase"], _F("MASE = MAE ÷ MAE of repeating last week"), ""],
+    [["coverage"], _F("Coverage = rows inside the range ÷ all rows"), "coverage"],
+    [["pinball loss"], _F("Per row, for the edge at level q:", "q · (A − F) if the edge was too low", "(1 − q) · (F − A) if it was too high"), "pinball"],
+    [["accuracy"], _F("Accuracy = (hits + correct “no”s) ÷ all answers"), "accuracy"],
+    [["precision"], _F("Precision = hits ÷ (hits + false alarms)"), "precision"],
+    [["recall"], _F("Recall = hits ÷ (hits + missed events)"), "recall"],
+    [["f1"], _F("F1 = 2 · precision · recall ÷ (precision + recall)"), ""],
+    [["confusion matrix"], "", "matrix"], [["alarm"], "", "matrix"],
+    [["net gain"], _F("Net gain = hits × gain − false alarms × cost"), ""],
+    [["newsvendor critical ratio"], _F("Level = cost of one unit too few ÷ (cost of one too few + cost of one too many)"), "quantile"],
+    [["quantile", "p50"], "", "quantile"],
+    [["spread", "whisker"], _F("Spread = √( Σ(score − average)² ÷ (n − 1) )"), "spread"],
+    [["standard deviation"], _F("Spread = √( Σ(score − average)² ÷ (n − 1) )"), "spread"],
+    [["90% range"], "", "range"], [["zone"], _F("Zone = 2% × the better average score"), "zone"],
+    [["rolling cross-validation"], "", "rolling"], [["period"], "", "rolling"],
+    [["mean rank"], _F("Average rank = sum of the 13 ranks ÷ 13"), ""],
+    [["mean gap"], _F("Gap = score of A − score of B"), ""],
+]
+assert all(pic in SVGS or not pic for _, _, pic in WORD_EXTRA)
+for _n, _f, _ in WORD_EXTRA:
+    checked(_f)
+NOTE_JS = """
+(function(){
+  var main=document.querySelector('main.paper'),N=__NOTES__,X=__EXTRA__,G=__SVGS__,box=null,from=null,W={},E=[],rx=null;
+  var low=function(t){return t.toLowerCase()};
+  function names(t){                                  // "Gap ("Gap A − B"), mean gap" -> Gap, Gap A − B, mean gap
+    var out=[];t.replace(/\\(([^)]*)\\)/g,function(m,x){out.push(x);return ''});
+    t.replace(/\\([^)]*\\)/g,' ').split(/,|\\s\\/\\s/).concat(out.join(',').split(/,|\\s\\/\\s/)).forEach(function(x){
+      x=x.replace(/["“”]/g,'').trim();if(x.length>=3||(x.length===2&&/[A-Z0-9]/.test(x)))out.push(x)});
+    return out.filter(function(x,k){return x.length>=2&&!/[()]/.test(x)&&out.indexOf(x)===k});
+  }
+  function words(){                                   // the dictionary of this reading, read from section 13
+    W={};E=[];rx=null;var h=document.getElementById('words-explained'),ul=h;if(!h)return;
+    while(ul&&ul.tagName!=='UL')ul=ul.nextElementSibling;if(!ul)return;
+    Array.prototype.forEach.call(ul.children,function(li){
+      var st=li.querySelector('strong');if(!st)return;
+      var body=li.innerHTML.slice(li.innerHTML.indexOf('</strong>')+9).replace(/^\\s*:\\s*/,''),e={t:st.innerHTML,b:body,n:names(st.textContent),id:li.id};
+      Array.prototype.forEach.call(li.querySelectorAll('strong'),function(s,k){if(k)e.n=e.n.concat(names(s.textContent))});
+      E.push(e);e.n.forEach(function(n){if(!W[low(n)])W[low(n)]={e:e,cs:n===n.toUpperCase()&&/[A-Z]/.test(n)?n:null}});
+      X.forEach(function(x){if(x[0].some(function(k){return e.n.map(low).indexOf(k)>=0})){e.f=e.f||x[1];e.g=e.g||x[2]}});
+    });
+    var keys=Object.keys(W).sort(function(a,b){return b.length-a.length}).map(function(k){return k.replace(/[.*+?^${}()|[\\]\\\\]/g,'\\\\$&')});
+    if(keys.length)rx=new RegExp('(?<![\\\\w-])('+keys.join('|')+')(s|es)?(?![\\\\w-])','gi');
+  }
+  var SKIP='a,h1,h2,h3,h4,summary,code,pre,button,svg,.tm,.nc,.wxb,.refs,.btnrow,script,style';
+  function mark(){
+    words();if(!rx)return;
+    var dict=document.getElementById('words-explained'),tw=document.createTreeWalker(main,NodeFilter.SHOW_TEXT),nodes=[],n,seen=new Map(),head=main;
+    while(n=tw.nextNode())nodes.push(n);
+    var hs=Array.prototype.slice.call(main.querySelectorAll('h2,h3,h4')),hi=0;
+    nodes.forEach(function(n){
+      var p=n.parentElement;if(!p||!/\\S/.test(n.nodeValue))return;
+      while(hi<hs.length&&(hs[hi].compareDocumentPosition(n)&4)){head=hs[hi];hi++}
+      if(p.closest(SKIP))return;
+      if(dict&&(dict.compareDocumentPosition(n)&4))return;          // the dictionary itself
+      var scope=p.closest('details,blockquote,table')||head,done=seen.get(scope);if(!done){done=new Set();seen.set(scope,done)}
+      var t=n.nodeValue,last=0,frag=null,m;rx.lastIndex=0;
+      while(m=rx.exec(t)){
+        var w=W[low(m[1])];if(!w||(w.cs&&m[1]!==w.cs)||done.has(w.e))continue;
+        done.add(w.e);frag=frag||document.createDocumentFragment();
+        frag.appendChild(document.createTextNode(t.slice(last,m.index)));
+        var s=document.createElement('span');s.className='tm';s.tabIndex=0;s.setAttribute('role','button');s.setAttribute('data-w',low(m[1]));s.textContent=m[0];
+        frag.appendChild(s);last=m.index+m[0].length;
+      }
+      if(frag){frag.appendChild(document.createTextNode(t.slice(last)));p.replaceChild(frag,n)}
+    });
+  }
+  function hot(){
+    Array.prototype.forEach.call(main.querySelectorAll('img[data-i]'),function(i){
+      var f=i.getAttribute('data-i');if(!N[f]||i.parentNode.className==='cw')return;
+      var w=document.createElement('span');w.className='cw';i.parentNode.insertBefore(w,i);w.appendChild(i);
+      N[f].forEach(function(s,k){var a=document.createElement('a');a.className='hs';a.href='#';a.setAttribute('role','button');a.setAttribute('data-f',f);a.setAttribute('data-k',k);
+        a.title='What does this line mean?';a.setAttribute('aria-label','Explain: '+s[5]);a.style.cssText='left:'+s[0]+'%;top:'+s[1]+'%;width:'+s[2]+'%;height:'+s[3]+'%';w.appendChild(a)});
+    });
+  }
+  function shut(){if(box){box.remove();box=null}if(from){from.classList.remove('on');from=null}}
+  function open(el,title,html){
+    var same=from===el;shut();if(same)return;        // a second click on the same word closes its box
+    box=document.createElement('aside');box.className='nc';
+    box.innerHTML='<button class="nbx" title="Close" aria-label="Close this explanation">×</button><div class="nch">📖 Explained</div><h4>'+title+'</h4>'+html;
+    main.appendChild(box);from=el;el.classList.add('on');
+    var m=main.getBoundingClientRect(),r=el.getBoundingClientRect(),free=main.clientWidth-805-30,wide=free>=230,top;   // the text column ends 805px from the left edge
+    if(wide)box.style.width=Math.min(316,free)+'px';
+    var tabbed=!!el.closest('.wxb');
+    if(tabbed)top=r.bottom-m.top+8;                                       // the dictionary hangs under its button
+    else if(wide)top=r.top-m.top-12;                                          // beside the line, in the free strip right of the text
+    else top=(el.className.indexOf('hs')>=0?el.parentNode.getBoundingClientRect().bottom:r.bottom)-m.top+8;   // under the line, on the right
+    top=Math.max(8,Math.min(top,main.clientHeight-box.offsetHeight-8));
+    box.style.top=top+'px';
+    var b=box.getBoundingClientRect(),over=tabbed?0:b.bottom-window.innerHeight+10;
+    if(over>0&&wide){top=Math.max(8,top-Math.min(over,b.top-64));box.style.top=top+'px'}
+    else if(over>0)window.scrollBy({top:Math.min(over,r.top-70),behavior:'smooth'});
+  }
+  function word(el,e){
+    if(!e){var w=W[el.getAttribute('data-w')];if(!w)return;e=w.e}
+    open(el,e.t,'<h5>In plain words</h5><p>'+e.b+'</p>'+(e.f?'<h5>Formula</h5><div class="fx">'+e.f+'</div>':'')+(e.g?'<h5>Picture</h5>'+G[e.g]:'')
+      +(e.f?'<p class="q">F is the forecast, A is the real value, Σ means “add them all up”.</p>':''));
+  }
+  function tab(){                                     // the dictionary can be opened from anywhere: a button that stays at the top right of the page
+    if(main.querySelector('.wxb')||!E.length)return;
+    var d=document.createElement('div');d.className='wxb';d.innerHTML='<button type="button" aria-label="Open the dictionary: words explained">📖 <span>Words explained</span></button>';
+    main.insertBefore(d,main.firstChild);
+    document.body.classList.add('wx');                // with the button in place, the dictionary at the end of the page is not shown a second time
+    var a=main.querySelector('.btnrow a.btn[href="#words-explained"]');if(a)a.textContent='📖 Words explained: open the dictionary';
+  }
+  function dict(el){
+    open(el,'Words explained','<p class="q">Every technical word of the guide, in plain language.</p><input class="wf" type="search" placeholder="Find a word…" aria-label="Find a word">'
+      +'<div class="wl">'+E.map(function(e){return '<p><b>'+e.t+'</b>: '+e.b+'</p>'}).join('')+'</div>');
+    if(!box)return;
+    var f=box.querySelector('.wf');f.addEventListener('input',function(){var v=low(f.value);
+      Array.prototype.forEach.call(box.querySelectorAll('.wl p'),function(x){x.style.display=low(x.textContent).indexOf(v)>=0?'':'none'})});
+  }
+  function deco(){hot();mark();tab()}
+  deco();
+  new MutationObserver(function(ms){
+    if(ms.every(function(m){return Array.prototype.every.call(m.addedNodes,function(x){return /^(nc|wxb)$/.test(x.className)})&&Array.prototype.every.call(m.removedNodes,function(x){return /^(nc|wxb)$/.test(x.className)})}))return;
+    box=null;from=null;deco();
+  }).observe(main,{childList:true});
+  document.addEventListener('click',function(e){
+    var t=e.target;if(!t.closest)return;
+    var a=t.closest('a.hs');
+    if(a){e.preventDefault();var s=N[a.getAttribute('data-f')][+a.getAttribute('data-k')];open(a,s[5],s[6]);return}
+    var d=t.closest('.wxb button');if(d){dict(d);return}
+    var l=document.body.classList.contains('wx')&&t.closest('a[href^="#w"]');
+    if(l){var id=l.getAttribute('href').slice(1),one=E.filter(function(e){return e.id===id})[0];
+      if(one){e.preventDefault();word(l,one);return}
+      if(id==='words-explained'){e.preventDefault();var bt=main.querySelector('.wxb button');if(from!==bt)dict(bt);return}}
+    var w=t.closest('.tm');
+    if(w&&!(box&&box.contains(w))){word(w);return}
+    if(t.closest('.nbx')||(box&&!box.contains(t)))shut();
+  });
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape')shut();
+    if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('tm')){e.preventDefault();word(e.target)}
+  });
+})();
+"""
+NOTE_CSS = (   # justified lines, the words and box lines that can be clicked, the explanation box in the white page on the right of the text
+    ".paper{position:relative}.paper p,.paper li{text-align:justify;hyphens:auto;-webkit-hyphens:auto}.paper td,.paper th,.paper .btnrow,.paper summary{text-align:left;hyphens:manual}"
+    ".tm{border-bottom:1.5px dotted #b08900;cursor:help;border-radius:3px}.tm:hover,.tm:focus-visible,.tm.on{background:#fff1b8;outline:0}"
+    ".cw{position:relative;display:inline-block;max-width:100%;line-height:0;vertical-align:top}"
+    ".hs{position:absolute;border-radius:5px;border-bottom:1.5px dotted #b08900;cursor:help}.hs:hover,.hs:focus-visible,.hs.on{background:rgba(255,216,77,.3);outline:0}"
+    ".nc{position:absolute;z-index:40;box-sizing:border-box;right:14px;width:300px;max-width:calc(100% - 28px);padding:0 14px 10px;background:#fffdf4;border:1px solid #e6dcae;border-radius:12px;"
+    "box-shadow:0 10px 30px rgba(20,30,50,.2);font-size:14px;line-height:1.45;text-align:left}"
+    ".nch{margin:0 -14px 9px;padding:6px 14px;background:#ffd84d;border-radius:11px 11px 0 0;font-weight:700;font-size:13px;color:#191919}"
+    ".nbx{position:absolute;right:5px;top:3px;border:0;background:none;font-size:20px;line-height:1;cursor:pointer;color:#444;padding:2px 7px;border-radius:6px}.nbx:hover{background:rgba(0,0,0,.1)}"
+    ".nc h4{margin:0 0 4px;font-size:15px;line-height:1.3;max-width:none}.nc h5{margin:9px 0 2px;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:#8a6d00}"
+    ".paper .nc p,.paper .nc li{text-align:left;hyphens:manual;max-width:none}.nc p,.nc ol{margin:0 0 4px}.nc ol{padding-left:19px}.nc li{margin-bottom:3px}.nc p.q{color:#555;font-size:13px}"
+    ".nc .fx{font-family:Georgia,'Times New Roman',serif;font-size:15px;background:#fff;border:1px solid #eadfae;border-radius:8px;padding:7px 10px;margin:2px 0 4px}"
+    ".nc svg{display:block;width:100%;height:auto;background:#fff;border:1px solid #eadfae;border-radius:8px;margin:2px 0 4px}"
+    "@media (min-width:1400px){.paper{max-width:1060px;margin-left:calc((100% - 1366px)/2 + 216px)}.cbar .toc{left:calc((100% - 1366px)/2)}.paper img{max-width:min(100%,912px)}}"
+    ".wxb{position:sticky;top:70px;height:0;z-index:35;text-align:right;margin-right:-30px}.wxb button{position:relative;top:-14px;border:1px solid #e6dcae;background:#ffd84d;color:#191919;"
+    "font:600 13.5px/1 inherit;font-family:inherit;padding:8px 12px;border-radius:10px;cursor:pointer;box-shadow:0 3px 10px rgba(20,30,50,.16)}.wxb button:hover,.wxb button.on{background:#ffcb1f}"
+    ".nc .wf{width:100%;box-sizing:border-box;margin:4px 0 8px;padding:6px 9px;border:1px solid #d9cc93;border-radius:8px;font:inherit;background:#fff}"
+    ".nc .wl{max-height:calc(100vh - 290px);overflow:auto;margin-right:-8px;padding-right:8px}.paper .nc .wl p{margin:0 0 8px}"
+    "@media (max-width:700px){.wxb{margin-right:-8px;top:96px}.wxb button span{display:none}}"
+    "@media screen{body.wx #words-explained,body.wx #words-explained~:not(.nc),body.wx .toc a[data-sec=words-explained]{display:none}}"
+    "@media print{.nc,.wxb{display:none!important}.hs,.tm{border:0}}")
+_js = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")
+NOTE_JS = NOTE_JS.replace("__NOTES__", _js(CARDS_DONE)).replace("__EXTRA__", _js(WORD_EXTRA)).replace("__SVGS__", _js(SVGS))
+FIELD_CSS = (   # the article page only: the bar, the side list of contents, the box of the stand-in notice
+    ".cbar .ctl{padding:8px 16px;gap:8px;max-width:none;overflow:visible;flex-wrap:wrap}.rd{flex:none;font-size:14px;font-weight:400;color:var(--ink-2)}"
+    ".dd{position:relative;flex:none}.dd>summary{list-style:none;cursor:pointer;font-weight:600;font-size:14px;color:var(--ink);border-bottom:2px solid var(--warm);padding:2px 2px 1px}"
+    ".dd>summary::-webkit-details-marker{display:none}.dd>summary::after{content:'▾';color:var(--warm);margin-left:6px}"
+    ".ddm{position:absolute;top:calc(100% + 7px);left:0;z-index:60;min-width:250px;display:flex;flex-direction:column;gap:1px;padding:5px;"
+    "background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 8px 24px rgba(20,30,50,.14)}"
+    ".cbar .ddm button{border:0;border-radius:7px;background:none;text-align:left;padding:7px 10px;font-size:13.5px;white-space:normal}"
+    ".cbar .ddm button:hover{background:rgba(0,0,0,.05)}.cbar .ddm button.on{background:#fdeee6;box-shadow:inset 3px 0 0 var(--warm);font-weight:600}"
+    ".ddm small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:1px}"
+    ".cbar .ctl button.ico{width:28px;height:28px;padding:0;border-radius:8px;font-size:14px;color:var(--ink-2)}.cbar .lvn{margin-left:8px}"
+    ".cbar .toc{padding:0 12px 6px}"
+    "@media (min-width:1280px){.cbar .toc{position:absolute;top:100%;left:calc((100% - 1216px)/2);width:196px;max-width:none;margin:0;display:block;white-space:normal;"
+    "overflow:auto;max-height:calc(100vh - 70px);padding:18px 0 12px}.cbar .toc::before{content:'Contents';display:block;margin:0 0 6px 10px;font-size:11px;"
+    "letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}.cbar .toc a{display:block;border-radius:8px;padding:6px 10px}.cbar .toc a b{margin-right:6px}"
+    ".paper{margin-left:calc((100% - 1216px)/2 + 216px);margin-right:auto}[id]{scroll-margin-top:60px}}"
+    "blockquote.std{padding:12px 20px;border-radius:8px;margin-left:0;background:#fff;border:1px solid var(--line);border-left:7px solid var(--warm)}")
+(here / "guide.html").write_text(f'{HEAD}<title>A Field Guide to Evaluating Forecasts: from error scores to business decisions</title><style>{CSS_ALL}{FIELD_CSS}{NOTE_CSS}</style></head>'
+                                   f'<body>{theme.nav_html("guide")}{BAR}<main class="paper">{page}</main>{TEMPLATES}<script>{FIELD_JS}{theme.FOLD_JS}{BAR_JS}{MENU_JS}{NOTE_JS}</script></body></html>')
 
 # metrics_glossary.html: section 13 as a page of its own (one source: the dictionary in article.md), for links from the LinkedIn version
 _gl = html[html.index('<h2 id="words-explained">'):].split("</h2>", 1)[1]
 _gl = re.sub(r'<p><a href="#top">.*?</a></p>', "", _gl)
-_gl = local_links(signs(f'<h1 id="top">📖 Words explained</h1><p>A short dictionary for the article <em>Beyond Accuracy: Evaluating Forecasting Models for Business Decisions</em>. '
-            f'See also the <a href="{SLIDES_URL}">metrics slide deck</a> and the <a href="https://github.com/S-Moha-M-Kashani/forecast-evaluation-field-guide">code and study on GitHub</a>.</p>{_gl}'
+_gl = local_links(signs(f'<h1 id="top">📖 Words explained</h1><p>A short dictionary for the guide <em>A Field Guide to Evaluating Forecasts: from error scores to business decisions</em>. '
+            f'See also the <a href="{SLIDES_URL}">metrics slide deck</a> and the <a href="{theme.PUBLIC_REPO_URL}">code and study on GitHub</a>.</p>{_gl}'
             '<p><a href="#top">↑ Back to top</a></p>'))
 assert _gl.count("<li id=") == len(_ids)
 (here / "metrics_glossary.html").write_text(f'{HEAD}<title>Words explained</title><style>{CSS_ALL}</style></head><body>{theme.nav_html("glossary")}<main class="paper">{_gl}</main></body></html>')
@@ -1497,6 +1872,43 @@ def bullets(table):
 IMAGE_OF = {id(tables[0]): "metrics-puzzle.png", id(RECIPE): "metrics-recipe.png", id(T_WINDOWS): "metrics-table-windows.png", id(T_GAP): "metrics-table-gap.png", id(T_HIST): "metrics-table-history.png",
             **{id(t): REFERENCE[i][0] for i, t in enumerate(tables[REF_START:REF_START + 3])}}
 li = html.replace('href="#words-explained"', f'href="{GLOSSARY_URL}"')   # in-page links do not work in the LinkedIn paste
+# The static edition: the retail reading at the level "Manager" (what the page shows without opening a fold: the story and the business boxes).
+FIELD_PAGE = PUBLIC + dict((k, pub) for k, _, _, pub in theme.NAV)["guide"]
+li = re.sub(rf'<a href="{re.escape(GLOSSARY_URL)}">(.*?)</a>', r"\1", li, flags=re.S)   # one link to the dictionary only: the line of section 13 and the first box
+TECH = "@@TECH@@"   # one marker for every technical part left out; it becomes one line with a link to that section of the page
+li = re.sub(r"<h2>🔬 12\..*?(?=<h2 id=\"words-explained\">)", f"<p>{TECH}</p>", li, flags=re.S)   # section 12 is blue as a whole
+li = re.sub(r'<h2 id="words-explained">.*', f'<h2>📖 13. Words explained</h2>\n<p>The dictionary of every technical word is <a href="{GLOSSARY_URL}">a page of its own</a>.</p>\n', li, flags=re.S)
+li = re.sub(r"<blockquote>\s*<p><strong>🔬.*?</blockquote>", f"<p>{TECH}</p>", li, flags=re.S)   # blue boxes
+li = re.sub(r"(<p>@@PLAIN:.*?@@</p>\s*)?<p>@@FOR:ds@@</p>.*?<p><em>.*?</em></p>", lambda m: (m[1] or "") + (m[0][len(m[1] or ""):].replace("<p>@@FOR:ds@@</p>", "", 1) if "metrics-sweep.png" in m[0] else f"<p>{TECH}</p>"), li, flags=re.S)   # technical pictures: only "In plain words" stays
+def drop_read_more(h):
+    """Subsections 3.1 to 5.8: on the page the part after "In short" is a closed fold; only the last business box stays visible."""
+    while m := re.search(r"<p>@@SHORT:.*?@@</p>", h, re.S):
+        e = min(i for i in (h.find("<h2", m.end()), h.find("<h3", m.end()), h.find("<p>@@ENDMORE@@</p>", m.end())) if i >= 0)
+        region = h[m.end():e]
+        b = region.rfind("<blockquote>\n<p><strong>💼")
+        h = h[:m.start()] + "<p><strong>In short:</strong> " + m[0][len("<p>@@SHORT:"):-len("@@</p>")] + f"</p>\n<p>{TECH}</p>\n" + (region[b:] if b >= 0 else "") + h[e:]
+    return h
+li = drop_read_more(li)
+def tech_lines(h):
+    """Every TECH marker becomes a line with a link to its section on the page; neighbours in the same section merge into one line."""
+    out, sec, last = [], "top", None
+    for part in re.split(rf"(<h2.*?</h2>|<p>{TECH}</p>)", h, flags=re.S):
+        if h2 := re.match(r"<h2[^>]*>.*?(\d+)\.", part, re.S):
+            sec = sec_id(int(h2[1]))
+        if part == f"<p>{TECH}</p>":
+            line = f'<p>🔬 The technical parts of this section (statistics, pictures, tables) are on the page: <a href="{FIELD_PAGE}#{sec}">open the section</a>.</p>'
+            if last == line:
+                continue
+            part = last = line
+        elif part.strip():
+            last = None
+        out.append(part)
+    return "".join(out)
+li = tech_lines(li)
+FIELDS_BOX = ("<blockquote><p><strong>Interactive version with five fields: </strong>"
+              f'<a href="{FIELD_PAGE}">{FIELD_PAGE}</a>. Open it in one field: '
+              + " · ".join(f'<a href="{FIELD_PAGE}?field={n}">{lb}</a>' for n, lb, _ in READINGS)
+              + f'. Words explained: <a href="{GLOSSARY_URL}">the dictionary</a>. Retail is measured on the real data. The other four fields are a stand-in on the same data: only the words change, not the numbers.</p></blockquote>\n')
 li = re.sub(r"<p>@@PLAIN:(.*?)@@</p>", r"<p><strong>In plain words:</strong> \1</p>", li, flags=re.S)
 li = re.sub(r"<p>@@SHORT:(.*?)@@</p>", r"<p><strong>In short:</strong> \1</p>", li, flags=re.S)
 li = re.sub(r"<p>@@(ENDMORE|WEB:.*?)@@</p>\s*", "", li, flags=re.S)   # folds and the reading switch exist only on the web page
@@ -1507,7 +1919,17 @@ for t in tables:
     li = li.replace(t, f"<p>[[{IMAGE_OF[id(t)]}]]</p>" if id(t) in IMAGE_OF else bullets(t), 1)
 li = re.sub(r'<p><img src="([\w.-]+)"[^>]*></p>', r"<p>[[\1]]</p>", li)
 li = re.sub(r"<h1>.*?</h1>\s*", "", li, flags=re.S)
-li = re.sub(r'<a href="#[^"]*">(.*?)</a>', r"\1", li).replace("In a hurry? Jump to the metrics at a glance, one", 'In a hurry? Scroll down to "The metrics at a glance", one')
+def verdict_caption(m):
+    """Under a comparison picture: the verdict lines of its boxes (the text the page shows in the click boxes)."""
+    lines = []
+    for spot in CARDS_DONE.get(m[1], []):
+        if spot[4] == "verdict" and (v := re.search(r"<b>(.*?)</b>", spot[6])) and v[1] not in lines:
+            lines.append(v[1])
+    return m[0] + (f"\n<p><em>Verdicts, from top to bottom: {' · '.join(lines)}</em></p>" if lines else "")
+li = re.sub(r"<p>\[\[(cmp-[\w-]+\.png)\]\]</p>\s*<p><em>.*?</em></p>", verdict_caption, li, flags=re.S)
+li = li.replace("</p>\n", "</p>\n" + FIELDS_BOX, 1)   # right under the cover
+li = re.sub(r'href="#([^"]*)"', lambda m: f'href="{FIELD_PAGE}#{m[1]}"', li)   # a link inside the page becomes a link to the same place on the public page
+assert 'href="#' not in li and "@@" not in li and "<table" not in li and "<details" not in li and "<script" not in li
 def one_paragraph_per_quote(m):
     """LinkedIn keeps only the first paragraph of a quote block, so every paragraph (or list) of a box becomes its own block."""
     parts = re.findall(r"<p>.*?</p>|<ul>.*?</ul>|<ol>.*?</ol>", m[1], re.S)
@@ -1517,7 +1939,7 @@ li = re.sub(r"<blockquote>(.*?)</blockquote>", one_paragraph_per_quote, li, flag
 assert all(q.count("<p>") <= 1 for q in re.findall(r"<blockquote>.*?</blockquote>", li, re.S))
 for img in re.findall(r"\[\[(.*?)\]\]", li):
     assert (here / img).exists(), img
-(here / "linkedin.html").write_text(li)
+(here / "linkedin_guide.html").write_text(li)   # linkedin.html stays the copy of the published article "Beyond Accuracy"
 print(re.findall(r"\[\[.*?\]\]", li), len(li))
 
 # README.md (repository root): the section on the year-long study is written here, from the same files and with the same rounding as the article
@@ -1538,7 +1960,7 @@ def readme_section():
     b = HPG["boot"]
     return f"""## Which model wins over a full year
 
-The case study above tests on three periods in spring and summer 2017. The article in `metrics/` repeats the test on **13 rolling periods of 28 days** ({SPAN}, Christmas included) plus the same final test, with every model trained on the 779 days before each period. Scores are WAPE (units missed per 100 sold).
+The case study above tests on three periods in spring and summer 2017. The guide in `metrics/` repeats the test on **13 rolling periods of 28 days** ({SPAN}, Christmas included) plus the same final test, with every model trained on the 779 days before each period. Scores are WAPE (units missed per 100 sold).
 
 | Forecast | 13 periods: average ± spread | Middle period | Average rank (1 = best) | Final test |
 |---|---|---|---|---|
@@ -1560,7 +1982,7 @@ So the large gap in the first table measures robustness to a damaged history, no
 **Cost of fresh food** (assumed prices). Ordering at the cost level instead of the middle forecast changed the order cost by {spct0(t['ratio'] - 1)} for tuned gradient boosting (a clear gain) and by {spct0(g['ratio'] - 1)} for gradient boosting with default settings (no clear winner).
 Against one flat tuned markup, the cost level was not clearly cheaper for either model.
 
-Details: `metrics/winner.md` and sections 2 and 6 of the article.
+Details: `metrics/winner.md` and sections 2 and 6 of the guide.
 """
 assert HD["winner"] is None and HT["winner"] == "Gradient boosting tuned"
 README = ROOT / "README.md"

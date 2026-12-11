@@ -492,7 +492,8 @@ def stat(m):
 
 STAT = re.compile(r"\{\{(m|s|md|t):(\w+)\|(\w+)\|(\w+)\}\}")
 OTHER = re.compile(r"\{\{(x|tab):(\w+)\}\}")
-src = (here / "course.md").read_text()
+import domains  # noqa: E402
+src = domains.fill((here / "course.md").read_text())
 
 # guard: no bare percentage or euro amount in the prose (exercises and the "at a glance" tables are definitions, not results)
 ALLOW = {"0%", "1%", "2%", "5%", "10%", "20%", "25%", "30%", "33%", "50%", "60%", "80%", "86%", "90%", "95%", "100%", "200%", "35%", "99%",  # 35% and 99% are illustrations of a probability

@@ -35,9 +35,9 @@ HIST_RULE = WIN["history_2015"]["history_rule"]
 HIST_DAYS = int(re.search(r"cutoff - (\d+) days", HIST_RULE).group(1))
 H_START = date.fromisoformat(re.search(r"\d{4}-\d{2}-\d{2}", HIST_RULE).group(0))
 XMAS = EV["windows"]["_christmas_cutoff"]
-REPO = "https://github.com/S-Moha-M-Kashani/forecast-evaluation-field-guide"
-TITLE = "Beyond Accuracy: Evaluating Forecasting Models for Business Decisions"
-NAV_TITLE = "Beyond Accuracy: every metric explained"
+REPO = theme.PUBLIC_REPO_URL
+TITLE = "A Field Guide to Evaluating Forecasts: from error scores to business decisions"
+NAV_TITLE = "A Field Guide to Evaluating Forecasts: every metric explained"
 
 # ---------- formatting helpers (numbers always come from the JSON) ----------
 MINUS = lambda t: t.replace("-", "−")
@@ -603,7 +603,7 @@ add("references", "Close", "References: where to read further",
 add("repo", "Close", "Run it yourself",
     '<p class="lead">All code and the results behind these numbers are open.</p>'
     f'<p><a class="btn" href="{REPO}">{REPO}</a></p>'
-    '<p>The bar at the top links the article, the course, the forecast explorer and the case study.</p>'
+    '<p>The bar at the top links the guide, the course, the forecast explorer and the case study.</p>'
     f'<p class="small">The data has no prices and no stock records: every euro figure is an assumption, and sales are not demand. The winner rule was written after a first look (post-hoc). The {N} periods and the final test are development backtests, not a final exam.</p>')
 
 # ------------------------------------------------------------------ embedded data (only what the charts need)

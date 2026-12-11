@@ -27,9 +27,14 @@ def css_vars():
     return ":root{" + ";".join(pairs) + f";--font:{FONT}" + "}"
 
 
+# the one name of the public repository; every public address is built from it
+PUBLIC_REPO = "forecast-evaluation-field-guide"
+PUBLIC_PAGES = f"https://s-moha-m-kashani.github.io/{PUBLIC_REPO}/"
+PUBLIC_REPO_URL = f"https://github.com/S-Moha-M-Kashani/{PUBLIC_REPO}"
+
 # key, label, path from the repository root, file name in the public docs/ folder
 NAV = [
-    ("article", "Article", "publication/metrics-post/article.html", "metrics_article.html"),
+    ("guide", "Guide", "publication/metrics-post/guide.html", "field_guide.html"),
     ("course", "Course", "publication/metrics-post/course.html", "metrics_guide.html"),
     ("slides", "Metrics slides", "publication/metrics-post/metrics_slides.html", "metrics_slides.html"),
     ("explorer13", "Forecast explorer", "publication/metrics-post/forecast_explorer.html", "forecast_explorer.html"),
