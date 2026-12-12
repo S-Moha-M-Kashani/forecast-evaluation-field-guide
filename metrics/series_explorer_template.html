@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Series explorer: one series, model by model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/*__CSS_VARS__*/
+/*__NAV_CSS__*/
+/* One colour per role in the main chart, the same for every model, so only the shape changes when the model changes */
+:root { color-scheme: light; --c-actual: var(--ink); --c-fit: var(--muted); --c-model: var(--ds); --c-test: var(--biz-bg); --c-on: var(--ds-bg);
+        --cool: var(--ds); --overall: #c9c7c0; --skeleton: #e9e7e0; }
+@media (prefers-color-scheme: dark) {
+  :root { color-scheme: dark; --bg: #121211; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7; --muted: #8f8d86; --line: #2e2d2a; --link: #7fb0ea;
+          --warm: #e2703f; --c-model: #6ea3e6; --c-test: #3b2f17; --c-on: #1e2c40; --cool: #6ea3e6; --overall: #4a4945; --skeleton: #2a2927; }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Inter, system-ui, sans-serif; }
+main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 48px; }
+h1 { font-size: clamp(24px, 3.2vw, 34px); line-height: 1.15; margin: 0 0 8px; letter-spacing: -.02em; }
+h2 { font-size: 20px; margin: 30px 0 4px; letter-spacing: -.01em; }
+.lead { color: var(--ink-2); max-width: 78ch; margin: 0 0 12px; }
+a { color: var(--link); }
+:focus-visible { outline: 2px solid var(--c-model); outline-offset: 2px; }
+
+/* the switch and the pickers stay in view while the page scrolls */
+.pick { position: sticky; top: 0; z-index: 40; display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; margin: 0 -16px 12px; padding: 10px 16px;
+        background: var(--bg); border-bottom: 1px solid var(--line); }
+select { max-width: 100%; min-width: 0; }
+select, .pick > button, .btn { font: 500 14px Inter, sans-serif; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+.btn[disabled] { color: var(--muted); cursor: default; }
+.tag { font-size: 12px; font-weight: 600; color: var(--warm); border: 1px solid var(--warm); border-radius: 999px; padding: 2px 10px; }
+.seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 12px; padding: 3px; background: var(--surface); }
+.seg button { border: 0; background: transparent; color: var(--ink-2); padding: 6px 12px; border-radius: 9px; font: 500 13px Inter, sans-serif; cursor: pointer; }
+.seg button.on { background: var(--ink); color: var(--bg); }
+#model button { font-size: 14px; font-weight: 600; padding: 7px 14px; display: inline-flex; align-items: center; gap: 7px; }
+.dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+
+.facts { color: var(--ink-2); font-size: 14px; margin: 0 0 12px; min-height: 42px; }
+.tiles { display: grid; gap: 12px; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 16px; min-height: 92px; }
+.tile .num { font-size: 26px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tile .lbl { color: var(--ink-2); font-size: 13px; margin-top: 4px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; min-width: 0; margin-bottom: 16px; overflow-x: auto; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); align-items: start; margin-bottom: 16px; }
+.grid .card { margin-bottom: 0; }
+.card h3 { margin: 0 0 2px; font-size: 15px; }
+.card .sub { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+.chart { position: relative; height: 230px; }
+.chart.main { height: 380px; }
+.chart.short { height: 130px; }
+.chart.bars { height: 420px; }
+.veil { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; color: var(--ink-2);
+        background: var(--surface); border-radius: 10px; }
+.veil[hidden] { display: none; }
+.legend { display: flex; gap: 6px 16px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin: 8px 0 6px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i.box { width: 16px; height: 10px; border-radius: 2px; display: inline-block; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--muted); font-weight: 500; font-size: 12px; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+#compare th.n { color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; }
+#compare th.n small { display: block; color: var(--muted); font-weight: 400; }
+#compare tr.group th { padding-top: 14px; color: var(--ink-2); font-weight: 600; border-bottom-color: var(--ink-2); }
+#compare td.on, #compare th.on { background: var(--c-on); }
+#compare td b::before { content: "●"; color: var(--warm); font-size: 9px; margin-right: 5px; vertical-align: 2px; }
+#compare td .when { display: block; }
+#compare td.n { height: 52px; white-space: nowrap; }  /* one height for every row, so the table does not move when numbers arrive */
+#whys { min-height: 60px; }
+.na { color: var(--muted); cursor: help; border-bottom: 1px dotted var(--muted); }
+td.best { color: var(--c-model); font-weight: 700; }
+.when { color: var(--muted); font-size: 12px; }
+.note { color: var(--muted); font-size: 13px; margin: 8px 0 0; }
+.bar { display: inline-block; height: 8px; border-radius: 2px; background: var(--c-model); vertical-align: middle; margin-left: 6px; }
+tr.this td { font-weight: 600; }
+/* loading: grey blocks of the same size, so nothing moves when the numbers arrive */
+.sk { display: inline-block; min-width: 3.2em; border-radius: 6px; color: transparent !important; background: var(--skeleton); animation: sk 1.2s ease-in-out infinite alternate; }
+@keyframes sk { to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+@media (max-width: 720px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .facts { min-height: 84px; } #whys { min-height: 150px; }
+  .pick { gap: 6px; padding: 8px 16px; }
+  #model { width: 100%; } #model button { flex: 1; justify-content: center; padding: 7px 6px; }
+  #store, #family { flex: 1; }
+  .chart.main { height: 300px; }
+  /* a phone: the three models fit side by side; the hand method column and the small explanations are left out */
+  #compare th:nth-child(2), #compare td[data-col="hand"], #compare td:first-child .when { display: none; }
+  #compare th, #compare td { padding: 6px 4px; font-size: 13px; }
+  #compare td.n { white-space: normal; height: 70px; }
+  #compare th.n { white-space: normal; font-size: 12px; vertical-align: bottom; }
+}
+</style>
+</head>
+<body>
+<!--__NAV__-->
+<main>
+  <h1>Look inside one series, model by model</h1>
+  <p class="lead">Pick a store and a family, or a total, then move the model switch. The page keeps its shape, so only the model's line and its numbers change. Every model was tested on the same 4 weeks (19 Jul – 15 Aug 2017), from data before them. To see the same series over the full year of 13 periods, with three models side by side, open the <a href="forecast_explorer.html">forecast explorer</a>.</p>
+  <div class="pick">
+    <div class="seg" id="model" role="radiogroup" aria-label="Model"><!--__SWITCH__--></div>
+    <button id="prev" aria-label="previous series">←</button>
+    <select id="store" aria-label="store"></select>
+    <select id="family" aria-label="family"></select>
+    <button id="next" aria-label="next series">→</button>
+    <span id="fresh" class="tag" hidden>fresh</span>
+  </div>
+  <p class="facts" id="facts"></p>
+  <div class="tiles" id="tiles"></div>
+
+  <div class="card">
+    <div class="row">
+      <h3 id="units-title"></h3>
+      <div class="seg" id="span"><button data-v="recent">Last 5 months, daily</button><button data-v="all">Since Jun 2015, weekly averages</button></div>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="chart main"><canvas id="c-units" role="img" aria-label="Actual sales as dots, the model's fit and forecast as lines"></canvas><div class="veil" id="veil" hidden></div></div>
+    <h3 style="margin-top:14px">Items on promotion</h3><div class="sub" id="items-sub"></div>
+    <div class="chart short"><canvas id="c-items"></canvas></div>
+  </div>
+
+  <div class="card">
+    <div class="row">
+      <div><h3>All scores, all models side by side</h3><div class="sub">the same rows for every model; the model shown has the tinted column, <span style="color:var(--warm)">●</span> marks the best of the models loaded</div></div>
+      <button class="btn" id="load-all"></button>
+    </div>
+    <table id="compare"></table>
+    <p class="note" id="whys"></p>
+  </div>
+
+  <h2 id="adds-title"></h2>
+  <p class="lead" id="lead"></p>
+  <div id="extras"></div>
+</main>
+<script>
+/*<pure>*/
+// ---------- what is computed, written once for every model (no page needed: the tests run this part) ----------
+const LONG_FROM = "2015-06-03";  // first week of the long view; every model's saved weeks hold it
+const SERIES_LEVEL = "Series level (what ordering sees)";
+
+// One series in one shape, whatever the model: Prophet and gradient boosting store the fit and the test in one array, the TFT stores them apart
+function shape(model, D, s, weekly) {
+  const t0 = D.days.indexOf(D.test_start);
+  if (weekly) {
+    const from = D.full_weeks.indexOf(LONG_FROM), labels = D.full_weeks.slice(from), w0 = labels.indexOf(D.test_start), w1 = labels.indexOf(D.ahead_days[0]);
+    const m = s.full.model.slice(from), ahead = s.full.ahead ? s.full.ahead.slice(from) : m.map((v, i) => i >= w1 ? v : null);
+    return { labels, t0: w0, t1: w1, actual: s.full.actual.slice(from), fit: m.map((v, i) => i < w0 ? v : null), test: m.map((v, i) => i >= w0 && i < w1 ? v : null),
+             ahead, items: s.full.items.slice(from) };
+  }
+  const n = D.days.length, a = D.ahead_days.length, pad = (arr, before, after) => [...Array(before).fill(null), ...arr, ...Array(after).fill(null)];
+  const tft = model === "tft", f = tft ? s.test.p50 : s.model.slice(t0), lo = tft ? s.test.p10 : s.lo, hi = tft ? s.test.p90 : s.hi;
+  return { labels: [...D.days, ...D.ahead_days], t0, t1: n, actual: pad(s.actual, 0, a), fit: pad(tft ? s.fit : s.model.slice(0, t0), 0, n - t0 + a),
+           test: pad(f, t0, a), lo: pad(lo, t0, a), hi: pad(hi, t0, a), ahead: pad(s.ahead.p50, n, 0), aheadLo: pad(s.ahead.p10, n, 0), aheadHi: pad(s.ahead.p90, n, 0),
+           items: s.items, testActual: s.actual.slice(t0), testForecast: f };
+}
+
+// Misses on the test days, from the saved actual sales and the saved forecast: the same sums for every model
+function testErrors(actual, forecast) {
+  let abs = 0, sq = 0, sold = 0, n = 0;
+  actual.forEach((a, i) => { const f = forecast[i]; if (a == null || f == null) return; abs += Math.abs(f - a); sq += (f - a) ** 2; sold += a; n++; });
+  return { abs, sq, sold, n };
+}
+
+// Everything the score rows need for one model and one series; null while that model's file is not loaded
+function measure(model, D, key) {
+  const s = D && D.series[key];
+  if (!s) return null;
+  const [store, family] = key.split("|"), total = store === "all" || family === "all";
+  if (!s.actual) return { model, s, total, none: true };
+  const sh = shape(model, D, s, false);
+  return { model, s, total, sc: s.scores, b: s.business, err: testErrors(sh.testActual, sh.testForecast) };
+}
+
+const ok = v => v != null && isFinite(v);
+const NO_MODEL = "Prophet has no model for this series: it sold nothing in the 8 weeks before the test";
+// The score rows: the same list, in the same order, for every model. v = the number (also used to find the best), why = the reason when there is none.
+// best: "low" = lower is better, "zero" = closer to 0, 0.8 = closer to 80%.
+const METRICS = [
+  { group: "On the 4 test weeks (19 Jul – 15 Aug)" },
+  { id: "wape", name: "Error (WAPE)", tip: "miss ÷ units sold", best: "low", kind: "pct", v: m => m.sc.test[0] },
+  { id: "bias", name: "Bias", tip: "(forecast − actual) ÷ units sold; minus = under-forecast", best: "zero", kind: "signed", v: m => m.sc.test[1] },
+  { id: "mape", name: "MAPE", tip: "average % miss on days with sales", best: "low", kind: "pct", v: m => m.sc.test[2] },
+  { id: "mae", name: "MAE, units per day", tip: "average miss per day, from the saved forecast and the saved sales", best: "low", kind: "units", v: m => m.err.n ? m.err.abs / m.err.n : null },
+  { id: "rmse", name: "RMSE, units per day", tip: "like MAE, but large misses weigh more", best: "low", kind: "units", v: m => m.err.n ? Math.sqrt(m.err.sq / m.err.n) : null },
+  { id: "inside", name: "Days inside the 80% range", tip: "should be near 80%", best: 0.8, kind: "pct0", v: m => m.b.inside,
+    why: m => m.model === "prophet" ? "Prophet's saved file does not count the days inside its range" : m.total ? "A total has no range: the ranges of its series do not add up" : null },
+  { group: "Ordering at the forecast in the test" },
+  { id: "over", name: "Left over (waste risk)", tip: "units above the actual, as a share of units sold", best: "low", kind: "pct", v: m => m.b.sold > 0 ? m.b.over[1] / m.b.sold : null, units: m => m.b.over[1] },
+  { id: "short", name: "Short (lost sales)", tip: "units below the actual, as a share of units sold", best: "low", kind: "pct", v: m => m.b.sold > 0 ? m.b.short[1] / m.b.sold : null, units: m => m.b.short[1] },
+  { id: "miss", name: "Total miss against the hand method", tip: "left over + short, against the same weekday of the last 4 weeks", best: "low", kind: "signed0",
+    v: m => m.b.over[0] + m.b.short[0] > 0 ? (m.b.over[1] + m.b.short[1]) / (m.b.over[0] + m.b.short[0]) - 1 : null },
+  { id: "series", name: "Error of its series, one by one (WAPE)", tip: "what a store faces when it orders each series on its own", best: "low", kind: "pct",
+    v: m => m.total ? m.s.levels[SERIES_LEVEL].test[0] : null, why: m => m.total ? null : "Only a total has this row" },
+  { group: "Before the test" },
+  { id: "fit", name: "Goodness of fit (WAPE)", tip: "the model on days it was fitted on", best: "low", kind: "pct", v: m => m.sc.fit[0], more: m => m.sc.fit },
+  { id: "cv", name: "Cross-validation (WAPE)", tip: "earlier test windows", best: "low", kind: "pct", v: m => m.sc.cv ? m.sc.cv[0] : null, more: m => m.sc.cv,
+    why: m => m.model === "tft" ? "The TFT was not cross-validated; it has one validation month" : null },
+  { id: "validation", name: "Validation, 21 Jun – 18 Jul (WAPE)", tip: "the 4 weeks before the test, not trained on", best: "low", kind: "pct", v: m => m.sc.validation ? m.sc.validation[0] : null, more: m => m.sc.validation,
+    why: m => m.model === "tft" ? null : "Only the TFT has a validation month; this model has cross-validation" },
+];
+const ROWS = METRICS.filter(r => r.id);
+
+// One cell: { v } with a number, or { v: null, why } with the reason there is none
+function cell(row, m) {
+  if (m.none) return { v: null, why: NO_MODEL };
+  const v = row.v(m);
+  if (ok(v)) return { v };
+  return { v: null, why: (row.why && row.why(m)) || "Nothing was sold on these days, so this share cannot be computed" };
+}
+
+// The best of the models that have a number in this row (null when fewer than two have one)
+function bestOf(row, values) {
+  const has = Object.keys(values).filter(k => ok(values[k]));
+  if (has.length < 2) return null;
+  const score = v => row.best === "low" ? v : row.best === "zero" ? Math.abs(v) : Math.abs(v - row.best);
+  return has.reduce((a, b) => score(values[b]) < score(values[a]) ? b : a);
+}
+
+// The y axis of the main chart: one range for the series, from every model that is loaded, so it does not move when the model is switched
+function fixedRange(key, weekly, loaded) {
+  let lo = Infinity, hi = -Infinity;
+  for (const model of Object.keys(loaded)) {
+    const D = loaded[model], s = D.series[key];
+    if (!s || !s.actual) continue;
+    const sh = shape(model, D, s, weekly);
+    for (const arr of [sh.actual, sh.fit, sh.test, sh.lo, sh.hi, sh.ahead, sh.aheadLo, sh.aheadHi]) for (const v of arr || []) if (ok(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  }
+  if (!isFinite(lo)) return { min: 0, max: 1 };
+  lo *= 0.8; hi = hi * 1.05 || 1;
+  const step = Math.pow(10, Math.floor(Math.log10(hi - lo || hi))) / 5;  // round outwards to a tidy step, so small rounding differences do not show
+  return { min: Math.floor(lo / step) * step, max: Math.ceil(hi / step) * step };
+}
+/*</pure>*/
+
+// ---------- small helpers ----------
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const alpha = (hex, a) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(",")},${a})`;
+const $ = id => document.getElementById(id);
+const pct = (v, d = 1, sign = true) => v == null || !isFinite(v) ? "–" : (sign && v >= 0 ? "+" : "") + (v * 100).toFixed(d) + "%";
+const W = v => v == null ? "–" : pct(v, 1, false), pts = v => `${v >= 0 ? "+" : ""}${v.toFixed(2)} pts`;
+const short = d => new Date(d + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const toDate = s => new Date(s + "T00:00");
+const fmt1 = v => v == null ? "–" : v.toLocaleString(undefined, { maximumFractionDigits: 1 });
+const shortRange = ([a, b]) => `${short(a)} – ${short(b)} ${b.slice(0, 4)}`;
+const longDate = s => toDate(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+const levelOf = (store, family) => store === "all" && family === "all" ? "everything" : store === "all" ? "a family, all stores" : family === "all" ? "a store, all families" : "one store × family";
+const nameOf = k => { const [s, f] = k.split("|"); return s === "all" && f === "all" ? "All stores · all families" : s === "all" ? `All stores · ${f}` : f === "all" ? `Store ${s} · all families` : `Store ${s} · ${f}`; };
+const FORMAT = { pct: v => pct(v, 1, false), pct0: v => pct(v, 0, false), signed: v => pct(v), signed0: v => pct(v, 0), units: fmt1 };
+const SK = '<span class="sk">00.0%</span>';
+
+// the model comes from ?model=, the series from #store|family (e.g. #all|PRODUCE, #44|all, #all|all)
+const BUTTONS = [...document.querySelectorAll("#model button")];
+const MODELS = BUTTONS.map(b => b.dataset.model), LABEL = Object.fromEntries(BUTTONS.map(b => [b.dataset.model, b.textContent]));
+const asked = new URLSearchParams(location.search).get("model");
+let model = MODELS.includes(asked) ? asked : "prophet";
+let key = decodeURIComponent(location.hash.slice(1));  // the series shown; checked against the data once it is loaded
+let total = false;                                      // the series shown is a total (All stores or All families)
+let charts = [], span = "recent", group = "history";    // span: last 5 months daily, or the long view weekly; group: which TFT factor weights
+const loading = {}, failed = {};
+const loaded = () => window.SERIES_DATA || {};
+let DATA = null, V = null;                              // the data and the extra part of the model shown
+
+Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+Chart.defaults.animation = false;
+
+// x axis for dates (ISO strings): month names with a strong line at each new month, a thin line at each Monday
+function dateAxis(iso, weeks) {
+  const d = iso.map(toDate);
+  const newMonth = i => i > 0 && d[i].getMonth() !== d[i - 1].getMonth();
+  const monday = i => weeks && d[i].getDay() === 1;
+  return {
+    ticks: { color: css("--muted"), autoSkip: false, maxRotation: 0,
+             // daily charts name every month; the long chart names every third, so the labels don't collide
+             callback: (v, i) => newMonth(i) && (weeks || d[i].getMonth() % 3 === 0)
+               ? d[i].toLocaleDateString("en-GB", d[i].getMonth() === 0 ? { month: "short", year: "numeric" } : { month: "short" }) : "" },
+    grid: { offset: false, drawTicks: false,
+            color: c => newMonth(c.index) ? css("--muted") : monday(c.index) ? css("--line") : "transparent",
+            lineWidth: c => newMonth(c.index) ? 1 : 0.6 },
+  };
+}
+
+function chart(id, config) { const i = charts.findIndex(c => c.canvas.id === id); if (i >= 0) charts.splice(i, 1)[0].destroy(); if (config) charts.push(new Chart($(id), config)); }
+function line(id, labels, datasets, opts = {}) {
+  // opts.fit: y axis from 0.5 × the lowest to 1.1 × the highest value shown; opts.y: a fixed y range; opts.units: tooltips with one decimal, no empty rows
+  const shown = datasets.flatMap(d => d.data).filter(ok);
+  const fit = opts.y || (opts.fit && shown.length ? { min: 0.5 * Math.min(...shown), max: 1.1 * Math.max(...shown) || 1 } : {});
+  chart(id, {
+    type: opts.type || "line", data: { labels, datasets }, plugins: opts.plugins || [],
+    options: {
+      maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      plugins: { legend: { display: false }, tooltip: { filter: i => !i.dataset.noTip && !(opts.units && i.raw == null),
+        callbacks: { ...(opts.dates ? { title: c => (opts.weekly ? "Week of " : "") + longDate(c[0].label) } : {}),
+                     ...(opts.percent ? { label: c => ` ${c.dataset.label}: ${pct(c.raw / 100)}` } : {}),
+                     ...(opts.units ? { label: c => ` ${c.dataset.label}: ${fmt1(c.raw)}` } : {}) } } },
+      elements: { point: { radius: 0 } },
+      scales: {
+        x: opts.dates ? dateAxis(labels, opts.dates === "weeks") : { ticks: { color: css("--muted") }, grid: { display: false } },
+        y: { ...fit, ticks: { color: css("--muted"), includeBounds: !(opts.fit || opts.y), callback: opts.percent ? v => pct(v / 100, 0) : v => v.toLocaleString() },
+             grid: { color: css("--line") }, beginAtZero: !!opts.zero },
+      },
+    },
+  });
+}
+
+// ---------- the shared part: the same blocks at the same places for every model ----------
+// The main chart has one form: actual sales as dots, the fit and the forecast as lines, the range as a band, the test weeks shaded
+function drawMain() {
+  const weekly = span === "all", axis = weekly ? "months" : "weeks", s = DATA && DATA.series[key];
+  $("units-title").textContent = weekly ? "Units per day, weekly averages" : "Units per day";
+  document.querySelectorAll("#span button").forEach(b => b.classList.toggle("on", b.dataset.v === span));
+  const colour = css("--c-model"), box = (c, a) => `<i class="box" style="background:${alpha(c, a)}"></i>`;
+  const stroke = (c, w, dash) => `<svg width="22" height="10" aria-hidden="true"><line x1="0" y1="5" x2="22" y2="5" stroke="${c}" stroke-width="${w}"${dash ? ` stroke-dasharray="${dash}"` : ""}/></svg>`;
+  $("legend").innerHTML = `<span><svg width="12" height="10" aria-hidden="true"><circle cx="6" cy="5" r="3" fill="${css("--c-actual")}"/></svg> actual sales</span>
+    <span>${stroke(css("--c-fit"), 1.5)} fit on the history</span>
+    <span>${stroke(colour, 2.5)} forecast in the test${weekly ? "" : ` ${box(colour, .2)} its 80% range`}</span>
+    <span>${stroke(colour, 2, "3 3")} next 4 weeks</span>
+    <span><i class="box" style="background:${css("--c-test")}"></i> the 4 test weeks</span>`;
+  $("items-sub").textContent = DATA ? `number of products in this family on promotion; dashed = estimated (the plan is known up to ${longDate(DATA.plan_until)})` : "";
+  const veil = text => { $("veil").hidden = !text; $("veil").innerHTML = text ? `<p>${text}</p>` : ""; };
+  if (!s || !s.actual) {
+    chart("c-units"); chart("c-items");
+    return veil(failed[model] ? missing(model) : !DATA ? `Loading the data of ${LABEL[model]}…` : `${nameOf(key)} sold nothing in the 8 weeks before the test cutoff (19 Jul 2017), so its test forecast is 0 and Prophet has no model to take apart. Move the switch to see another model.`);
+  }
+  veil("");
+  const sh = shape(model, DATA, s, weekly), hidden = { borderColor: "transparent", pointRadius: 0, noTip: true };
+  const shade = { id: "periods", beforeDatasetsDraw(c) {  // the test weeks as a band behind the data, with the three parts named at the top
+    const { ctx, chartArea: a, scales: { x } } = c, half = (x.getPixelForValue(1) - x.getPixelForValue(0)) / 2;
+    const from = x.getPixelForValue(sh.t0) - half, to = Math.min(a.right, x.getPixelForValue(sh.t1 - 1) + half);
+    ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = css("--c-test"); ctx.fillRect(from, a.top, to - from, a.bottom - a.top); ctx.globalAlpha = 1;
+    ctx.fillStyle = css("--muted"); ctx.font = "500 11px Inter, sans-serif"; ctx.textBaseline = "top";
+    if (from - a.left > 60) ctx.fillText("history", a.left + 6, a.top + 5);
+    if (to - from > 28) ctx.fillText("test", from + 5, a.top + 5);
+    if (a.right - to > 70) ctx.fillText("next 4 weeks", to + 5, a.top + 5);
+    ctx.restore(); } };
+  line("c-units", sh.labels, [
+    { data: sh.actual, label: "actual", showLine: false, pointRadius: weekly ? 2.5 : 3, pointHoverRadius: 5, pointBackgroundColor: css("--c-actual"), pointBorderColor: css("--surface"), pointBorderWidth: 1, order: 0 },
+    { data: sh.fit, label: "fit", borderColor: css("--c-fit"), borderWidth: 1.5 },
+    { data: sh.lo || [], ...hidden },
+    { data: sh.hi || [], ...hidden, backgroundColor: alpha(colour, .2), fill: "-1" },
+    { data: sh.test, label: "forecast (test)", borderColor: colour, borderWidth: 2.5 },
+    { data: sh.aheadLo || [], ...hidden },
+    { data: sh.aheadHi || [], ...hidden, backgroundColor: alpha(colour, .1), fill: "-1" },
+    { data: sh.ahead, label: "next 4 weeks", borderColor: colour, borderDash: [3, 3], borderWidth: 2 },
+  ], { y: fixedRange(key, weekly, loaded()), dates: axis, weekly, units: true, plugins: [shade] });
+  const from = weekly ? sh.labels.findIndex(d => d > DATA.plan_until) - 1 : sh.labels.indexOf(DATA.plan_until);  // weekly: the week holding the end of the plan
+  line("c-items", sh.labels, [{ data: sh.items.map((v, i) => i <= from ? v : null), borderColor: css("--warm"), borderWidth: 1.5, label: "items on promotion" },
+                              { data: sh.items.map((v, i) => i >= from ? v : null), borderColor: css("--warm"), borderDash: [4, 3], borderWidth: 1.5, label: "estimated" }],
+       { zero: true, dates: axis, weekly, units: true });
+}
+
+// The four headline numbers and the line of facts on the series
+const TILES = [["wape", "test error (WAPE)"], ["bias", "test bias (− = under-forecast)"], ["inside", "test days inside the 80% range"], ["miss", "total miss against the hand method"]];
+function drawTiles() {
+  const m = measure(model, DATA, key);
+  $("tiles").innerHTML = TILES.map(([id, lbl]) => {
+    const row = ROWS.find(r => r.id === id), c = m && cell(row, m);
+    return `<div class="tile"><div class="num">${!m ? SK : c.v == null ? `<span class="na" title="${c.why}" tabindex="0">–</span>` : FORMAT[row.kind](c.v)}</div><div class="lbl">${lbl}</div></div>`;
+  }).join("");
+  const [store, family] = key.split("|"), s = m && m.s;
+  if (!m) return void ($("facts").innerHTML = `<b>${key ? nameOf(key) : ""}</b> ${SK}`);
+  const st = DATA.stores[store], city = st && DATA.cities[st.city], stores = Object.keys(DATA.stores).length;
+  const where = store === "all" ? `This total holds ${stores} stores${s.members ? ` (${s.members.toLocaleString()} series)` : ""}.`
+    : `Store ${store} has ${pct(st.share, 1, false)} of all units in 2017 (rank ${st.rank} of ${stores}; ${st.city}: ${pct(city.share, 0, false)} with ${city.stores} store${city.stores > 1 ? "s" : ""}).`;
+  $("facts").innerHTML = `<b>${nameOf(key)}</b>${m.none ? "" : `: ${fmt1(m.err.sold / m.err.n)} units per day in the test`}. ${where}`;
+}
+
+// The score table: one row per score, one column per model. Built once; only the numbers change.
+function buildTable() {
+  $("compare").innerHTML = `<thead><tr><th></th><th class="n">Hand method</th>${MODELS.map(k => `<th class="n" data-col="${k}"><span class="dot" style="background:var(--m-${k})"></span> ${LABEL[k]}<small></small></th>`).join("")}</tr></thead>
+    <tbody>${METRICS.map(r => r.group ? `<tr class="group"><th colspan="${MODELS.length + 2}">${r.group}</th></tr>`
+      : `<tr data-row="${r.id}"><td title="${r.tip}">${r.name}<div class="when">${r.tip}</div></td><td class="n" data-col="hand"></td>${MODELS.map(k => `<td class="n" data-col="${k}"></td>`).join("")}</tr>`).join("")}</tbody>`;
+}
+function drawTable() {
+  const all = Object.fromEntries(MODELS.map(k => [k, measure(k, loaded()[k], key)])), me = all[model], whys = {};
+  document.querySelectorAll("#compare [data-col]").forEach(e => e.classList.toggle("on", e.dataset.col === model));
+  MODELS.forEach(k => $("compare").querySelector(`th[data-col="${k}"] small`).textContent = k === model ? "shown" : all[k] ? "loaded" : loading[k] ? "loading…" : failed[k] ? "file missing" : "not loaded");
+  for (const row of ROWS) {
+    const tr = $("compare").querySelector(`tr[data-row="${row.id}"]`), cells = {}, values = {};
+    MODELS.forEach(k => { if (all[k]) { cells[k] = cell(row, all[k]); values[k] = cells[k].v; } });
+    const best = bestOf(row, values);
+    MODELS.forEach(k => {
+      const td = tr.querySelector(`[data-col="${k}"]`), c = cells[k], m = all[k];
+      if (!c) return void (td.innerHTML = k === model || loading[k] ? SK : '<span class="when">·</span>');
+      if (c.v == null) { if (k === model) whys[row.name] = c.why; return void (td.innerHTML = `<span class="na" title="${c.why}" tabindex="0">–</span>`); }
+      const text = FORMAT[row.kind](c.v), more = row.more && row.more(m);
+      td.innerHTML = (k === best ? `<b>${text}</b>` : text)
+        + (row.units ? `<span class="when">${fmt1(row.units(m))} units</span>` : "") + (more ? `<span class="when">bias ${pct(more[1])} · MAPE ${pct(more[2], 1, false)}</span>` : "");
+    });
+    // the hand method (same weekday, last 4 weeks), from the file of the model shown
+    const hand = tr.querySelector('[data-col="hand"]'), b = me && !me.none && me.b, lv = me && me.total && !me.none && me.s.levels["Hand method on the total"];
+    const h = !b ? null : row.id === "wape" ? (lv ? lv.test[0] : b.sold > 0 ? (b.over[0] + b.short[0]) / b.sold : null) : row.id === "bias" && lv ? lv.test[1] : row.id === "mape" && lv ? lv.test[2]
+      : row.id === "over" && b.sold > 0 ? b.over[0] / b.sold : row.id === "short" && b.sold > 0 ? b.short[0] / b.sold : null;
+    hand.innerHTML = !me ? "" : ok(h) ? FORMAT[row.kind](h) + (row.units ? `<span class="when">${fmt1(row.id === "over" ? b.over[0] : b.short[0])} units</span>` : "") : "";
+  }
+  const list = Object.entries(whys);
+  $("whys").innerHTML = (total ? "For a total, left over and short are summed over its series, each ordered at its own forecast: one series' leftover does not cover another's shortage. " : "")
+    + (list.length ? `No number (–) for ${LABEL[model]}: ` + [...new Set(list.map(([, w]) => w))].map(w => `${list.filter(([, x]) => x === w).map(([n]) => n).join(", ")}: ${w.charAt(0).toLowerCase() + w.slice(1)}`).join("; ") + "." : "");
+  const rest = MODELS.filter(k => !loaded()[k]), mb = rest.reduce((x, k) => x + +BUTTONS.find(b => b.dataset.model === k).dataset.mb, 0);
+  $("load-all").textContent = rest.length ? `Load all models to compare (${Math.round(mb)} MB more)` : "All models are loaded";
+  $("load-all").disabled = !rest.length;
+}
+
+// ---------- what each model adds: its own words, pieces and notes, below the shared part ----------
+const VOLUME = "Store totals and the grand total add kilos and pieces together (the data has no unit), so they weigh each family by its volume.";
+// A total: its error at each level, and the series that carry its miss. o = the model's own words.
+const levelsCards = (s, o) => `<div class="card"><h3>The error depends on the level you measure it at</h3>
+      <div class="sub">${o.sub}</div>
+      <table><tr><th></th><th class="n">Goodness of fit</th><th class="n">${o.cv[0]}</th><th class="n">Test</th><th class="n">Test bias</th></tr>
+      ${Object.entries(s.levels).map(([how, v], i) => `<tr${i === 0 ? ' class="this"' : ""}><td>${how}</td><td class="n">${W(v.fit?.[0])}</td><td class="n">${W(v[o.cv[1]]?.[0])}</td><td class="n">${W(v.test[0])}</td><td class="n">${pct(v.test[1])}</td></tr>`).join("")}</table>
+      <p class="note">On a total, misses of different series cancel: one store over, another short. So the error of a total is always lower than the error of its ${s.members.toLocaleString()} series, and the series level is what a store faces when it orders each series on its own. ${o.note}</p></div>
+    <div class="card"><h3>Where the error of this total comes from</h3><div class="sub">the ${Math.min(10, s.carriers.length)} series of this total with the largest miss in the test${o.carriers || ""}; share of the total's units and of its summed series misses</div>
+      <table><tr><th></th><th class="n">Share of units</th><th class="n">Share of the miss</th><th class="n">WAPE</th></tr>
+      ${s.carriers.map(([n, u, m, w]) => `<tr><td>${n}</td><td class="n">${u}%</td><td class="n">${m}%</td><td class="n">${w == null ? "–" : w + "%"}</td></tr>`).join("")}</table></div>`;
+
+// Prophet and gradient boosting: the table of pieces by importance, and the test weeks against a year earlier
+function importanceCard(s, c, sub, note) {
+  const imp = Object.entries(s.importance || {}).sort((x, y) => y[1][1] - x[1][1]), lv = DATA.importance_by_level, maxW = Math.max(0.01, ...imp.map(([, v]) => v[1]));
+  return imp.length ? `<div class="card"><h3>What drives the forecast</h3>
+      <div class="sub">${sub}</div>
+      <table><tr><th>Piece</th><th class="n">Size</th><th class="n">Test WAPE without it</th>${c.level !== "everything" ? `<th class="n">Typical, ${c.level}</th>` : ""}${total ? '<th class="n">Typical, one store × family</th>' : ""}</tr>
+      ${imp.map(([k, [size, w]]) => `<tr><td>${V.pieces[k]}</td><td class="n">${pct(size / 100, 1, false)}</td>
+        <td class="n">${pts(w)}<span class="bar" style="width:${Math.max(0, 60 * w / maxW)}px"></span></td>
+        ${c.level !== "everything" ? `<td class="n">${pts(lv[c.level][k][1])}</td>` : ""}${total ? `<td class="n">${pts(lv["one store × family"][k][1])}</td>` : ""}</tr>`).join("")}</table>
+      <p class="note">Typical = weighted by units sold in the test, over every ${c.level === "everything" ? "store × family" : c.level}${note}</p></div>` : "";
+}
+const yearAgoCard = (s, c) => `<div class="card"><h3>The test weeks against the same weeks a year earlier</h3><div class="sub">same weekdays, 364 days apart</div>
+      <table><tr><th></th><th class="n">${shortRange(DATA.year_ago)}</th><th class="n">${shortRange([DATA.test_start, DATA.days[c.n - 1]])}</th><th class="n">change</th></tr>
+        ${[["units sold per day", s.year_ago.units], ["items on promotion per day", s.year_ago.items]].map(([name, [was, now]]) =>
+          `<tr><td>${name}</td><td class="n">${fmt1(was)}</td><td class="n">${fmt1(now)}</td><td class="n">${was > 0 ? pct(now / was - 1, 0) : "–"}</td></tr>`).join("")}</table></div>`;
+const pieceCard = (title, sub, id) => `<div class="card"><h3>${title}</h3><div class="sub">${sub}</div><div class="chart"><canvas id="${id}"></canvas></div></div>`;
+
+const VIEWS = {};
+
+VIEWS.prophet = {
+  adds: "What Prophet adds: its pieces",
+  lead: "Each store × family is a separate Prophet model, fitted on the data before 19 Jul 2017 and tested on the 28 days after it; the next 4 weeks come from a refit on all data. The model adds its pieces on log(1 + units), so on units they multiply: units + 1 = (trend + 1) × (1 + weekly) × (1 + yearly) × (1 + holidays) × (1 + promotions) × (1 + month start). The trend is in units per day; the other pieces are a % change on that day. A total (<b>All stores</b> or <b>All families</b>) gets its own Prophet, fitted the same way, and is compared with the sum of the series forecasts.",
+  pieces: { weekly: "Weekly pattern", yearly: "Yearly pattern", holidays: "Holidays", onpromotion: "Promotions", month_start: "Month start" },
+  html(s, c) {
+    const store = c.store;
+    return `
+    <div class="grid">
+      ${pieceCard("Trend", "units per day before the effects below", "c-trend")}
+      ${pieceCard("Weekly pattern", "% vs the trend, by weekday", "c-week")}
+      ${pieceCard("Yearly pattern", "% vs the trend, last 12 months (weekly points)", "c-year")}
+      ${pieceCard("Promotions", "% vs the series' average promotion level (0% = a typical promotion day, not no promotion)", "c-promo")}
+      ${pieceCard("Holidays in this window", `% on the day (${store === "all" ? "national only: a city holiday barely moves the whole country" : "national + region + city"})`, "c-hol")}
+      <div class="card"><h3>Holidays around the forecast</h3><div class="sub">${store === "all" ? "national holidays" : "this store's national, regional and city holidays"}, from 12 weeks before the test to the end of the next 4 weeks; effect as learned from data before 19 Jul 2017</div>
+        ${s.holidays_near.length ? `<table>${s.holidays_near.map(([when, h, phase, v]) => `<tr><td>${h}<div class="when">${when} · ${phase}</div></td><td class="n">${v == null ? "not learned" : pct(v / 100)}</td></tr>`).join("")}</table>`
+          : `<p class="note">No holidays for this store in this period.</p>`}</div>
+    </div>
+    ${importanceCard(s, c, `Size = the typical % change on the days a piece acts (last 12 months of the fit). Test WAPE without it = how many points worse the test gets if the piece is taken out of the model; it is the importance. Promotions out means every day gets the average promotion level. Month-start effect (days 1–4, after payday): ${pct(s.month_start / 100)}.`,
+        " model. A piece can be large and still unimportant for the test (a holiday outside the test weeks), or make the test worse (negative: the model would do better without it).")}
+    ${yearAgoCard(s, c)}
+    ${total ? levelsCards(s, { sub: "WAPE of this total, measured four ways; the first row is the model shown above", cv: ["Cross-validation", "cv"], carriers: " (series models)",
+        note: "Prophet on the total and the sum of the series forecasts are two ways to forecast the same total: the first sees the total's own pattern, the second keeps every series consistent with the orders." }) : ""}
+    <p class="note">The earthquake spike (16–24 Apr 2016) and days a store was closed were left out of the fit, so they are not a piece of the model.</p>`;
+  },
+  draw(s) {
+    const days = DATA.days, colour = css("--c-model");
+    line("c-trend", days, [{ data: s.trend, borderColor: colour, borderWidth: 2, label: "trend" }], { dates: "weeks", fit: true });
+    line("c-week", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+         [{ data: s.weekly, backgroundColor: s.weekly.map(v => v > 0 ? css("--warm") : css("--cool")), label: "weekly" }], { type: "bar", percent: true });
+    line("c-year", DATA.year_days, [{ data: s.yearly, borderColor: css("--warm"), borderWidth: 2, label: "yearly" }], { percent: true, dates: "months" });
+    line("c-promo", days, [{ data: s.promo, borderColor: css("--warm"), borderWidth: 1.5, label: "promotions" }], { percent: true, dates: "weeks" });
+    line("c-hol", days, [{ data: s.holidays, backgroundColor: css("--warm"), label: "holidays" }], { type: "bar", percent: true, dates: "weeks" });
+  },
+};
+
+VIEWS["gradient-boosting"] = {
+  adds: "What gradient boosting adds: its pieces, measured with Shapley values",
+  lead: "One gradient boosting model covers all 1,782 store × family series. It was fitted on the data before 19 Jul 2017 and tested on the 28 days after it; the next 4 weeks come from a refit on all data. A tree model has no built-in pieces, so they are measured with Shapley values: each feature group gets its fair share of the gap between the forecast for a day and the series' typical forecast (the average over the 7 days before the test). On log(1 + units) the pieces add up exactly; on units they multiply: units + 1 = (level + 1) × (1 + same weekday) × (1 + weekday) × (1 + calendar) × (1 + promotions) × (1 + holidays). The level is in units per day; the other pieces are a % change on that day. A shared model is not refitted on a total, so a total (<b>All stores</b> or <b>All families</b>) is the sum of its series forecasts, and its pieces are the series' pieces added up in units.",
+  pieces: { level: "Level", same_weekday: "Same weekday, 4–7 weeks earlier", weekday: "Weekly pattern", calendar: "Calendar", promo: "Promotions", holidays: "Holidays" },
+  html(s, c) {
+    return `
+    <div class="grid">
+      ${pieceCard("Level", "units per day the sales history points to (7, 28 and 91-day means, ending 28 days earlier)", "c-level")}
+      ${pieceCard("Same weekday, 4–7 weeks earlier", "% on the day from what the same weekday sold 4, 5, 6 and 7 weeks before", "c-lags")}
+      ${pieceCard("Weekly pattern", "% on that weekday, average over the days shown", "c-week")}
+      ${pieceCard("Calendar", "% on the day from day of month, month and payday (15th and month end)", "c-cal")}
+      ${pieceCard("Promotions", "% vs the promotion level on the reference days (0% = a typical day, not no promotion)", "c-promo")}
+      ${pieceCard("Holidays", `% on the day (national + ${c.store === "all" ? "each store's" : "this store's"} region and city)`, "c-hol")}
+      <div class="card"><h3>How the pieces are measured</h3><div class="sub">Shapley values over feature groups, on the test model</div>
+        <p class="note" style="margin-top:0">Reference days: ${shortRange(DATA.reference)}. For each day, every mix of the six groups is scored, with each group taken either from that day or from a reference day, and each group gets its average marginal effect. Store, family, type and cluster are the same on both, so they sit inside the level. One shared model learns how a weekday or a promotion plays out for series like this one, so the effects differ from series to series and from day to day.${total ? ` <b>A total:</b> each series' pieces are turned into units (its gap to the typical forecast shared out in proportion to the pieces) and added up, so here the pieces add: units = level × (1 + the % pieces). There is no 80% range: the series' P10s and P90s do not add up to a total's range, because their misses partly cancel.` : ""}</p></div>
+    </div>
+    ${importanceCard(s, c, "Size = the typical % change from a piece over the days shown (the level: vs the series' typical forecast). Test WAPE without it = how many points worse the test gets if the piece's Shapley value is taken out of the forecast; it is the importance.",
+        ". A piece can be large and still unimportant for the test, or make the test worse (negative: the forecast would be better without it).")}
+    ${yearAgoCard(s, c)}
+    ${total ? levelsCards(s, { sub: "WAPE of this total, measured several ways; the first row is the forecast shown above, Prophet's rows are for comparison", cv: ["Cross-validation", "cv"], note: VOLUME }) : ""}
+    <p class="note">Fit = the test model on its own history. The weeks after the earthquake (16 Apr – 31 May 2016) and days a store was closed were left out of the training, so there the fit is only what the model would have said. Some families (produce among them) were barely recorded before June 2015; the sales features look back up to 13 weeks, so the fit starts low in the first weeks of the long view.</p>`;
+  },
+  draw(s) {
+    const days = DATA.days, colour = css("--c-model");
+    line("c-level", days, [{ data: s.level, borderColor: colour, borderWidth: 2, label: "level" }], { dates: "weeks", fit: true });
+    line("c-lags", days, [{ data: s.same_weekday, borderColor: css("--warm"), borderWidth: 1.5, label: "same weekday" }], { percent: true, dates: "weeks" });
+    line("c-week", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+         [{ data: s.weekly, backgroundColor: s.weekly.map(v => v > 0 ? css("--warm") : css("--cool")), label: "weekday" }], { type: "bar", percent: true });
+    line("c-cal", days, [{ data: s.calendar, borderColor: css("--warm"), borderWidth: 1.5, label: "calendar" }], { percent: true, dates: "weeks" });
+    line("c-promo", days, [{ data: s.promo, borderColor: css("--warm"), borderWidth: 1.5, label: "promotions" }], { percent: true, dates: "weeks" });
+    line("c-hol", days, [{ data: s.holidays, backgroundColor: css("--warm"), label: "holidays" }], { type: "bar", percent: true, dates: "weeks" });
+  },
+};
+
+// The TFT has weights instead of pieces
+const TFT_LABEL = { store_nbr: "store", family: "family", city: "city", state: "state", store_type: "store type", cluster: "store cluster",
+  weekday: "weekday", month: "month", time_idx: "time", day_of_month: "day of month", payday: "payday", onpromotion: "items on promotion",
+  national_holiday: "national holiday", local_holiday: "local / regional holiday", event_day: "national event", work_day: "extra work day",
+  closed: "store closed", earthquake: "earthquake weeks", sales: "units sold", transactions: "store traffic (transactions)",
+  store_units: "units of the whole store", family_units: "units of the family, all stores", oil: "oil price",
+  relative_time_idx: "relative time", sales_center: "series level", sales_scale: "series spread" };
+const TFT_GROUPS = { history: "History (56 days)", ahead: "Days ahead (28 days)", fixed: "Fixed facts" };
+
+function drawWeights(s) {
+  const names = DATA.factors[group], mine = s.weights[group], all = names.map(f => DATA.overall[group][f]);
+  const order = names.map((_, i) => i).sort((a, b) => mine[b] - mine[a]);
+  chart("c-weights", { type: "bar",
+    data: { labels: order.map(i => TFT_LABEL[names[i]] || names[i]), datasets: [
+      { label: total ? "this total" : "this series", data: order.map(i => mine[i]), backgroundColor: css("--c-model"), borderRadius: 3, maxBarThickness: 12 },
+      { label: "all series", data: order.map(i => all[i]), backgroundColor: css("--overall"), borderRadius: 3, maxBarThickness: 12 }] },
+    options: { maintainAspectRatio: false, indexAxis: "y",
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${pct(c.raw, 1, false)} of the weight` } } },
+      scales: { x: { beginAtZero: true, ticks: { color: css("--muted"), callback: v => pct(v, 0, false) }, grid: { color: css("--line") } },
+                y: { ticks: { color: css("--ink-2"), autoSkip: false, font: { size: 11 } }, grid: { display: false } } } } });
+  document.querySelectorAll("#group button").forEach(b => b.classList.toggle("on", b.dataset.v === group));
+  const top = order.slice(0, 3).map(i => `${TFT_LABEL[names[i]] || names[i]} (${pct(mine[i], 0, false)})`).join(", ");
+  $("weights-note").textContent = `${TFT_GROUPS[group]}: this ${total ? "total's series lean" : "series leans"} most on ${top}.`;
+}
+
+VIEWS.tft = {
+  adds: "What the TFT adds: factor weights and attention",
+  lead: "<b>This model was scored on this one test window only; it is not part of the year-long study.</b> One Temporal Fusion Transformer (TFT) covers all 1,782 store × family series. It was trained on data before 21 Jun 2017, stopped on the 4 weeks after (validation), and tested on 19 Jul – 15 Aug. Every forecast here is made from the 56 days before it: the history in 28-day blocks, the test, and the next 4 weeks from the same model with the newest data. A TFT has no additive pieces like Prophet; it explains itself with <b>factor weights</b> (how much of its input it routes through each factor) and <b>attention</b> (which past days it looks back at). Both are shown for this series against the average over all series. They say what the model used, not in which direction a factor moves the forecast. A shared model is not retrained on a total, so a total (<b>All stores</b> or <b>All families</b>) is the sum of its series forecasts, and its weights are those of its series, averaged with their units sold as weights.",
+  html(s) {
+    const vs = s.versus, best = Math.min(...vs.filter(v => v != null));
+    return `
+    <div class="grid">
+      <div class="card"><h3>Factor weights of this ${total ? "total's" : "series'"} test forecast</h3>
+        <div class="sub">share of the input weight on each factor; colour = this ${total ? "total: its series' weights, averaged with their units sold as weights" : "series"}, grey = average over all series</div>
+        <div class="seg" id="group">${Object.entries(TFT_GROUPS).map(([k, v]) => `<button data-v="${k}">${v}</button>`).join("")}</div>
+        <div class="chart bars"><canvas id="c-weights"></canvas></div>
+        <p class="note" id="weights-note"></p></div>
+      <div class="card"><h3>Attention: which of the 56 days before the test it looked back at</h3>
+        <div class="sub">share of attention per day; colour = this ${total ? "total (its series, weighted by units)" : "series"}, grey line = average over all series</div>
+        <div class="chart bars"><canvas id="c-att"></canvas></div>
+        <p class="note">Peaks every 7 days mean it reads the same weekday in earlier weeks; peaks near the right mean it follows the latest weeks.</p></div>
+    </div>
+    <div class="card"><h3>Against the other models, as the TFT's own file has it</h3><div class="sub">test WAPE of this ${total ? "total (each model summed over the series)" : "series"}; lowest in colour</div>
+      <table><tr><th></th><th class="n">TFT</th><th class="n">Prophet</th><th class="n">Hand method</th></tr>
+        <tr><td>Test WAPE</td>${[vs[0], vs[2], vs[1]].map(v => `<td class="n${v === best ? " best" : ""}">${pct(v, 1, false)}</td>`).join("")}</tr></table>
+      <p class="note">Hand method = mean of the same weekday over the 4 weeks before the test.</p></div>
+    ${total ? levelsCards(s, { cv: ["Validation", "validation"], note: VOLUME,
+        sub: "WAPE of this total, measured several ways; the first row is the forecast shown above, Prophet's rows are for comparison (test only: Prophet was cross-validated on other windows)" }) : ""}
+    <p class="note">The fit is made in 28-day blocks, each from the 56 days before it; its last 4 weeks (21 Jun – 18 Jul) are the validation month, which was not trained on. Unlike the other two models, closed days and the 2016 earthquake weeks were not removed: the network saw them with a flag, so the fit there is what it learned about them.</p>`;
+  },
+  draw(s) {
+    drawWeights(s);
+    document.querySelectorAll("#group button").forEach(btn => btn.onclick = () => { group = btn.dataset.v; drawWeights(s); });
+    const lags = s.attention.map((_, i) => i - s.attention.length);
+    chart("c-att", { type: "bar",
+      data: { labels: lags, datasets: [
+        { type: "line", label: "all series", data: DATA.overall_attention, borderColor: css("--muted"), borderWidth: 1.2, pointRadius: 0 },
+        { label: "this series", data: s.attention, backgroundColor: css("--c-model"), borderRadius: 2 }] },
+      options: { maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { title: c => `${-c[0].label} days before the test`, label: c => ` ${c.dataset.label}: ${pct(c.raw, 1, false)}` } } },
+        scales: { x: { ticks: { color: css("--muted"), autoSkip: false, maxRotation: 0, callback: (v, i) => lags[i] % 7 === 0 ? lags[i] : "" }, grid: { display: false } },
+                  y: { beginAtZero: true, ticks: { color: css("--muted"), callback: v => pct(v, 1, false) }, grid: { color: css("--line") } } } } });
+  },
+};
+
+const EXTRA_CHARTS = ["c-trend", "c-week", "c-year", "c-promo", "c-hol", "c-level", "c-lags", "c-cal", "c-weights", "c-att"];
+function drawExtras() {
+  const box = $("extras"), s = DATA && DATA.series[key];
+  EXTRA_CHARTS.forEach(id => chart(id));
+  $("adds-title").textContent = V.adds; $("lead").innerHTML = V.lead;
+  if (!s || !s.actual) {  // keep the height while a file loads, so the page does not jump
+    box.style.minHeight = DATA || failed[model] ? "" : Math.max(240, box.offsetHeight) + "px";
+    return void (box.innerHTML = `<p class="note">${failed[model] ? missing(model) : !DATA ? `Loading the data of ${LABEL[model]}…` : "Prophet has no model for this series, so there are no pieces to show."}</p>`);
+  }
+  const [store, family] = key.split("|"), c = { store, family, level: levelOf(store, family), n: DATA.days.length };
+  box.innerHTML = V.html(s, c); box.style.minHeight = "";
+  V.draw(s, c);
+}
+
+// ---------- the page: draw, load one model, follow the picks ----------
+const missing = m => `The data of ${LABEL[m]} could not be loaded: the file <b>series_data/${m}.js</b> is missing. It must sit in the folder <b>series_data</b>, next to this page.`;
+function render() {
+  const [store, family] = key.split("|");
+  total = store === "all" || family === "all";
+  address();
+  $("fresh").hidden = !DATA || !DATA.fresh.includes(family);
+  drawTiles(); drawMain(); drawTable(); drawExtras();
+}
+
+// The address follows the picks, so a copied address opens the same view
+function address() {
+  try { history.replaceState(null, "", "?model=" + model + "#" + encodeURIComponent(key).replace(/%7C/g, "|")); } catch (e) {}
+}
+
+// Load the data file of a model, once. The page asks for a file only when its model is picked, or with "Load all models".
+function load(m) {
+  if (loaded()[m] || loading[m]) return;
+  const tag = document.createElement("script");
+  const done = ok => { loading[m] = false; failed[m] = !ok; if (m === model) show(m); else drawTable(), ok && drawMain(); };
+  tag.onload = () => done(!!loaded()[m]);
+  tag.onerror = () => { tag.remove(); done(false); };
+  loading[m] = true; failed[m] = false; tag.src = "series_data/" + m + ".js"; document.head.append(tag);
+}
+
+// Show a model: same page, other numbers. The store, the family, the zoom and the scroll position stay.
+function show(m) {
+  model = m; V = VIEWS[m]; DATA = loaded()[m] || null;
+  document.documentElement.dataset.model = m;
+  BUTTONS.forEach(b => { const on = b.dataset.model === m; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; });
+  if (DATA) {
+    const keys = Object.keys(DATA.series);
+    if (!$("store").options.length) {  // the same stores and families in every model
+      const first = (a, b, order) => a === "all" ? -1 : b === "all" ? 1 : order(a, b);
+      [...new Set(keys.map(k => k.split("|")[0]))].sort((a, b) => first(a, b, (x, y) => x - y)).forEach(s => $("store").add(new Option(s === "all" ? "All stores" : "Store " + s, s)));
+      [...new Set(keys.map(k => k.split("|")[1]))].sort((a, b) => first(a, b, (x, y) => x.localeCompare(y))).forEach(f => $("family").add(new Option(f === "all" ? "All families" : f, f)));
+    }
+    if (!DATA.series[key]) key = "44|PRODUCE";
+    [$("store").value, $("family").value] = key.split("|");
+  } else if (!failed[m]) load(m);
+  render();
+}
+
+function step(d) {
+  const keys = Object.keys(DATA.series);
+  key = keys[(keys.indexOf(key) + d + keys.length) % keys.length];
+  [$("store").value, $("family").value] = key.split("|");
+  render();
+}
+$("store").onchange = $("family").onchange = () => { key = $("store").value + "|" + $("family").value; render(); };
+$("prev").onclick = () => DATA && step(-1);
+$("next").onclick = () => DATA && step(1);
+BUTTONS.forEach(b => b.onclick = () => show(b.dataset.model));
+$("model").onkeydown = e => {  // left and right arrows move the switch
+  const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+  if (!d) return;
+  e.preventDefault();
+  const next = BUTTONS[(MODELS.indexOf(model) + d + MODELS.length) % MODELS.length];
+  show(next.dataset.model); next.focus();
+};
+document.querySelectorAll("#span button").forEach(b => b.onclick = () => { span = b.dataset.v; drawMain(); });
+$("load-all").onclick = () => { MODELS.forEach(load); drawTable(); };
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+buildTable();
+show(model);
+</script>
+</body>
+</html>
