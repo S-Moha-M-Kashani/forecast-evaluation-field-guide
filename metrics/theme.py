@@ -17,6 +17,7 @@ MODEL_COLOURS = {
     "Last week": "#b9b7b0", "Weekday mean": "#75736d", "ETS": "#7b5cd6",
     "Prophet": "#2a78d6", "Prophet tuned": "#7fb0ea",
     "Gradient boosting": "#1baf7a", "GB tuned": "#0b7a55", "Classifier": "#c23d7a",
+    "TFT": "#7b5cd6",  # temporal fusion transformer, only in the series explorer (never drawn next to ETS)
 }
 
 
@@ -40,8 +41,7 @@ NAV = [
     ("explorer13", "Forecast explorer", "publication/metrics-post/forecast_explorer.html", "forecast_explorer.html"),
     ("case", "Case study", "docs/freshflow/case_study_slides.html", "index.html"),
     ("gbdeck", "Gradient boosting deck", "docs/freshflow/extras/gradient_boosting/gradient_boosting_slides.html", "gradient_boosting_slides.html"),
-    ("series", "Series · Prophet", "docs/freshflow/series_explorer.html", "series_explorer.html"),
-    ("seriesgb", "Series · Gradient boosting", "docs/freshflow/extras/gradient_boosting/series_explorer_gradient_boosting.html", "series_explorer_gradient_boosting.html"),
+    ("series", "Series by model", "publication/metrics-post/series_explorer.html", "series_explorer.html"),
     ("glossary", "Dictionary", "publication/metrics-post/metrics_glossary.html", "metrics_glossary.html"),
 ]
 
@@ -65,6 +65,14 @@ def nav_html(current, public=False):
         href = pub if public else os.path.relpath(path, os.path.dirname(here))
         links.append(f'<a{" class=\"on\"" if key == current else ""} href="{href}" data-nav="{key}">{label}</a>')
     return f'<nav class="pnav" aria-label="Project pages"><span class="pn-t">Forecast evaluation field guide</span>{"".join(links)}</nav>'
+
+
+def forward_page(target):
+    """A tiny page for an old address: it sends the browser to `target` and keeps the #store|family part.
+    Without scripts it shows a plain link."""
+    return ('<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><title>This page has moved</title>'
+            f'<script>location.replace("{target}" + location.hash)</script></head>\n'
+            f'<body><p>This page has moved. <a href="{target}">Open the series explorer</a>.</p></body></html>\n')
 
 
 # Folds: native <details>, so they work without JavaScript. The script adds the bar buttons,
