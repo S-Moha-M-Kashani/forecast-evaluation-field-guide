@@ -932,6 +932,42 @@ h1{font-size:88px;letter-spacing:-3px;line-height:1.04;margin:18px 0 0;font-weig
 .fl span{border:2px solid #d9ccb6;border-radius:999px;padding:8px 22px;color:#5d574d;background:#fff}
 .f{position:absolute;left:120px;right:120px;bottom:64px;display:flex;justify-content:space-between;font-size:26px;color:#7b7468}.f b{color:#22252e}""")
 
+def post_picture():
+    """The picture of the LinkedIn post: one idea of the whole guide, not the retail numbers. Judging a forecast means weighing its two
+    mistakes, so a balance with "too little" and "too much", examples from the five fields, and the six steps as one line.
+    4:5, the tallest shape the feed shows in full; white and blue, unlike the two covers on purpose."""
+    pan = lambda cx, cy, colour, label, items: (
+        f'<line x1="{cx}" x2="{cx - 120}" y1="{cy - 150}" y2="{cy}" stroke="#1b1f2a" stroke-width="3"/>'
+        f'<line x1="{cx}" x2="{cx + 120}" y1="{cy - 150}" y2="{cy}" stroke="#1b1f2a" stroke-width="3"/>'
+        f'<path d="M{cx - 150},{cy} h300 a150,62 0 0 1 -300,0 z" style="fill:{colour}"/>'
+        f'<text x="{cx}" y="{cy + 44}" text-anchor="middle" style="fill:#fff" font-size="34" font-weight="bold">{label}</text>'
+        + "".join(f'<text x="{cx}" y="{cy + 118 + 36 * k}" text-anchor="middle" style="fill:#4a5163" font-size="25">{x}</text>' for k, x in enumerate(items)))
+    # the beam tips a little: the two mistakes rarely cost the same
+    svg = ('<polygon points="464,330 504,330 484,286" style="fill:#1b1f2a"/><rect x="420" y="330" width="128" height="16" rx="8" style="fill:#1b1f2a"/>'
+           '<g transform="rotate(-6 484 286)"><rect x="174" y="276" width="620" height="16" rx="8" style="fill:#1b1f2a"/>'
+           '<circle cx="484" cy="284" r="16" style="fill:#2f5bff"/></g>'
+           + pan(196, 476, "#ff5a4e", "Too little", ["empty shelves", "a stopped line", "a missed surge", "long waits"])
+           + pan(772, 412, "#2f5bff", "Too much", ["waste", "tied-up cash", "a false alarm", "idle staff"]))
+    steps = ["Name the decision", "Price both mistakes", "Pick the right score", "Beat a simple rule", "Compare fairly", "Test once"]
+    shot("metrics-guide-post.png", 1080, 1350,
+         '<div class="k">A FIELD GUIDE TO EVALUATING FORECASTS</div>'
+         '<h1><s>“How accurate is it?”</s><br>is the wrong question.</h1>'
+         '<div class="sub">Every forecast is wrong. Ask <b>what each mistake costs.</b></div>'
+         f'<svg width="968" height="560" viewBox="40 228 888 514" font-family="Helvetica Neue,Arial,sans-serif">{svg}</svg>'
+         '<div class="st">' + "".join(f"<span><b>{n}</b>{x}</span>" for n, x in enumerate(steps, 1)) + '</div>'
+         '<div class="f"><span>6 steps · 15 metrics · 5 fields, from retail to hospitals</span><span class="go">5-minute read · link in comments →</span></div>',
+         """body{width:1080px;height:1350px;overflow:hidden;background:#fff;color:#1b1f2a;padding:70px 56px 0;position:relative}
+.k{font-size:18px;letter-spacing:4px;font-weight:bold;color:#2f5bff;padding-left:12px}
+h1{font-size:76px;letter-spacing:-2.5px;line-height:1.05;margin:24px 0 0 12px;font-weight:bold}
+h1 s{text-decoration-thickness:5px;text-decoration-color:#ff5a4e;color:#8a90a0}
+.sub{font-size:36px;margin:22px 0 0 12px;color:#4a5163;letter-spacing:-.5px}.sub b{color:#1b1f2a}
+svg{display:block;margin-top:56px}
+.st{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 16px;margin:56px 12px 0}
+.st span{background:#f1f4ff;border-radius:14px;padding:18px 18px;font-size:23px;font-weight:bold;display:flex;gap:10px;align-items:center}
+.st b{flex:none;width:30px;height:30px;border-radius:50%;background:#2f5bff;color:#fff;font-size:17px;display:flex;align-items:center;justify-content:center}
+.f{position:absolute;left:68px;right:68px;bottom:44px;display:flex;justify-content:space-between;gap:20px;font-size:19px;color:#4a5163;border-top:2px solid #e6e9f2;padding-top:20px}
+.f .go{flex:none;color:#2f5bff;font-weight:bold}""")
+
 def research():
     """The methods of section 11 on one grey card: what research says and how far this study follows it."""
     dot = {"done": "#00a37a", "part": "#e9a23b", "open": "#9aa1ab"}
@@ -1244,6 +1280,7 @@ def prepare(md):
     # "In short" lines of the metric subsections, the end of a "Read more" fold, and lines for the web page only
     md = re.sub(r"^\{\{short:(.*?)\}\}\n", r"@@SHORT:\1@@\n\n", md, flags=re.M)
     md = re.sub(r"^\{\{endmore\}\}\n", "@@ENDMORE@@\n\n", md, flags=re.M)
+    md = re.sub(r"^\{\{gist:(.*)\}\}\n", r"@@GIST:\1@@\n\n", md, flags=re.M)   # the gist of a section (level "Quick reader"); greedy: it may hold placeholders
     md = re.sub(r"^\{\{web:(.*?)\}\}\n", r"@@WEB:\1@@\n\n", md, flags=re.M)  # the plain-words line of a technical picture
     return re.sub(r"^\{\{for:(biz|ds|both)\}\}\n", r"@@FOR:\1@@\n\n", md, flags=re.M)
 md = prepare(md)
@@ -1363,7 +1400,7 @@ GLANCE = html.index('id="the-metrics-at-a-glance"')
 REF_START = next(i for i, t in enumerate(tables) if html.index(t) > GLANCE)  # the three reference tables follow this heading
 
 comparison_charts(); threshold_pr(); order_level(); headline(); sweep(); zones()
-puzzle(); alarms(); cost(); net_gain(); curves(); cover(); guide_cover(); research(); order_cost(); order_rule()
+puzzle(); alarms(); cost(); net_gain(); curves(); cover(); guide_cover(); post_picture(); research(); order_cost(); order_rule()
 shot("metrics-recipe.png", 1600, 890, f'<div class="c"><h1>How to build a yes/no model</h1><p class="s">Seven steps that work for almost any yes/no question</p>{RECIPE}</div>', "td:first-child{font-size:23px;font-weight:bold;white-space:normal;width:32%}")
 shot("metrics-table-windows.png", 1800, 1060, f'<div class="c"><h1>WAPE in every period</h1><p class="s">Units missed per 100 sold. Lower is better; the best of each row is in bold.</p>{T_WINDOWS}</div>',
      "table{font-size:21px}td{padding:9px 14px}th{font-size:18px;padding:10px 14px}td:first-child{font-size:21px}")
@@ -1421,6 +1458,26 @@ def read_more(h):
     assert n == len(SHORTS), (n, len(SHORTS))
     return h.replace("<p>@@ENDMORE@@</p>", "")
 
+QUICK = [k for k in SEC_LABELS if k != 12]   # section 12 is one closed fold for data scientists: no gist
+SEC_BUTTON = lambda sec, what: (f'<button class="secopen" data-sec="{sec}" aria-expanded="false"><span class="o">＋ {what}</span>'
+                                '<span class="c">－ Show only the gist</span></button>')
+def quick(h):
+    """Level "Quick reader": under each heading its gist stays; the rest of the section sits in a block that one button opens.
+    The intro keeps the title, the cover and the one-minute box; the rest of it is one block too. The other levels show every block."""
+    for k in QUICK:
+        sid = sec_id(k)
+        m = re.search(rf'(<h2 id="{sid}">.*?</h2>)\s*<p>@@GIST:(.*?)@@</p>', h, re.S)
+        assert m, f"section {k} has no gist right under its heading"
+        ends = [i for i in (h.find("<h2", m.end()), h.find('<details class="fold ds sec"', m.end())) if i >= 0]
+        e = min(ends) if ends else len(h)
+        h = (h[:m.start()] + m[1] + f'<p class="gist">{m[2]}</p>' + SEC_BUTTON(sid, "Read the whole section")
+             + f'<div class="secb">{h[m.end():e]}</div>' + h[e:])
+    assert "@@GIST" not in h, "a gist outside its place: only one per section, right under the heading"
+    m = re.search(r'<blockquote[^>]*>\s*<p><strong>(?:(?!</blockquote>).)*?In one minute.*?</blockquote>', h, re.S)
+    s1 = h.index('<h2 id="s1">')
+    assert m and m.end() < s1, "the one-minute box comes before section 1"
+    return h[:m.end()] + SEC_BUTTON("top", "How to read this guide, and who it is for") + f'<div class="secb">{h[m.end():s1]}</div>' + h[s1:]
+
 def signs(h):
     """Bigger signs, audience boxes, folds and the dictionary button for the web page (not for the LinkedIn paste)."""
     h = re.sub(r"<blockquote>(\s*<p><strong>)(💼|🔬)", lambda m: f'<blockquote class="{"biz" if m[2] == "💼" else "ds"}">{m[1]}{m[2]}', h)
@@ -1444,10 +1501,12 @@ def signs(h):
         h = read_more(head) + sec12 + h[z:]
         h = re.sub(r'<h2>(<span class="sg">.*?</span>\s*(\d+)\..*?)</h2>', lambda m: f'<h2 id="{sec_id(int(m[2]))}">{m[1]}</h2>', h)
         assert all(f'id="{sec_id(k)}"' in h for k in SEC_LABELS), "every section has its anchor"
+        h = quick(h)
         h = re.sub(r"\[ref\. (\d+)\]", r'[<a class="ref" href="#ref-\1">ref. \1</a>]', h)
         h = re.sub(r'<div class="refs">.*?</ol>', lambda m: re.sub(r"<li>", lambda _, k=iter(range(1, 99)): f'<li id="ref-{next(k)}">', m[0]), h, flags=re.S)
         assert all(f'id="ref-{k}"' in h for k in set(re.findall(r'href="#ref-(\d+)"', h))), "every reference mark has its source"
     h = re.sub(r"<p>@@WEB:(.*?)@@</p>", r'<p class="webnote">\1</p>', h, flags=re.S)
+    h = re.sub(r"<p>@@GIST:.*?@@</p>\s*", "", h, flags=re.S)   # a page without the quick level (the dictionary page)
     return h.replace("</h1>", f"</h1><!-- {n} technical frames -->", 1) if n else h
 def web_page(md):
     """The finished markdown of one reading as the body of the web page: anchors, signs, folds, local links (pictures not embedded)."""
@@ -1477,7 +1536,8 @@ for _n, _, _h in READINGS:
 print("readings:", ", ".join(n for n, _, _ in READINGS))
 TEMPLATES = "".join(f'<template id="v-{n}" data-label="{lb}">{h}</template>' for n, lb, h in READINGS)
 # the bar (design: one slim row "Read as a … in …", the contents as a side list on a wide screen, as a row on a narrow one)
-LEVELS = [("simple", "Quick reader", "The story only. Technical parts are hidden."),
+LEVELS = [("quick", "Quick reader", "The gist of each section, with its sources. Open any section for more."),
+          ("simple", "Story reader", "The whole story in plain words. Technical parts are hidden."),
           ("manager", "Manager", "The story and the business boxes. Technical parts are folded."),
           ("all", "Data scientist or analyst", "Everything is open: methods, tables, checks.")]
 menu = lambda kind, items: (f'<details class="dd"><summary><span class="ddv"></span></summary><div class="ddm{" fld" if kind == "field" else ""}" role="group">'
@@ -1487,11 +1547,24 @@ FIELD_ROW = ('<span class="rd">in</span>' + menu("field", [(n, lb, "") for n, lb
 
 TOC = "".join(f'<a href="#{sec_id(k)}" data-sec="{sec_id(k)}"><b>{k}</b> {v}</a>' for k, v in SEC_LABELS.items())
 BAR = (f'<div class="cbar"><div class="ctl"><span class="rd">Read as a</span>{menu("level", LEVELS)}{FIELD_ROW}'
-       '<span class="lvn"><span class="ln-simple">Technical parts are hidden.</span><span class="ln-manager">Technical parts are folded. Click ＋ to open one.</span>'
+       '<span class="lvn"><span class="ln-quick">Only the gist of each section. Click ＋ Read the whole section for more.</span><span class="ln-simple">Technical parts are hidden.</span><span class="ln-manager">Technical parts are folded. Click ＋ to open one.</span>'
        '<span class="ln-all">Every part is open.</span></span>'
        '<button class="ico" data-fold="open" title="Open everything" aria-label="Open everything">＋</button>'
        '<button class="ico" data-fold="close" title="Close everything" aria-label="Close everything">－</button></div>'
        f'<nav class="toc" aria-label="Contents">{TOC}</nav></div>')
+SEC_JS = """
+(function(){
+  function set(b,on){var s=b.nextElementSibling;b.classList.toggle('open',on);b.setAttribute('aria-expanded',on);if(s)s.classList.toggle('open',on)}
+  function show(el){for(var p=el;p;p=p.parentElement){if(p.classList&&p.classList.contains('secb')&&!p.classList.contains('open'))set(p.previousElementSibling,true)}}
+  document.addEventListener('click',function(e){
+    var b=e.target.closest&&e.target.closest('.secopen');if(b){set(b,!b.classList.contains('open'));return}
+    var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;
+    var el=document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));if(el)show(el);
+  },true);
+  function hash(){var id=decodeURIComponent(location.hash.slice(1)),el=id&&document.getElementById(id);if(el){show(el);el.scrollIntoView()}}
+  window.addEventListener('hashchange',hash);hash();
+})();
+"""
 MENU_JS = """
 (function(){
   var dds=Array.prototype.slice.call(document.querySelectorAll('.cbar details.dd'));
@@ -1518,7 +1591,7 @@ BAR_JS = """
   document.addEventListener('click',function(e){
     var a=e.target.closest&&e.target.closest('a[href^="#"]');if(!a)return;
     var el=document.getElementById(decodeURIComponent(a.getAttribute('href').slice(1)));if(!el)return;
-    if(document.body.classList.contains('lvl-simple')&&el.closest('details.fold.ds'))document.querySelector('[data-level="manager"]').click();
+    if((document.body.classList.contains('lvl-simple')||document.body.classList.contains('lvl-quick'))&&el.closest('details.fold.ds'))document.querySelector('[data-level="manager"]').click();
     for(var p=el;p;p=p.parentElement){if(p.tagName==='DETAILS')p.open=true}
   });
 })();
@@ -1597,6 +1670,11 @@ a.sep{font-size:14px;margin-left:10px}#words-explained~ul li{margin-bottom:6px}
 p.short{background:#fff;border:1px solid var(--line);border-left:5px solid var(--warm);border-radius:8px;padding:10px 16px}
 .sl,.pl{display:inline-block;font-weight:700;font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;margin-right:8px;vertical-align:1px}.sl{color:var(--warm)}
 p.plain{border-left:4px solid var(--ds);padding:2px 0 2px 14px;margin-bottom:.4em}.pl{color:var(--ds-ink)}
+p.gist,.secopen{display:none}
+body.lvl-quick p.gist{display:block;font-size:1.06em;border-left:5px solid var(--warm);padding:2px 0 2px 16px;margin:.6em 0}
+body.lvl-quick .secopen{display:inline-block;font:600 14px/1.2 var(--font);color:var(--link);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 14px;margin:.2em 0 .8em;cursor:pointer}
+body.lvl-quick .secopen:hover{border-color:var(--link)}.secopen .c,.secopen.open .o{display:none}.secopen.open .c{display:inline}
+body.lvl-quick .secb:not(.open)>:not(.refs):not(.std){display:none}
 p.webnote{background:#fff;border:1px dashed var(--line);border-radius:8px;padding:10px 16px;font-size:15.5px}
 details.fold{max-width:760px}details.fold.more{background:#fff}details.fold.sec{max-width:none}
 details.fold.tf{margin-top:.4em}details.fold.tf>.foldb{background:#fff;border-radius:0 0 12px 12px;padding-top:12px}
@@ -1616,7 +1694,7 @@ body[class*="lvl-"] .ctl{display:flex}
 .seg{flex:none;display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
 .seg button{border:0;border-radius:0;padding:4px 12px}.seg button+button{border-left:1px solid var(--line)}.seg button.on{background:var(--warm);color:#fff}
 .lvn{flex:1 1 auto;color:var(--muted);font-size:12.5px}.lvn span{display:none}
-body.lvl-simple .ln-simple,body.lvl-manager .ln-manager,body.lvl-all .ln-all{display:inline}
+body.lvl-quick .ln-quick,body.lvl-simple .ln-simple,body.lvl-manager .ln-manager,body.lvl-all .ln-all{display:inline}
 @media (max-width:700px){body{font-size:16px}.paper{margin:0;border-radius:0;border-left:0;border-right:0;padding:20px 16px 32px}
  .lvn{display:none}blockquote.biz,blockquote.ds{padding:10px 14px}details.fold>.foldb{padding:2px 10px 10px}details.fold.sec>.foldb{padding:2px 10px 12px}}
 @media print{.cbar{display:none}body{background:#fff}.paper{border:0;margin:0;padding:0;max-width:none}details.fold.ds{display:block!important}}"""
@@ -1850,7 +1928,7 @@ FIELD_CSS = (   # the article page only: the bar, the side list of contents, the
     ".paper{margin-left:calc((100% - 1216px)/2 + 216px);margin-right:auto}[id]{scroll-margin-top:60px}}"
     "blockquote.std{padding:12px 20px;border-radius:8px;margin-left:0;background:#fff;border:1px solid var(--line);border-left:7px solid var(--warm)}")
 (here / "guide.html").write_text(f'{HEAD}<title>A Field Guide to Evaluating Forecasts: from error scores to business decisions</title><style>{CSS_ALL}{FIELD_CSS}{NOTE_CSS}</style></head>'
-                                   f'<body>{theme.nav_html("guide")}{BAR}<main class="paper">{page}</main>{TEMPLATES}<script>{FIELD_JS}{theme.FOLD_JS}{BAR_JS}{MENU_JS}{NOTE_JS}</script></body></html>')
+                                   f'<body>{theme.nav_html("guide")}{BAR}<main class="paper">{page}</main>{TEMPLATES}<script>{FIELD_JS}{theme.FOLD_JS}{SEC_JS}{BAR_JS}{MENU_JS}{NOTE_JS}</script></body></html>')
 
 # metrics_glossary.html: section 13 as a page of its own (one source: the dictionary in article.md), for links from the LinkedIn version
 _gl = html[html.index('<h2 id="words-explained">'):].split("</h2>", 1)[1]
@@ -1911,7 +1989,7 @@ FIELDS_BOX = ("<blockquote><p><strong>Interactive version with five fields: </st
               + f'. Words explained: <a href="{GLOSSARY_URL}">the dictionary</a>. Retail is measured on the real data. The other four fields are a stand-in on the same data: only the words change, not the numbers.</p></blockquote>\n')
 li = re.sub(r"<p>@@PLAIN:(.*?)@@</p>", r"<p><strong>In plain words:</strong> \1</p>", li, flags=re.S)
 li = re.sub(r"<p>@@SHORT:(.*?)@@</p>", r"<p><strong>In short:</strong> \1</p>", li, flags=re.S)
-li = re.sub(r"<p>@@(ENDMORE|WEB:.*?)@@</p>\s*", "", li, flags=re.S)   # folds and the reading switch exist only on the web page
+li = re.sub(r"<p>@@(ENDMORE|WEB:.*?|GIST:.*?)@@</p>\s*", "", li, flags=re.S)   # folds and the reading switch exist only on the web page
 li = re.sub(r"<p>@@FOR:(biz|ds|both)@@</p>", lambda m: "<p><strong>" + " · ".join(t for _, t in AUD[m[1]]) + "</strong></p>", li)
 li = re.sub(r'<p><a href="#top">.*?</a></p>\s*', "", li)
 assert "@@" not in li and "<details" not in li and "pnav" not in li
@@ -1952,6 +2030,43 @@ for img in re.findall(r"\[\[(.*?)\]\]", li):
     assert (here / img).exists(), img
 (here / "linkedin_guide.html").write_text(li)   # linkedin.html stays the copy of the published article "Beyond Accuracy"
 print(re.findall(r"\[\[.*?\]\]", li), len(li))
+
+# linkedin_quick.html: the level "Quick reader" as a LinkedIn article: the one-minute box, then per section its heading, its gist and a link
+# to the whole section on the public page (level "Story reader"); the reference list at the end
+STORY_URL = f"{FIELD_PAGE}?level=simple"
+q = ["<p>[[metrics-guide-cover.png]]</p>", re.search(r"<p><em>.*?</em></p>", html, re.S)[0],
+     "<blockquote><p><strong>The quick read: the gist of each section, in about five minutes.</strong> Every section links to its full text "
+     f'in the interactive guide: <a href="{STORY_URL}">{FIELD_PAGE}</a>. Read it in one field: '
+     + " · ".join(f'<a href="{STORY_URL}&amp;field={n}">{lb}</a>' for n, lb, _ in READINGS) + ".</p></blockquote>",
+     re.search(r"<blockquote>\s*<p><strong>⏱.*?</blockquote>", html, re.S)[0]]
+_pub = lambda key: PUBLIC + dict((k, p) for k, _, _, p in theme.NAV)[key]
+_levels = [("quick", "Quick reader", "the gist in five minutes"), ("simple", "Story reader", "the whole story in plain words"),
+           ("manager", "Manager", "decisions and money, technical parts folded"), ("all", "Data scientist or analyst", "every formula, test and caveat")]
+q.append("<blockquote><p><strong>🧭 Read it your way.</strong> The interactive guide has a switch at the top. Pick how deep you go: "
+         + " · ".join(f'<a href="{FIELD_PAGE}?level={lv}">{lb}</a> ({what})' for lv, lb, what in _levels)
+         + ". Pick your field, and every example, price and word follows it.</p>"
+         "<ul>"
+         f'<li><a href="{_pub("explorer13")}">Forecast explorer</a>: pick any store and product, see a whole year of three models against the real sales.</li>'
+         f'<li><a href="{_pub("series")}">Series by model</a>: switch between Prophet, gradient boosting and a transformer, and see what drives each forecast.</li>'
+         f'<li><a href="{_pub("course")}">Metrics course</a>: each metric with a worked example, its trap and an exercise.</li>'
+         f'<li><a href="{_pub("slides")}">Slides</a> and the <a href="{GLOSSARY_URL}">dictionary</a> of every term.</li>'
+         f'<li><a href="{theme.PUBLIC_REPO_URL}">Code on GitHub</a>: the notebooks and every script; each number is computed from saved results, not typed by hand.</li>'
+         "</ul></blockquote>")
+for k in QUICK:
+    m = re.search(rf"(<h2[^>]*>)([^<]*?\b{k}\..*?)</h2>\s*<p>@@GIST:(.*?)@@</p>", html, re.S)
+    assert m, f"section {k}: heading and gist"
+    url = GLOSSARY_URL if k == 13 else f"{STORY_URL}#{sec_id(k)}"
+    q += [f"<h2>{m[2]}</h2>", f"<p>{m[3]}</p>", f'<p><a href="{url}">→ Read the whole section</a></p>']
+    if k == 11:
+        q.append(re.search(r"<p><strong>References</strong></p>\s*<ol>.*?</ol>", html, re.S)[0])
+q.append(f'<p><strong>Run it yourself.</strong> Everything is open, under the MIT licence: <a href="{theme.PUBLIC_REPO_URL}">{theme.PUBLIC_REPO_URL}</a>. '
+         "Swap in your own data and prices, and the same checks tell you which forecast your decision needs.</p>")
+q = "\n".join(q) + "\n"
+q = re.sub(r"<blockquote>(.*?)</blockquote>", one_paragraph_per_quote, q, flags=re.S)
+q = re.sub(r'(<a href="(https://[^"]+)">)(?!https://)((?:www\.)?[\w.-]+\.(?:com|org|io)/[^<]*)</a>', lambda m: f"{m[1]}{m[2]}</a>", q)
+assert 'href="#' not in q and "@@" not in q and "{{" not in q and "<table" not in q and "<details" not in q
+(here / "linkedin_quick.html").write_text(q)
+print("linkedin_quick.html:", len(re.sub(r"<[^>]+>", " ", q).split()), "words")
 
 # README.md (repository root): the section on the year-long study is written here, from the same files and with the same rounding as the article
 def readme_section():

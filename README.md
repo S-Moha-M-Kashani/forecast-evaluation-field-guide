@@ -10,6 +10,30 @@ An independent analysis by **Moha Kashani** of four-week grocery sales forecasts
 
 ![A year of forecasts, period by period](metrics/eval13-year.png)
 
+## Start here: read it your way
+
+The [guide](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html) is one page with two switches at the top. No install, no sign-up.
+
+**Pick how deep you go**
+
+| Level | What you get |
+|---|---|
+| [Quick reader](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=quick) | The gist of every section, in about five minutes |
+| [Story reader](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=simple) | The whole story in plain words |
+| [Manager](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=manager) | Decisions and money; technical parts folded |
+| [Data scientist or analyst](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=all) | Every formula, test and caveat |
+
+**Pick your field.** The examples, prices and words follow it: [retail](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=retail) · [spare parts](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=spare_parts) · [hospitals](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=hospital) · [energy](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=energy) · [insurance](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=insurance). Only retail was measured; the other fields are stand-ins (see Cases below).
+
+**Try it with your own hands**
+
+- [Forecast explorer](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/forecast_explorer.html): pick any store and product family, and see a whole year of three models against the real sales.
+- [Series by model](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html): switch between Prophet, gradient boosting and a transformer, and see what drives each forecast.
+- [Metrics course](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html): each metric with a worked example, its trap and an exercise.
+- [Slides](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_slides.html) for a meeting, and the [dictionary](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_glossary.html) for any word.
+
+**Use it on your own data.** The six steps work wherever a forecast drives a decision: name the decision, price both mistakes, pick the metric that weighs them the same way, beat a simple rule, compare models on many periods, and check once on a final test. The code is below (see Run), under the MIT licence.
+
 ## Key findings
 
 - **Tuned gradient boosting wins the year**, by a rule that was written after a first look at the yearly scores (post hoc) and then applied unchanged. Its average WAPE (units missed per 100 sold) is in the table below.

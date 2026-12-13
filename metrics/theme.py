@@ -89,7 +89,7 @@ FOLD_CSS = (
     "details.fold>.foldb{padding:2px 14px 12px}"
     "details.fold.ds{border-color:#2f6db5;background:#f5f9ff}details.fold.ds>summary{color:#1d4f8c}"
     "details.fold.biz{border-color:#d08a1c;background:#fff8ea}details.fold.biz>summary{color:#8a5a0c}"
-    "body.lvl-simple details.fold.ds{display:none}"
+    "body.lvl-simple details.fold.ds,body.lvl-quick details.fold.ds{display:none}"
     "@media print{details.fold>.foldb{display:block!important}details.fold:not([open])>*:not(summary){display:block}}"
 )
 
@@ -99,14 +99,14 @@ FOLD_JS = """
   var store={get:function(){try{return localStorage.getItem('readLevel')}catch(e){return null}},
              set:function(v){try{localStorage.setItem('readLevel',v)}catch(e){}}};
   function level(v){
-    document.body.classList.remove('lvl-simple','lvl-manager','lvl-all');document.body.classList.add('lvl-'+v);
-    all().forEach(function(d){d.open=(v==='all')||(v==='manager'&&d.classList.contains('biz'))||d.hasAttribute('data-open')&&v!=='simple'&&!d.classList.contains('ds')});
+    document.body.classList.remove('lvl-quick','lvl-simple','lvl-manager','lvl-all');document.body.classList.add('lvl-'+v);
+    all().forEach(function(d){d.open=(v==='all')||(v==='manager'&&d.classList.contains('biz'))||d.hasAttribute('data-open')&&v!=='simple'&&v!=='quick'&&!d.classList.contains('ds')});
     Array.prototype.forEach.call(document.querySelectorAll('[data-level]'),function(b){b.classList.toggle('on',b.getAttribute('data-level')===v)});
     store.set(v);
   }
   function reveal(){
     var id=decodeURIComponent(location.hash.slice(1));if(!id)return;var el=document.getElementById(id);if(!el)return;
-    document.body.classList.remove('lvl-simple');
+    if(el.closest('details.fold.ds'))document.body.classList.remove('lvl-simple','lvl-quick');
     for(var p=el;p;p=p.parentElement){if(p.tagName==='DETAILS')p.open=true}
     el.scrollIntoView();
   }
@@ -117,6 +117,8 @@ FOLD_JS = """
   });
   window.addEventListener('hashchange',reveal);
   window.addEventListener('beforeprint',function(){all().forEach(function(d){d.open=true})});
-  level(store.get()||'manager');reveal();
+  // the level: from the address (?level=quick), else the reader's last choice, else Manager; only a level this page offers
+  var ok=function(v){return v&&/^\w+$/.test(v)&&document.querySelector('[data-level="'+v+'"]')?v:null};
+  level(ok(new URLSearchParams(location.search).get('level'))||ok(store.get())||'manager');reveal();
 })();
 """
