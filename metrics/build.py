@@ -2039,6 +2039,19 @@ q = ["<p>[[metrics-guide-cover.png]]</p>", re.search(r"<p><em>.*?</em></p>", htm
      f'in the interactive guide: <a href="{STORY_URL}">{FIELD_PAGE}</a>. Read it in one field: '
      + " · ".join(f'<a href="{STORY_URL}&amp;field={n}">{lb}</a>' for n, lb, _ in READINGS) + ".</p></blockquote>",
      re.search(r"<blockquote>\s*<p><strong>⏱.*?</blockquote>", html, re.S)[0]]
+_pub = lambda key: PUBLIC + dict((k, p) for k, _, _, p in theme.NAV)[key]
+_levels = [("quick", "Quick reader", "the gist in five minutes"), ("simple", "Story reader", "the whole story in plain words"),
+           ("manager", "Manager", "decisions and money, technical parts folded"), ("all", "Data scientist or analyst", "every formula, test and caveat")]
+q.append("<blockquote><p><strong>🧭 Read it your way.</strong> The interactive guide has a switch at the top. Pick how deep you go: "
+         + " · ".join(f'<a href="{FIELD_PAGE}?level={lv}">{lb}</a> ({what})' for lv, lb, what in _levels)
+         + ". Pick your field, and every example, price and word follows it.</p>"
+         "<ul>"
+         f'<li><a href="{_pub("explorer13")}">Forecast explorer</a>: pick any store and product, see a whole year of three models against the real sales.</li>'
+         f'<li><a href="{_pub("series")}">Series by model</a>: switch between Prophet, gradient boosting and a transformer, and see what drives each forecast.</li>'
+         f'<li><a href="{_pub("course")}">Metrics course</a>: each metric with a worked example, its trap and an exercise.</li>'
+         f'<li><a href="{_pub("slides")}">Slides</a> and the <a href="{GLOSSARY_URL}">dictionary</a> of every term.</li>'
+         f'<li><a href="{theme.PUBLIC_REPO_URL}">Code on GitHub</a>: the notebooks and every script; each number is computed from saved results, not typed by hand.</li>'
+         "</ul></blockquote>")
 for k in QUICK:
     m = re.search(rf"(<h2[^>]*>)([^<]*?\b{k}\..*?)</h2>\s*<p>@@GIST:(.*?)@@</p>", html, re.S)
     assert m, f"section {k}: heading and gist"
@@ -2046,6 +2059,8 @@ for k in QUICK:
     q += [f"<h2>{m[2]}</h2>", f"<p>{m[3]}</p>", f'<p><a href="{url}">→ Read the whole section</a></p>']
     if k == 11:
         q.append(re.search(r"<p><strong>References</strong></p>\s*<ol>.*?</ol>", html, re.S)[0])
+q.append(f'<p><strong>Run it yourself.</strong> Everything is open, under the MIT licence: <a href="{theme.PUBLIC_REPO_URL}">{theme.PUBLIC_REPO_URL}</a>. '
+         "Swap in your own data and prices, and the same checks tell you which forecast your decision needs.</p>")
 q = "\n".join(q) + "\n"
 q = re.sub(r"<blockquote>(.*?)</blockquote>", one_paragraph_per_quote, q, flags=re.S)
 q = re.sub(r'(<a href="(https://[^"]+)">)(?!https://)((?:www\.)?[\w.-]+\.(?:com|org|io)/[^<]*)</a>', lambda m: f"{m[1]}{m[2]}</a>", q)
