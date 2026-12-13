@@ -20,7 +20,7 @@ import theme  # noqa: E402
 
 MAX_PAGE_MB = 0.5
 MAX_DATA_MB = 20
-TFT = ROOT / "docs/freshflow/extras/tft/outputs"
+TFT = ROOT / "docs/case_study/extras/tft/outputs"
 # key in the address (?model=) -> (name on the switch and in theme.MODEL_COLOURS, saved series file)
 MODELS = {
     "prophet": ("Prophet", ROOT / "outputs/series.json"),
@@ -29,8 +29,8 @@ MODELS = {
 }
 # the old private pages: each becomes a tiny page that forwards to the merged page with its model
 FORWARD = {
-    ROOT / "docs/freshflow/series_explorer.html": "prophet",
-    ROOT / "docs/freshflow/extras/gradient_boosting/series_explorer_gradient_boosting.html": "gradient-boosting",
+    ROOT / "docs/case_study/series_explorer.html": "prophet",
+    ROOT / "docs/case_study/extras/gradient_boosting/series_explorer_gradient_boosting.html": "gradient-boosting",
 }
 HEAD = 'window.SERIES_DATA=window.SERIES_DATA||{{}};window.SERIES_DATA["{key}"]='
 
