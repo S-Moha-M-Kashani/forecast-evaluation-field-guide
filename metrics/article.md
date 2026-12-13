@@ -44,7 +44,7 @@
 
 Pictures follow the same rule. A picture without a mark is for everyone. A technical picture is marked 🔬, and a line "In plain words" above it says what it shows. Every picture has a caption that says how to read it. Section 13 explains every technical word in plain language.
 
-{{web:**On this page, the deeper parts are folded away.** Click a line with ＋ to open it. Each metric has a line "In short" and a fold "Read more". The switch at the top opens or closes everything at once: **Simple** shows the story only, **Manager** adds the closed technical folds, **Everything** opens them all.}}
+{{web:**On this page, you choose how much to read.** The switch at the top has four levels. **Quick reader** shows only the gist of each section, with its sources: click ＋ Read the whole section to open one. **Story reader** shows the whole story, without the technical parts. **Manager** adds the technical parts as closed folds: click a line with ＋ to open one. **Data scientist or analyst** opens everything. Each metric has a line "In short" and a fold "Read more".}}
 
 [📖 Words explained: a short dictionary at the end](#words-explained)
 
@@ -57,6 +57,8 @@ Pictures follow the same rule. A picture without a mark is for everyone. A techn
 Parts: the fair test and the winner (1–2) · metrics from numbers to decisions (3–6) · summary and recipe (7–10) · references (11) · full tables, checks and limits for data scientists and analysts (12) · words explained (13).
 
 ## 📘 1. Start here: three forecasts
+
+{{gist:Which forecast is best depends on the question you ask it. A way to score a forecast (a metric) is that question written as a formula. The guide compares seven forecasts, from simple rules of thumb to machine learning, on 1,782 real series, each forecast 28 days ahead.}}
 
 Which forecast is best? Try it on a tiny example. Three people forecast the same product for five weeks. Here is how far off each one was, in units. Plus means too high, minus means too low.
 
@@ -113,6 +115,8 @@ In a hurry? Jump to [the metrics at a glance](#the-metrics-at-a-glance), one ref
 > **💼 For managers and business teams:** There is no best metric in general, only the best one for your decision. Before you compare models, ask the data team which mistake costs your business more: too much or too little.
 
 ## 📘 2. A fair test, and a winner
+
+{{gist:Test on many periods, not one lucky month: 13 rolling periods cover a year [ref. 1]. Compare models on the same periods, with the chances of each gap [ref. 2] [ref. 5]. My rule names tuned gradient boosting the winner; a stricter test names none [ref. 3], and a cleaner history lets Prophet catch up.}}
 
 How do we know one model is really better than another? This section gives the answer in five short steps.
 
@@ -233,6 +237,8 @@ The first version of this study started every history on 1 June 2015, after thos
 > **💼 For managers and business teams:** A model's lead can come from the data rather than from the model. Ask what happens to the model when the past data has gaps or errors, because real company data almost always has some.
 
 ## 📘 3. Predicting a number
+
+{{gist:Seven error scores answer seven questions: MAE the average miss in units, RMSE the big misses, bias the lean too high or too low, WAPE the units missed per 100 sold (the main score here), and MAPE, RMSLE and R² three more [ref. 7]. Pick the one that weighs your mistakes the way your business does.}}
 
 So far we compared models with one metric (WAPE). This section shows seven ways to score a number forecast. Each one asks a slightly different question:
 
@@ -401,6 +407,8 @@ Gradient boosting scores about {{m:G|R2|d2}}. That sounds excellent, until you c
 
 ## 📘 4. Predicting a range
 
+{{gist:A range is only useful if it is honest: an 80% range should catch the truth about 8 times in 10 (coverage). Once it is honest, pinball loss tells which model sets the edge you would plan up to [ref. 8].}}
+
 So far each forecast was a single number. Section 4 asks: can we trust the range around it? A good forecast also says how sure it is: "between 80 and 120 units". Three of the models come with a range that should contain the real value 80% of the time (an 80% prediction interval).
 
 Slides: [this part on the slide deck]({{public}}metrics_slides.html#study-range)
@@ -448,6 +456,8 @@ Pinball loss scores one edge of the range. Take the upper edge: the level sales 
 > **💼 For managers and business teams:** Once a range is honest, pinball loss tells you which model sets the edge better. That edge is what you would order up to when running out is expensive.
 
 ## 📘 5. Predicting yes or no
+
+{{gist:Many decisions are a yes or a no, such as an alarm for a surge. Count the four outcomes, read precision and recall together, and let the prices of a false alarm and a missed surge set the cut-off [ref. 9]. Judge the alarm by the money it earns (net gain), not by how often it is right.}}
 
 So far the models predicted numbers and ranges. Section 5 asks: can we also answer a yes or no question, such as "will demand surge?"
 
@@ -727,6 +737,8 @@ Further reading: [cost-sensitive classification and decision thresholds](https:/
 
 ## 📘 6. From forecast to decision: what mistakes cost
 
+{{gist:When running short and having too much cost different amounts, do not plan for the middle forecast. Plan up to the cost level: shortage cost ÷ (shortage cost + leftover cost) [ref. 10] [ref. 11]. Here that saved {{x:t_saving_pos}} with the tuned model only, and a simple fixed top-up did as well. The prices are assumed.}}
+
 So far the forecasts led to a yes or no. Section 6 asks: what does a wrong quantity cost, and where should we aim when we order?
 
 Slides: [this part on the slide deck]({{public}}metrics_slides.html#study-cost)
@@ -854,6 +866,8 @@ Training for the decision helped for the alarm. For the order it helped only wit
 
 ## 📘 7. The metrics at a glance
 
+{{gist:One lookup table for each kind of prediction: a number, a range, a yes or no. Each row gives the question a metric answers, its formula and when to use it.}}
+
 Need a quick lookup? Here is one table for each type of prediction. F is the forecast, A is the actual value. "Mean" is the average over all rows, and Σ means "add them all up".
 
 ### When you predict a number
@@ -895,6 +909,8 @@ No row in these tables is "the best metric". A good set is often small: one for 
 
 ## ⚠️ 8. What these numbers do not prove
 
+{{gist:Treat the results as a tested method, not as a promise: one data set, a winner rule written after a first look, 13 overlapping periods and invented prices. Redo the money part with your own prices and data.}}
+
 How far can you trust these results? Not blindly. The main reasons, in plain words:
 
 - **The data decides part of the result.** With one start of the training history Prophet breaks down, with another it matches gradient boosting (section 2.5).
@@ -912,6 +928,8 @@ How far can you trust these results? Not blindly. The main reasons, in plain wor
 > **💼 For managers and business teams:** {{domain:mgr_limits}}Treat these results as a tested method, not as a promise of profit. The prices are invented and sales are not demand, so redo the money part with your own prices and data.{{/domain}}
 
 ## 💡 9. How to use this in other fields
+
+{{gist:The recipe works wherever a forecast drives a decision: name the decision, price the two mistakes, pick the metric that weighs them the same way, beat a simple baseline, compare models on many periods, and check once on a final test.}}
 
 {{domain:other_q}}Does this only work in retail? No.{{/domain}} The same thinking applies wherever a forecast drives a decision. Here is the recipe, in the order that works:
 
@@ -948,6 +966,8 @@ Slides: [this part on the slide deck]({{public}}metrics_slides.html#other-fields
 
 ## 💡 10. Take-aways by role
 
+{{gist:For data scientists: judge a model by the decision it feeds, report every gap with its chances, and attack your own result. For managers: ask what each kind of mistake costs before you ask which model is best.}}
+
 **🔬 Message to data scientists and analysts:**
 
 - Decide first what the model is for: a number, a yes or no, or a cost. Judge it by that.
@@ -966,6 +986,8 @@ The study, all the code (models, metrics, classifier and charts) and an interact
 Data: [Kaggle, Store Sales – Time Series Forecasting](https://www.kaggle.com/competitions/store-sales-time-series-forecasting/data) (Corporación Favorita).
 
 ## 🔬 11. How research does it: methods and references
+
+{{gist:Most standard checks from forecasting research were done here: rolling tests [ref. 1], paired comparisons [ref. 2] [ref. 3] [ref. 4], chances instead of a plain yes or no [ref. 5] [ref. 6], and scores matched to costs [ref. 9]. Still open: a rule fixed before any score is seen. The full list of sources follows.}}
 
 How does published research answer the questions of this guide? Here are the standard methods, what each one says, and how far this study follows it.
 
@@ -1047,6 +1069,8 @@ The split by families is a rough tool. {{x:gap_lines_sentence}} The second run i
 - {{domain:limit_units}}**Family-level units.** A product family mixes many products and units (pieces, kilos, bottles), and stores order single products, not families. One price per unit for a whole family makes the euro totals an illustration, not a cost estimate, and real savings per product could be larger or smaller.{{/domain}}
 
 ## 📖 13. Words explained
+
+{{gist:Every technical word of the guide in plain language, with its formula where it has one.}}
 
 The technical words, labels and short names used in the text, the pictures and the cards, in plain language. In alphabetical order. The brackets say where each word is used most.
 

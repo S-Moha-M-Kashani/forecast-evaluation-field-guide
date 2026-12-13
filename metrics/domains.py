@@ -229,7 +229,7 @@ BLOCK_TAGS = r"p|li|h[1-6]|tr|div|blockquote|details|summary|br|table|ul|ol|main
 
 def html_text(h):
     """The plain text of a piece of HTML: no tags, no scripts, no pictures; one line per block."""
-    h = re.sub(r"<(script|style)\b.*?</\1>|<!--.*?-->", "", h, flags=re.S)
+    h = re.sub(r"<(script|style)\b.*?</\1>|<!--.*?-->|<button class=\"secopen\".*?</button>", "", h, flags=re.S)   # the section buttons are controls, not text
     h = re.sub(r"\s+", " ", h)
     h = re.sub(rf"</?(?:{BLOCK_TAGS})\b[^>]*>", "\n", h)
     h = re.sub(r"</t[hd]>", " | ", h)
