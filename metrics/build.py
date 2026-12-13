@@ -1784,7 +1784,8 @@ NOTE_JS = """
   }
   function words(){                                   // the dictionary of this reading, read from section 13
     W={};E=[];rx=null;var h=document.getElementById('words-explained'),ul=h;if(!h)return;
-    while(ul&&ul.tagName!=='UL')ul=ul.nextElementSibling;if(!ul)return;
+    while(ul&&ul.tagName!=='UL'&&!(ul!==h&&ul.querySelector('ul')))ul=ul.nextElementSibling;   // the list, or the fold that holds it
+    if(ul&&ul.tagName!=='UL')ul=ul.querySelector('ul');if(!ul)return;
     Array.prototype.forEach.call(ul.children,function(li){
       var st=li.querySelector('strong');if(!st)return;
       var body=li.innerHTML.slice(li.innerHTML.indexOf('</strong>')+9).replace(/^\\s*:\\s*/,''),e={t:st.innerHTML,b:body,n:names(st.textContent),id:li.id};
