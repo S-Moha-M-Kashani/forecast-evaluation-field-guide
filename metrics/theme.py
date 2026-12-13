@@ -39,8 +39,8 @@ NAV = [
     ("course", "Course", "publication/metrics-post/course.html", "metrics_guide.html"),
     ("slides", "Metrics slides", "publication/metrics-post/metrics_slides.html", "metrics_slides.html"),
     ("explorer13", "Forecast explorer", "publication/metrics-post/forecast_explorer.html", "forecast_explorer.html"),
-    ("case", "Case study", "docs/freshflow/case_study_slides.html", "index.html"),
-    ("gbdeck", "Gradient boosting deck", "docs/freshflow/extras/gradient_boosting/gradient_boosting_slides.html", "gradient_boosting_slides.html"),
+    ("case", "Case study", "docs/case_study/case_study_slides.html", "index.html"),
+    ("gbdeck", "Gradient boosting deck", "docs/case_study/extras/gradient_boosting/gradient_boosting_slides.html", "gradient_boosting_slides.html"),
     ("series", "Series by model", "publication/metrics-post/series_explorer.html", "series_explorer.html"),
     ("glossary", "Dictionary", "publication/metrics-post/metrics_glossary.html", "metrics_glossary.html"),
 ]
