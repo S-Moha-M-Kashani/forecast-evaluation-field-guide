@@ -1,30 +1,47 @@
 # A Field Guide to Evaluating Forecasts: from error scores to business decisions
 
-![Cover: a field guide to evaluating forecasts, in six steps, read in five fields](metrics-guide-cover.png)
+![Cover: which one? Three doors: error, yes or no, money, in five fields](metrics-guide-cover.png)
 
-{{domain:subtitle}}*What should a forecast aim for: a small error, a right yes or no, or the most money? 15 ways to score a forecast (metrics), tested over a full year on 1,782 real retail series. Measured on retail data, and readable in five fields.*{{/domain}}
+## Introduction
 
 > **⏱ 💼 In one minute**
 >
-{{domain:minute}}> - A forecast can be judged in three ways: by its **error**, by a correct **yes or no**, or by the **money** its mistakes cost. Most teams stop at the first.
-> - I tested seven forecasts on real grocery sales (54 stores, 1,782 series) over a full year, 13 test periods in a row.
-> - **By error**, one method wins: gradient boosting (many small decision trees added up), with tuned settings. But the size of the win depends on the data. Change where the past data starts (the training history), and Prophet (a forecasting tool from Meta) is level with gradient boosting at default settings.
-> - **By yes or no**, a model trained directly on the question "will sales surge?" sorts surge days better than both forecasts (AUC {{x:cls_auc}} against {{m:G|AUC|d2}} for gradient boosting). But it also sees newer sales, so I name no winner.
-> - **By money**, ordering by the price of each mistake (the newsvendor rule) saved {{x:t_saving_pos}} only with the tuned model. A simple fixed top-up (a flat markup) did as well. The prices are assumed.
-> - The lesson: judge a model by the decision it feeds. And try to break your own result before someone else does.{{/domain}}
+{{domain:minute}}> - **Story.** A forecast can look good on its error score and still cost money. So I asked what changes when it is judged in two other ways.
+> - **Aim.** (1) Evaluation: which forecast is best, and does the answer change with the way of judging? (2) Education: teach how to choose and read a score, at five levels.
+> - **Method.** {{x:n_series}} series of daily grocery sales ({{x:n_stores}} stores times {{x:n_families}} product families), each forecast {{x:horizon}} days ahead from {{x:hist_days}} days of history. Five methods give seven forecasts. Tested on {{x:n_periods}} periods of {{x:horizon}} days over one year ({{x:span}}), plus one final test.
+> - **Results.** By **error**, tuned gradient boosting (many small decision trees added up) wins, but if the history starts later, Prophet (a forecasting tool from Meta) is level with it at default settings. By **yes or no** ("will sales surge?"), a model trained on that question sorts surges better (AUC {{x:cls_auc}} against {{m:G|AUC|d2}}), but it sees newer sales, so I name no winner. By **money**, ordering by the price of each mistake saved {{x:t_saving_pos}} only with the tuned model, and a flat markup did as well. The prices are assumed.
+> - **Conclusion.** Judge a forecast by the decision it feeds, and try to break your own result before someone else does.{{/domain}}
 
-{{domain:banner}}{{/domain}}
+### Data and scope
+
+{{domain:subtitle}}*Measured on retail data, and readable in five fields.*{{/domain}}
+
+{{domain:banner}}> **📌 The data: real grocery sales.** Every number in this guide is measured on one public data set.
+>
+> - **What it is:** daily sales of a grocery chain in Ecuador (Corporación Favorita), from the Kaggle competition [Store Sales – Time Series Forecasting](https://www.kaggle.com/competitions/store-sales-time-series-forecasting/data).
+> - **The prices are assumed.** The data has no prices, so every euro figure rests on my assumptions, not on measurements.{{/domain}}
+
+### Audience
+
+{{domain:who}}**Who this is for.** Data scientists who pick metrics, people who build the reports (analytics and BI), supply-chain and category managers who act on forecasts, and students who are learning evaluation.{{/domain}}
 
 {{domain:mgr_path}}{{/domain}}
+
+### Method: the six steps
 
 {{domain:use_guide}}> **🧭 How to use this guide.** Six steps, each shown on real data in sections 2 to 6 and put together in [section 9](#s9):
 >
 > 1. Name the decision the forecast feeds.
 > 2. Name the two mistakes, and put a price on both.
-> 3. Pick the score (metric) that weighs the mistakes in the same way.
+> 3. Pick a score (metric) that treats the two mistakes as the decision does.
 > 4. Compare with a simple baseline first.
 > 5. Only then compare models, on several periods and not on one.
 > 6. Check the choice once on a final test.{{/domain}}
+
+{{for:both}}
+![The six steps of the guide](metrics-guide-steps.png)
+
+*The six steps in one picture. [📖 Words explained](#words-explained)*
 
 {{domain:not_fit}}> **⚠️ When this guide does not fit.** It covers one case in depth: daily forecasts, 28 days ahead, measured on one data set. It does not cover:
 >
@@ -34,33 +51,31 @@
 >
 > The way of thinking still helps there. But the scores and the numbers here were not tested for those cases.{{/domain}}
 
-{{domain:first_edition}}> **📘 The first edition.** This guide grows out of an earlier, shorter article: [Beyond Accuracy, on LinkedIn](https://www.linkedin.com/pulse/beyond-accuracy-evaluating-forecasting-models-business-kashani-ovy5f/). Its slides and pages stay online as the [retail edition]({{public}}retail-edition/).{{/domain}}
+### Reading guide
 
-**How to read it.** Three kinds of text, three colours:
+Three kinds of text, three colours:
 
 - **White background: for everyone.** This is the main story, in plain words.
 - **Amber boxes, marked 💼: for managers and business teams.** One or two sentences with the business take-away.
-- **Blue boxes, marked 🔬: for data scientists and analysts.** The statistics behind the story. You can skip them and lose nothing of the story. Section 12 at the end is blue as a whole.
+- **Blue boxes, marked 🔬: for data scientists and analysts.** The statistics behind the story. You can skip them and lose nothing of the story.
 
 Pictures follow the same rule. A picture without a mark is for everyone. A technical picture is marked 🔬, and a line "In plain words" above it says what it shows. Every picture has a caption that says how to read it. Section 13 explains every technical word in plain language.
 
-{{web:**On this page, you choose how much to read.** The switch at the top has four levels. **Quick reader** shows only the gist of each section, with its sources: click ＋ Read the whole section to open one. **Story reader** shows the whole story, without the technical parts. **Manager** adds the technical parts as closed folds: click a line with ＋ to open one. **Data scientist or analyst** opens everything. Each metric has a line "In short" and a fold "Read more".}}
+{{web:**On this page, you choose how much to read.** The switch at the top has five levels, from the briefest to the most complete. Each one holds the level before it and adds something. **Quick reader** shows only the gist of each section, with its sources: click ＋ Read the whole section to open one. **Story reader** adds the whole story, without the technical parts. **Manager** opens the business boxes and adds the technical parts as closed folds: click a line with ＋ to open one. **Student** opens how each score works and adds green boxes with twelve more scores and fourteen exercises. **Data scientist or analyst** opens everything. Each metric has a line "In short" and a fold "Read more".}}
 
 [📖 Words explained: a short dictionary at the end](#words-explained)
 
 **Small signs on the headings** say what kind of text follows: 📘 an idea explained · 🛠 what this study found · 💡 a tip · ⚠️ a warning. A mark such as [ref. n] means source number n in the reference list (section 11).
 
-> **🔬 For data scientists and analysts: the abstract.** A model can be built and judged in three ways. It can aim at a small **error** (how far the forecast is from sales). It can aim at a correct **yes or no** (will sales surge?). Or it can aim at the **business result** (what the mistakes cost in euros). This guide tries all three on the same data and asks which one a business should use. The data is daily grocery sales from 54 stores in Ecuador (1,782 series, each forecast 28 days ahead), with five ways to forecast, two of them also with tuned settings, tested on 13 rolling periods that cover a full year plus one final test. **By error**, a rule names a winner: tuned gradient boosting, ahead of every rival in at least {{x:win_min}} of 13 periods. With the stricter Diebold–Mariano test as the gate, no single winner is named. And that win depends on where the training history starts: with a history that avoids months of near-empty records, Prophet and gradient boosting with default settings cannot be told apart ({{x:h_P}} against {{x:h_G}}). **By yes or no**, a model trained directly on the question "surge or not" sorts surges better than both forecasts trained on error, and the best cut-off for the alarm follows from the prices, not from accuracy. **By business result**, for fresh food with assumed prices, a model trained for the cost level beat the error-trained middle forecast clearly for the tuned model ({{x:t_saving_mid}} order cost) but not for the untuned one ({{x:g_saving_mid}}, no clear winner), and it was never clearly cheaper than the error-trained forecast plus one flat markup. The message: judge a model by the decision it feeds, and train for that decision when you can, but check that the direct way really beats the simple way. Here it did for the alarm and did not clearly for the order.
-
-{{domain:who}}**Who this is for.** Data scientists who pick metrics, people who build the reports (analytics and BI), supply-chain and category managers who act on forecasts, and students who are learning evaluation.{{/domain}}
-
 Parts: the fair test and the winner (1–2) · metrics from numbers to decisions (3–6) · summary and recipe (7–10) · references (11) · full tables, checks and limits for data scientists and analysts (12) · words explained (13).
 
-## 📘 1. Start here: three forecasts
+{{domain:first_edition}}> **📘 The first edition.** This guide grows out of an earlier, shorter article: [Beyond Accuracy, on LinkedIn](https://www.linkedin.com/pulse/beyond-accuracy-evaluating-forecasting-models-business-kashani-ovy5f/). Its slides and pages stay online as the [retail edition]({{public}}retail-edition/).{{/domain}}
 
-{{gist:Which forecast is best depends on the question you ask it. A way to score a forecast (a metric) is that question written as a formula. The guide compares seven forecasts, from simple rules of thumb to machine learning, on 1,782 real series, each forecast 28 days ahead.}}
+## 📘 1. The core idea: three forecasts, three winners
 
-Which forecast is best? Try it on a tiny example. Three people forecast the same product for five weeks. Here is how far off each one was, in units. Plus means too high, minus means too low.
+{{gist:Which forecast is best depends on the question you ask it [ref. @gneiting2011]. A way to score a forecast (a metric) is that question written as a formula. The guide compares seven forecasts, from simple rules of thumb to machine learning.}}
+
+Which forecast is best? That depends on the score you use [ref. @gneiting2011]. Try it on a tiny example. Three people forecast the same product for five weeks. Here is how far off each one was, in units. Plus means too high, minus means too low.
 
 {{for:biz}}
 | Forecast | Week 1 | Week 2 | Week 3 | Week 4 | Week 5 |
@@ -77,15 +92,15 @@ Which one would you choose? Decide before you read on.
 
 All three answers are right, because each one answers a different question. A way to score a forecast (a metric) is a question written as a formula.
 
-{{domain:data}}I used this example with my data science students. Here the same idea is applied to real data: daily grocery sales in 54 stores in Ecuador, split into 33 product families. That makes 1,782 series: one sales history per store and family (a time series). Each one is forecast 28 days ahead.{{/domain}}
+{{domain:data}}I used this example with my data science students. Here the same idea is applied to real data, described in the abstract at the top: every store and product family has its own sales history (a time series), and each one is forecast 28 days ahead.{{/domain}}
 
 I compare five ways to forecast:
 
 - **Last week**: repeat the last seven days. A rule a store manager could apply.
 - **Weekday average** (Weekday mean in the tables): the forecast for the coming Mondays is the average of the last four Mondays. Also a manager's rule, and the simple rule every model has to beat (the baseline).
 - **Exponential smoothing (ETS)**: a classic method that gives recent days more weight than older ones. One model per series.
-- **Prophet**: a forecasting tool from Meta. One model per series, with trend, weekly and yearly patterns, holidays and promotions.
-- **Gradient boosting**: a machine-learning method that adds up many small decision trees. One model shared by all series.
+- **Prophet**: one model per series, with trend, weekly and yearly patterns, holidays and promotions.
+- **Gradient boosting**: one model shared by all series.
 
 Prophet and gradient boosting also run a second time with settings picked by a search (**tuned settings**, or hyperparameter tuning). So seven forecasts are scored in all.
 
@@ -114,15 +129,17 @@ In a hurry? Jump to [the metrics at a glance](#the-metrics-at-a-glance), one ref
 
 > **💼 For managers and business teams:** There is no best metric in general, only the best one for your decision. Before you compare models, ask the data team which mistake costs your business more: too much or too little.
 
-## 📘 2. A fair test, and a winner
+{{student:s1}}
 
-{{gist:Test on many periods, not one lucky month: 13 rolling periods cover a year [ref. 1]. Compare models on the same periods, with the chances of each gap [ref. 2] [ref. 5]. My rule names tuned gradient boosting the winner; a stricter test names none [ref. 3], and a cleaner history lets Prophet catch up.}}
+## 📘 2. Comparing models fairly
+
+{{gist:Test on many periods, not one lucky month: 13 rolling periods cover a year [ref. @tashman2000]. Compare models on the same periods, with the chances of each gap [ref. @demsar2006] [ref. @benavoli2017]. My rule names tuned gradient boosting the winner; a stricter test names none [ref. @diebold1995], and a cleaner history lets Prophet catch up.}}
 
 How do we know one model is really better than another? This section gives the answer in five short steps.
 
 ### 📘 2.1 Test on a full year, not on one month
 
-This step shows how to test a forecast fairly. A model can look good in one lucky month, so test it in many. With sales over time you cannot shuffle the days, or the model would learn from the future. So you move forward in time, step by step (a rolling test, also called rolling cross-validation) [ref. 1]:
+This step shows how to test a forecast fairly. A model can look good in one lucky month, so test it in many. With sales over time you cannot shuffle the days, or the model would learn from the future. So you move forward in time, step by step (a rolling test, also called rolling cross-validation) [ref. @tashman2000] [ref. @hewamalage2023]:
 
 1. Train on the past only. Here every model learns from the 779 days before the period starts (its training history).
 2. Forecast the next 28 days and measure the error.
@@ -136,7 +153,7 @@ The chart in section 1 shows the result. Gradient boosting is ahead of Prophet i
 
 > **⚠️ Do not stop here.** The first version of this study tested on the last three of these periods and found Prophet and gradient boosting practically level. The change does not come from testing longer. It comes from where the past data starts (section 2.5).
 
-> **🔬 For data scientists and analysts:** This is rolling-origin evaluation [ref. 1] with a sliding history of 779 days, which is the history length of the final test. One store opened on 20 April 2017; a store counts only once it has sold for 56 days before a period starts, so this store counts only in the last of the 13 periods and in the final test. The score of every period is in section 12.1.
+> **🔬 For data scientists and analysts:** This is rolling-origin evaluation [ref. @tashman2000] with a sliding history of 779 days, which is the history length of the final test. One store opened on 20 April 2017; a store counts only once it has sold for 56 days before a period starts, so this store counts only in the last of the 13 periods and in the final test. The score of every period is in section 12.1.
 
 > **💼 For managers and business teams:** A model tested on one month can just be lucky. Ask over how many periods it was tested, and whether those periods include your busiest season.
 
@@ -152,7 +169,7 @@ The better way is to compare in pairs (a paired comparison). In each period, tak
 
 *One row per rival, one dot per period: the candidate's WAPE minus the rival's, so left of the line means tuned gradient boosting (the candidate) was better in that period. Diamond = mean gap (the average over the 13 periods), short bar = median gap (the middle period). Dots beyond 10 points are off the scale: they sit at the edge with an arrow, and their true values are written above. Holm p is the Wilcoxon test made stricter because there are several rivals; below 0.05 counts as a real difference. The candidate is ahead of every rival in at least {{x:win_min}} of 13 periods. [📖 Words explained](#words-explained)*
 
-> **🔬 For data scientists and analysts:** Do not use a test for separate groups here (a two-sample t-test, a Mann–Whitney test or a Kolmogorov–Smirnov test): the scores are paired. For two models scored on the same data sets, a standard reference recommends the Wilcoxon signed-rank test, which uses only the order of the gaps, so one wild period cannot decide it. For more than two models it recommends the Friedman test on the ranks, followed by pairwise tests with a correction such as Holm's [ref. 2]. That reference is about independent data sets. My 13 periods come from one data set and share most of their training days, so the p-values in this guide are rough guides, not exact error rates. For two forecasts over time the classic choice is the Diebold–Mariano test, which tests the average gap in error and allows neighbouring periods to be related [ref. 3], with a correction for small samples [ref. 4]. Both are reported in section 2.4.
+> **🔬 For data scientists and analysts:** Do not use a test for separate groups here (a two-sample t-test, a Mann–Whitney test or a Kolmogorov–Smirnov test): the scores are paired. For two models scored on the same data sets, a standard reference recommends the Wilcoxon signed-rank test, which uses only the order of the gaps, so one wild period cannot decide it. For more than two models it recommends the Friedman test on the ranks, followed by pairwise tests with a correction such as Holm's [ref. @demsar2006]. That reference is about independent data sets. My 13 periods come from one data set and share most of their training days, so the p-values in this guide are rough guides, not exact error rates. For two forecasts over time the classic choice is the Diebold–Mariano test, which tests the average gap in error and allows neighbouring periods to be related [ref. @diebold1995], with a correction for small samples [ref. @harvey1997]. Both are reported in section 2.4.
 
 > **💼 For managers and business teams:** When someone says "model A is better", ask in how many periods it was better, not only by how much on average. "Ahead in almost every month" is a much stronger claim than one good average.
 
@@ -172,7 +189,7 @@ Where do the chances come from? I replay the year 2,000 times, each time with a 
 
 > **🛠 How to read the numbers:** the first number is the average over the 13 periods, ± how much it moves from period to period (the standard deviation). In the charts, the bar is the average, the thin line (the whisker) is ± one standard deviation, and a hollow circle is the final test. The grey box on each comparison card gives the gap, the range that holds it in 90% of the replays (its 90% range), and the three chances.
 
-> **🔬 For data scientists and analysts: the paired bootstrap.** The gap is average A − average B over the 13 periods. Draw the 13 periods again at random with replacement, and inside each period draw the series again. Score both models on the same draw, note the gap, and repeat 2,000 times. The middle 90% of the gaps is the range, and the three chances are the shares of draws in each case [ref. 5]. They are shares of bootstrap draws, not the Bayesian probabilities of [ref. 5], which are computed in another way. The zone of 2% (for bias, half a point) was fixed before the chances were computed [ref. 6].
+> **🔬 For data scientists and analysts: the paired bootstrap.** The gap is average A − average B over the 13 periods. Draw the 13 periods again at random with replacement, and inside each period draw the series again. Score both models on the same draw, note the gap, and repeat 2,000 times. The middle 90% of the gaps is the range, and the three chances are the shares of draws in each case [ref. @benavoli2017]. They are shares of bootstrap draws, not the Bayesian probabilities of [ref. @benavoli2017], which are computed in another way. The zone of 2% (for bias, half a point) was fixed before the chances were computed [ref. @lakens2017].
 >
 > "Ahead" needs three things: a chance of at least 95%, at least 95% again in a second bootstrap on blocks of three periods in a row, and the same largest chance for any zone from 1% to 5%. The blocks are there because neighbouring periods share most of their training data. Series are not independent either: all stores of one product family often miss together. So for the model ranking I ran the bootstrap a third time, drawing whole families. {{x:fam_sentence}} All these chances are probably still too sure rather than too cautious.
 >
@@ -202,9 +219,9 @@ This step names the winner with one rule. A winner should be named by a rule, on
 
 > **🔬 For data scientists and analysts:** The rule in full: the candidate is the model with the best average rank. It wins only if, against every rival, (1) the chance of "clearly better" is at least 95% with the 2% zone, (2) the Wilcoxon test with Holm's correction gives p below 0.05, and (3) the block bootstrap does not change the verdict. It is a post-hoc rule. For tuned gradient boosting the average rank is {{x:rank_GT}}, the chance against each rival is {{x:chance_min}} and p is at most {{x:holm_max}}; for gradient boosting among the default models the average rank is {{x:rank_G_default}}.
 >
-> - **All models together.** The ranks differ far more than chance allows (Friedman test, p below 0.0001). The strictest all-pairs check (Nemenyi [ref. 2]) separates the winner from Prophet, tuned Prophet, ETS and last week, but not from untuned gradient boosting or the weekday average.
-> - **Another test as the gate gives another answer.** {{x:dm_gate_sentence}} The Diebold–Mariano test [ref. 3] works on the average gap, and Prophet's extreme periods make that average very unsteady; with 13 periods it rarely gets below 0.05. A reader who prefers this classic test should read the result as "gradient boosting is first, but not proven".
-> - **Where the winner does not win.** {{x:notwin_sentence}} On the scaled error MASE [ref. 7], lower is better and 1 means "as good as repeating last week on the training days": {{x:mase_line}}.
+> - **All models together.** The ranks differ far more than chance allows (Friedman test, p below 0.0001). The strictest all-pairs check (Nemenyi [ref. @demsar2006]) separates the winner from Prophet, tuned Prophet, ETS and last week, but not from untuned gradient boosting or the weekday average.
+> - **Another test as the gate gives another answer.** {{x:dm_gate_sentence}} The Diebold–Mariano test [ref. @diebold1995] works on the average gap, and Prophet's extreme periods make that average very unsteady; with 13 periods it rarely gets below 0.05. A reader who prefers this classic test should read the result as "gradient boosting is first, but not proven".
+> - **Where the winner does not win.** {{x:notwin_sentence}} On the scaled error MASE [ref. @hyndman2006], lower is better and 1 means "as good as repeating last week on the training days": {{x:mase_line}}.
 
 > **💼 For managers and business teams:** Agree on the main score and the rule for a winner before the results come in. Otherwise it is too easy to pick the score that favours the model someone already likes.
 
@@ -232,13 +249,15 @@ The first version of this study started every history on 1 June 2015, after thos
 2. **With default settings, gradient boosting is never behind.** It wins outright when the history contains the near-empty months. It cannot be told apart from Prophet when the history starts after them.
 3. **Prophet looked bad because its past data had long low stretches, not because it forecasts badly.** Gradient boosting held up against those months, and Prophet did not. Prophet is not a weak model: on a history without those months it matches gradient boosting.
 
-> **🔬 For data scientists and analysts:** With the history from June 2015, gradient boosting is ahead of Prophet in {{x:h_G_wins_P}} of 13 periods (p = {{x:h_holm_PG}}); tuned gradient boosting passes the rule against Prophet with p = {{x:h_GT_P_holm}}. Prophet's scores in the last three periods, scored on all stores as in the first version of the study, match that version exactly. Section 12.2 has four more checks: the same three periods side by side, a split by product family at three different lines, the year without Christmas, and the scores without closed days. A Bayesian method for comparing models reports three probabilities of this kind, and its authors call a 1% zone "reasonable" for classifier accuracy while other fields may need another value [ref. 5]. An online textbook on equivalence tests (not peer reviewed) asks for the zone to be fixed in advance and justified, for example by costs [ref. 6].
+> **🔬 For data scientists and analysts:** With the history from June 2015, gradient boosting is ahead of Prophet in {{x:h_G_wins_P}} of 13 periods (p = {{x:h_holm_PG}}); tuned gradient boosting passes the rule against Prophet with p = {{x:h_GT_P_holm}}. Prophet's scores in the last three periods, scored on all stores as in the first version of the study, match that version exactly. Section 12.2 has four more checks: the same three periods side by side, a split by product family at three different lines, the year without Christmas, and the scores without closed days. A Bayesian method for comparing models reports three probabilities of this kind, and its authors call a 1% zone "reasonable" for classifier accuracy while other fields may need another value [ref. @benavoli2017]. An online textbook on equivalence tests (not peer reviewed) asks for the zone to be fixed in advance and justified, for example by costs [ref. @lakens2017].
 
 > **💼 For managers and business teams:** A model's lead can come from the data rather than from the model. Ask what happens to the model when the past data has gaps or errors, because real company data almost always has some.
 
-## 📘 3. Predicting a number
+{{student:s2}}
 
-{{gist:Seven error scores answer seven questions: MAE the average miss in units, RMSE the big misses, bias the lean too high or too low, WAPE the units missed per 100 sold (the main score here), and MAPE, RMSLE and R² three more [ref. 7]. Pick the one that weighs your mistakes the way your business does.}}
+## 📘 3. Error scores: when you predict a number
+
+{{gist:Seven error scores answer seven questions: MAE the average miss in units, RMSE the big misses, bias the lean too high or too low, WAPE the units missed per 100 sold (the main score here), and MAPE, RMSLE and R² three more [ref. @hyndman2006]. Pick the one that weighs your mistakes the way your business does.}}
 
 So far we compared models with one metric (WAPE). This section shows seven ways to score a number forecast. Each one asks a slightly different question:
 
@@ -267,7 +286,7 @@ MAE is the average miss, with the plus and minus signs ignored (the mean absolut
 {{for:ds}}
 {{c:mae}}
 
-***How to read a card.** Left: one bar per model, the average over the 13 periods. The black line (whisker) shows ± one spread (standard deviation) from period to period, and the title says whether lower or higher is better. Right, the grey box: the gap (first model minus second model, GB = gradient boosting), its 90% range from the 2,000 replays, and the three chances: first better, practically the same (the gap is within ±2% of the better score), second better. "Check in 3-period blocks" gives the same three chances when neighbouring periods are drawn together. The bold line is the verdict. The last line counts the periods won, with ✓ if the final test agrees on who is better (✗ if not). [📖 Words explained](#words-explained)*
+***How to read a card.** Left: one bar per model, the average over the 13 periods, with a black line for its spread from period to period; the title says whether lower or higher is better. Right, the grey box: the gap (first model minus second model, GB = gradient boosting), its 90% range from the 2,000 replays, and the three chances: first better, practically the same (the gap is within ±2% of the better score), second better. "Check in 3-period blocks" gives the same three chances when neighbouring periods are drawn together. The bold line is the verdict. The last line counts the periods won, with ✓ if the final test agrees on who is better (✗ if not). [📖 Words explained](#words-explained)*
 
 > **🛠 What this study teaches:** gradient boosting misses by about {{m:G|MAE|u0}} units per store, product family and day, the weekday average by {{m:W|MAE|u0}}, Prophet by {{m:P|MAE|u0}}. {{v:MAE}}
 >
@@ -351,7 +370,7 @@ MAPE works out the percentage miss for each store, product family and day (each 
 
 > **🛠 What this study teaches:** the same gradient boosting forecast is {{m:G|WAPE|pct0}} wrong on WAPE and {{m:G|MAPE|pct0}} wrong on MAPE, because small rows now count as much as big ones. {{v:MAPE}} Outside the card, Prophet's gap to gradient boosting is much smaller here (its MAPE is {{x:mape_gap}}) than on WAPE: its worst misses sit on a few big sellers, and MAPE gives those rows no extra weight.
 >
-> **📘 What this metric teaches in general:** use MAPE only when no series is close to zero. Percentage errors can be infinite or undefined when sales are zero, and an error measured against a simple rule's error (a scaled error, MASE) was proposed as the standard for comparing many series [ref. 7]. This study keeps MAPE only on days with sales, for that reason.
+> **📘 What this metric teaches in general:** use MAPE only when no series is close to zero. Percentage errors can be infinite or undefined when sales are zero [ref. @hewamalage2023], and an error measured against a simple rule's error (a scaled error, MASE) was proposed as the standard for comparing many series [ref. @hyndman2006]. This study keeps MAPE only on days with sales, for that reason.
 >
 > **⚠️ Watch out:** when someone quotes a percentage error, ask which one.
 
@@ -375,7 +394,7 @@ RMSLE is like RMSE, but it compares proportions instead of units (it works on a 
 >
 > **⚠️ Watch out:** {{m:G|RMSLE|d2}} has no everyday meaning, so it is hard to explain to a manager. Report it next to WAPE.
 
-> **💼 For managers and business teams:** RMSLE is useful to the data team but hard to explain. Ask for it next to WAPE, never alone, because it can make a big failure look small.
+> **💼 For managers and business teams:** RMSLE is useful to the data team but hard to explain. Ask for it next to WAPE, never alone.
 
 ### 📘 3.7 R²
 
@@ -389,7 +408,7 @@ Gradient boosting scores about {{m:G|R2|d2}}. That sounds excellent, until you c
 {{for:ds}}
 {{c:r2}}
 
-*Same card layout as in section 3.1. Higher is better, and 1 is perfect. [📖 Words explained](#words-explained)*
+*Same card layout as in section 3.1. For R², higher is better, and 1 is perfect. [📖 Words explained](#words-explained)*
 
 > **🛠 What this study teaches:** R² is high because stores and products differ hugely in size, and knowing the size already explains most of the variation. Prophet shows the other end: in its worst period R² falls far below zero, so its average over the year is {{m:P|R2|d1}}. The card compares gradient boosting with the weekday average: {{v:R2}}
 >
@@ -405,9 +424,11 @@ Gradient boosting scores about {{m:G|R2|d2}}. That sounds excellent, until you c
 
 *Each panel is one metric for three models. Bar = average of the 13 periods, whisker = ± spread, hollow circle = final test. A bar far longer than the others is cut (white strokes), with its true value written. Lower is better, and for bias closer to zero is better. [📖 Words explained](#words-explained)*
 
-## 📘 4. Predicting a range
+{{student:s3}}
 
-{{gist:A range is only useful if it is honest: an 80% range should catch the truth about 8 times in 10 (coverage). Once it is honest, pinball loss tells which model sets the edge you would plan up to [ref. 8].}}
+## 📘 4. Range scores: when you predict a range
+
+{{gist:A range is only useful if it is honest: an 80% range should catch the truth about 8 times in 10 (coverage). Once it is honest, pinball loss tells which model sets the edge you would plan up to [ref. @gneiting2007].}}
 
 So far each forecast was a single number. Section 4 asks: can we trust the range around it? A good forecast also says how sure it is: "between 80 and 120 units". Three of the models come with a range that should contain the real value 80% of the time (an 80% prediction interval).
 
@@ -429,7 +450,7 @@ The ranges are scored on all 13 periods, like every other metric. Gradient boost
 
 > **🛠 What this study teaches:** no range is exactly honest. Prophet's catches {{m:P|coverage_sold|pct1}} of real sales, so it is too narrow. Gradient boosting's catches {{m:G|coverage_sold|pct1}} and ETS's {{m:E|coverage_sold|pct1}}, so both are too wide. Among the three models shown, gradient boosting is the closest to 80%, and the result is steady from period to period (± {{s:G|coverage_sold|pct1}}).
 >
-> **📘 What this metric teaches in general:** use coverage to check whether a range is honest: an 80% range should catch about 80%. The standard aim is to make a range as narrow as possible, on the condition that it is honest [ref. 8]. That is the order used here, coverage first and pinball loss second.
+> **📘 What this metric teaches in general:** use coverage to check whether a range is honest: an 80% range should catch about 80%. The standard aim is to make a range as narrow as possible, on the condition that it is honest [ref. @gneiting2007]. That is the order used here, coverage first and pinball loss second.
 >
 > **⚠️ Watch out:** coverage alone is easy to cheat. "Between zero and a million" is almost always right and never useful.
 
@@ -439,7 +460,7 @@ The ranges are scored on all 13 periods, like every other metric. Gradient boost
 
 {{short:Pinball loss answers "how well is one edge of the range set?". Use it to compare ranges once you know they are honest.}}
 
-Pinball loss scores one edge of the range. Take the upper edge: the level sales should stay below 90% of the time (P90, the 90% quantile). Here each unit of sales above the edge costs nine times as much as each unit of empty space below it. That rewards an edge that is high enough, but not needlessly high.
+Pinball loss scores one edge of the range [ref. @hong2016]. Take the upper edge: the level sales should stay below 90% of the time (P90, the 90% quantile). Here each unit of sales above the edge costs nine times as much as each unit of empty space below it. That rewards an edge that is high enough, but not needlessly high.
 
 {{plain:Over the year, gradient boosting sets the top of its range much better than the other two.}}
 {{for:ds}}
@@ -455,9 +476,11 @@ Pinball loss scores one edge of the range. Take the upper edge: the level sales 
 
 > **💼 For managers and business teams:** Once a range is honest, pinball loss tells you which model sets the edge better. That edge is what you would order up to when running out is expensive.
 
-## 📘 5. Predicting yes or no
+{{student:s4}}
 
-{{gist:Many decisions are a yes or a no, such as an alarm for a surge. Count the four outcomes, read precision and recall together, and let the prices of a false alarm and a missed surge set the cut-off [ref. 9]. Judge the alarm by the money it earns (net gain), not by how often it is right.}}
+## 📘 5. Yes-or-no scores: when you predict an event
+
+{{gist:Many decisions are a yes or a no, such as an alarm for a surge. Count the four outcomes, read precision and recall together, and let the prices of a false alarm and a missed surge set the cut-off [ref. @hand2009]. Judge the alarm by the money it earns (net gain), not by how often it is right.}}
 
 So far the models predicted numbers and ranges. Section 5 asks: can we also answer a yes or no question, such as "will demand surge?"
 
@@ -504,7 +527,7 @@ Each of the next five metrics reads these four outcomes in a different way.
 
 {{short:Accuracy answers "how often is the answer right?". It misleads when the event you care about is rare.}}
 
-Accuracy is the share of all answers that are right, alarms and non-alarms together.
+Accuracy is the share of all answers that are right, alarms and non-alarms together. When one answer is rare, accuracy and the F1 score can give misleading results [ref. @chicco2020], and the curve of precision against recall tells more than the ROC curve [ref. @saito2015].
 
 {{plain:Gradient boosting gives more right answers than Prophet, but barely more than a rule that always says "no surge".}}
 {{for:ds}}
@@ -538,7 +561,7 @@ Precision answers one question: of all alarms, how many were real surges? TP ÷ 
 >
 > **⚠️ Watch out:** never quote precision without recall. A model that raises one safe alarm a month can score 100%.
 
-> **💼 For managers and business teams:** Precision answers "when the alarm rings, can I trust it?". It matters most when acting on an alarm is costly.
+> **💼 For managers and business teams:** precision matters most when acting on an alarm is costly. Ask for it whenever a false alarm costs real money.
 
 ### 📘 5.4 Recall
 
@@ -558,7 +581,7 @@ Recall answers the opposite question: of all real surges, how many did we catch?
 >
 > **⚠️ Watch out:** you can reach 100% recall by raising the alarm every time. Always read it next to precision.
 
-> **💼 For managers and business teams:** Recall answers "how many real surges did we catch?". Always ask for precision and recall together, because each one alone is easy to game.
+> **💼 For managers and business teams:** ask for recall and precision together, because each one alone is easy to game.
 
 ### 📘 5.5 F1
 
@@ -570,7 +593,7 @@ F1 is one number that combines precision and recall (their harmonic mean). It is
 {{for:ds}}
 {{c:f1}}
 
-*Same card layout as in section 3.1. Higher is better, and 1 is perfect. [📖 Words explained](#words-explained)*
+*Same card layout as in section 3.1. For F1, higher is better, and 1 is perfect. [📖 Words explained](#words-explained)*
 
 > **🛠 What this study teaches:** Prophet scores {{m:P|F1|d3}}, gradient boosting {{m:G|F1|d3}}. {{v:F1}} Two very different alarm systems, one with better alarms and one with more catches, get almost the same F1. The single number hides the choice you have to make.
 >
@@ -644,7 +667,7 @@ The cut-off is a dial. Raise it and the alarms get safer (precision goes up) but
 
 > **🛠 What this study teaches:** the best cut-off for money is not the best for F1, and neither is 50%. At 50% this classifier is more accurate ({{x:cls_acc50}}) than both sales forecasts, but it catches only {{x:cls_rec50}} of the surges.
 >
-> **📘 What this metric teaches in general:** the cut-off is a business choice, not a statistical constant. AUC judges the ranking before any cut-off is chosen.
+> **📘 What this metric teaches in general:** the cut-off is a business choice, not a statistical constant: the best one depends on the ratio of the two error costs [ref. @hand2009]. AUC judges the ranking before any cut-off is chosen.
 >
 > **💡 Tip:** use a sales forecast plus a surge line when you need the quantity anyway, or when the surge line changes often (you can move it without training again). Use a classifier when the yes/no decision matters most and you have many past examples.
 
@@ -678,7 +701,7 @@ Net gain = true positives × €20 − false positives × €10, measured agains
 
 **false-alarm cost ÷ (false-alarm cost + gain of a caught surge)**
 
-Here a false alarm costs €10 and a caught surge gains €20, so that is 10 ÷ 30 = **33%**. This is a known result. Once the two prices are set, and the model's percentages match reality (it is calibrated), the best cut-off follows from the prices alone [ref. 9].
+Here a false alarm costs €10 and a caught surge gains €20, so that is 10 ÷ 30 = **33%**. This is a known result. Once the two prices are set, and the model's percentages match reality (it is calibrated [ref. @vancalster2019]), the best cut-off follows from the prices alone [ref. @hand2009].
 
 **💡 One idea, seen from both sides.** The alarm cut-off is false-alarm cost ÷ (false-alarm cost + gain of a caught surge). The gain you miss without an alarm plays the part of the shortage cost. The cost level in section 6.2 is shortage cost ÷ (shortage cost + leftover cost). The two add up to 100%.
 
@@ -709,7 +732,7 @@ For the classifier, the simple formula lands close to the peak each time:
 
 The formula works because this classifier's percentages are close to reality (step 6 of the recipe). A forecast such as "20% above usual" is not a probability, so for the sales models you have to search for the best surge line.
 
-Now compare the three models, each with its best cut-off (for the sales models: the best surge line). The chart uses these best choices, so its numbers differ slightly from the ones above:
+Now compare the three models, each with its best cut-off, which for the sales models means the best surge line. The chart uses these best choices, so its numbers differ slightly from the ones above:
 
 {{for:biz}}
 ![Net gain for three prices of a false alarm](metrics-net.png)
@@ -719,7 +742,7 @@ Now compare the three models, each with its best cut-off (for the sales models: 
 {{for:both}}
 {{c:net5,net10,net20}}
 
-*Same card layout as in section 3.1. Net gain in euros per 28 days, higher is better. No chances are computed here, because the classifier's scores were not saved per series. [📖 Words explained](#words-explained)*
+*Same card layout as in section 3.1. Net gain in euros per 28 days, higher is better. No chances are computed here, as in section 5.6. [📖 Words explained](#words-explained)*
 
 > **🛠 What this study teaches:** the classifier earns most on average at all three prices, over the year and in the final test. It also sees newer sales than the sales models (section 5.7), so this is not a fair race between model types, and I name no winner. The cut-offs were chosen on the same 13 periods, which flatters them a little. {{x:walk_forward_sentence}} In the final test the classifier and gradient boosting earned less than their yearly average at every price. {{x:test_surges_sentence}}
 >
@@ -733,11 +756,13 @@ Now compare the three models, each with its best cut-off (for the sales models: 
 
 Further reading: [cost-sensitive classification and decision thresholds](https://scikit-learn.org/stable/modules/classification_threshold.html) (scikit-learn).
 
-> **💼 For managers and business teams:** {{domain:mgr_netgain}}Judge an alarm by the money it earns, not by how often it is right. Here the more accurate cut-off was not the more profitable one. So give the data team your best guess of the prices, even a rough one.{{/domain}}
+> **💼 For managers and business teams:** {{domain:mgr_netgain}}Judge an alarm by the money it earns, not by how often it is right. So give the data team your best guess of the prices, even a rough one.{{/domain}}
 
-## 📘 6. From forecast to decision: what mistakes cost
+{{student:s5}}
 
-{{gist:When running short and having too much cost different amounts, do not plan for the middle forecast. Plan up to the cost level: shortage cost ÷ (shortage cost + leftover cost) [ref. 10] [ref. 11]. Here that saved {{x:t_saving_pos}} with the tuned model only, and a simple fixed top-up did as well. The prices are assumed.}}
+## 📘 6. Money: what the mistakes cost
+
+{{gist:When running short and having too much cost different amounts, do not plan for the middle forecast. Plan up to the cost level: shortage cost ÷ (shortage cost + leftover cost) [ref. @arrow1951] [ref. @qin2011] [ref. @kourentzes2020]. Here the saving appeared with the tuned model only, and a simple fixed top-up did as well. The prices are assumed.}}
 
 So far the forecasts led to a yes or no. Section 6 asks: what does a wrong quantity cost, and where should we aim when we order?
 
@@ -772,7 +797,7 @@ The order-cost numbers were not run a second time with the history from June 201
 
 ### 📘 6.2 {{domain:rule_title}}The newsvendor rule{{/domain}}
 
-This section shows where to aim when you order. When a shortage and a leftover cost different amounts, the best order is not the middle of the range but another level in it, higher or lower. I call it the **cost level** (the newsvendor critical ratio [ref. 10]):
+This section shows where to aim when you order. When a shortage and a leftover cost different amounts, the best order is not the middle of the range but another level in it, higher or lower. I call it the **cost level** (the newsvendor critical ratio; the principle goes back to [ref. @arrow1951], and [ref. @qin2011] reviews the problem):
 
 **cost level = shortage cost ÷ (shortage cost + leftover cost)**
 
@@ -790,7 +815,7 @@ The chart checks this rule on the data. For each price scenario I trained gradie
 
 The data has no prices, so I assumed some, in three scenarios. In the middle one, fresh food has a shortage cost of €0.30 and a leftover cost of €0.70 per unit (level 30%).
 
-The cost claim covers **fresh food only**. There a leftover really is lost after one period, which is what the rule assumes [ref. 10]. Long-lasting goods are left out of the claim: their leftovers are sold on later days, so a one-period cost overstates both their cost and the saving.{{/domain}}
+The cost claim covers **fresh food only**. There a leftover really is lost after one period, which is what the rule assumes [ref. @qin2011]. Long-lasting goods are left out of the claim: their leftovers are sold on later days, so a one-period cost overstates both their cost and the saving.{{/domain}}
 
 The cost question is asked twice: for **gradient boosting with default settings**, and for the **tuned** version, the winner of section 2.4. The cost level gets two opponents:
 
@@ -820,7 +845,7 @@ The top-up was picked with hindsight: for each period it was tuned on the other 
 
 {{x:cost_verdict_sentences}} The tuned settings were chosen on these same 13 periods, so the tuned figures are optimistic.
 
-**Why the textbook rule did not clearly win.** In theory the cost level is the best order [ref. 10]. In practice it needs a model that is right about one edge of the range. An edge is harder to learn than the middle. With default settings, the model trained for the 30% level went badly wrong in the period after Christmas, and that one period decides the average. The tuned model's 30% level was steadier, and there the cost level clearly beat the middle forecast. Against the flat markup the cost level was never clearly ahead: a markup leans on the steadier middle forecast and only shifts it. A fairer "clever" opponent would be a cost level that is corrected on past periods, the way the markup is. I did not build one.
+**Why the textbook rule did not clearly win.** In theory the cost level is the best order [ref. @arrow1951]. In practice it needs a model that is right about one edge of the range, and published work learns the order level directly from data with machine learning [ref. @huber2019]. An edge is harder to learn than the middle. With default settings, the model trained for the 30% level went badly wrong in the period after Christmas, and that one period decides the average. The tuned model's 30% level was steadier, and there the cost level clearly beat the middle forecast. Against the flat markup the cost level was never clearly ahead: a markup leans on the steadier middle forecast and only shifts it. A fairer "clever" opponent would be a cost level that is corrected on past periods, the way the markup is. I did not build one.
 
 > **🔬 For data scientists and analysts: the cost comparison in detail.**
 >
@@ -832,7 +857,7 @@ The top-up was picked with hindsight: for each period it was tuned on the other 
 >
 > **Does "order at the 30% level" really land at 30%?** {{x:cost_calibration}}
 
-> **📘 What this metric teaches in general:** when errors cost different amounts, the middle forecast is the wrong order. But test the textbook rule against the simple rule your planners already use, over a full year, before you replace it. A more accurate forecast does not always give better stock results, because forecast errors do not translate into stock results in a straight line [ref. 11].
+> **📘 What this metric teaches in general:** when errors cost different amounts, the middle forecast is the wrong order. But test the textbook rule against the simple rule your planners already use, over a full year, before you replace it. A more accurate forecast does not always give better stock results, because forecast errors do not translate into stock results in a straight line [ref. @kourentzes2020].
 >
 > **⚠️ Watch out:** the prices are my assumptions, not measurements. Prophet gives only three levels (P10, P50 and P90). So its cost level is an estimate from that range, and that range is too narrow (section 4.1). I chose on the 13 periods only. As a check, {{x:test_rule}}.
 
@@ -846,7 +871,6 @@ How much the cost level saves depends on your prices. When a shortage and a left
 
 {{domain:your_ratio}}{{/domain}}
 
-Further reading: [the newsvendor model](https://en.wikipedia.org/wiki/Newsvendor_model).
 
 > **💼 For managers and business teams:** {{domain:mgr_rule}}When waste and empty shelves cost different amounts, do not simply order the middle forecast. But before you switch to the textbook rule, test it for a full year against the simple markup your planners already use.{{/domain}}
 
@@ -863,6 +887,8 @@ Back to the question from the start: train for error, for a yes or no, or for th
 Training for the decision helped for the alarm. For the order it helped only with a well-tuned model, and a simple correction of the error-trained forecast did as well. So choose the target from the decision, and then test the direct way against the simple way.
 
 > **💼 For managers and business teams:** {{domain:mgr_decision}}Start from the decision, not from the model. Ask the data team to show that the clever way beats the simple way on your own data before you invest in it.{{/domain}}
+
+{{student:s6}}
 
 ## 📘 7. The metrics at a glance
 
@@ -907,7 +933,9 @@ TP = correct alarm, FP = false alarm, FN = missed event, TN = correctly no alarm
 
 No row in these tables is "the best metric". A good set is often small: one for size, one for direction, and one for cost. For a store that could be WAPE, bias and pinball loss.
 
-## ⚠️ 8. What these numbers do not prove
+{{student:s7}}
+
+## ⚠️ 8. Limits: what these numbers do not prove
 
 {{gist:Treat the results as a tested method, not as a promise: one data set, a winner rule written after a first look, 13 overlapping periods and invented prices. Redo the money part with your own prices and data.}}
 
@@ -918,7 +946,7 @@ How far can you trust these results? Not blindly. The main reasons, in plain wor
 - **Thirteen periods are still few**, and they overlap. The chances in this guide are probably a little too sure.
 - **Tuning was judged on the same periods that chose the settings**, and the two models did not get equal tuning effort.
 - **All prices are invented.** The €20 and €10 for the alarms and the shortage and leftover costs are my assumptions. The euro results show the method, not real profit.
-- {{domain:limit_demand8}}**Sales are not demand.** If a shelf was empty, we do not see what customers wanted, so shortages are under-counted.{{/domain}}
+- {{domain:limit_demand8}}**Sales are not demand.** If a shelf was empty, we do not see what customers wanted, so shortages are under-counted [ref. @fildes2022].{{/domain}}
 - **The final test is one period, and I had seen it before.** Treat all scores as practice tests, not as a final exam.
 
 {{domain:not_transfer}}{{/domain}}
@@ -940,7 +968,7 @@ How far can you trust these results? Not blindly. The main reasons, in plain wor
    - For a yes/no: alarm when the chance is above false-alarm cost ÷ (false-alarm cost + missed-event cost), and score it with net gain.
 4. **Compare with a simple baseline.**
 5. **Only then compare models.** Use rolling cross-validation on several periods, report the gap with its range, and fix in advance how small a gap is "practically the same".
-6. **Check the choice once on a final test.**
+6. **Judge the choice once, on the final test.**
 
 {{domain:other_fields}}| Field | Running short or missing costs… | Too much or a false alarm costs… | Number or yes/no? |
 |---|---|---|---|
@@ -987,7 +1015,7 @@ Data: [Kaggle, Store Sales – Time Series Forecasting](https://www.kaggle.com/c
 
 ## 🔬 11. How research does it: methods and references
 
-{{gist:Most standard checks from forecasting research were done here: rolling tests [ref. 1], paired comparisons [ref. 2] [ref. 3] [ref. 4], chances instead of a plain yes or no [ref. 5] [ref. 6], and scores matched to costs [ref. 9]. Still open: a rule fixed before any score is seen. The full list of sources follows.}}
+{{gist:Most standard checks from forecasting research were done here: rolling tests [ref. @tashman2000], paired comparisons [ref. @demsar2006] [ref. @diebold1995] [ref. @harvey1997], chances instead of a plain yes or no [ref. @benavoli2017] [ref. @lakens2017], and scores matched to costs [ref. @hand2009]. Sections 11.1 to 11.3 show what published studies report. Still open: a rule fixed before any score is seen.}}
 
 How does published research answer the questions of this guide? Here are the standard methods, what each one says, and how far this study follows it.
 
@@ -999,19 +1027,50 @@ How does published research answer the questions of this guide? Here are the sta
 
 **Added in this version:** 13 periods over a full year instead of three; exponential smoothing as a third model and tuned settings for two; a winner rule with a rank test, a correction for many comparisons and a block bootstrap; the Diebold–Mariano test; a split by families with near-empty months. **Still open:** a rule registered before any score is seen, resampling whole stores instead of series, demand instead of sales, and a stock model with carryover.
 
+### 🔬 11.1 The metric sheet: what published studies did with these metrics
+
+Pick a published study. The table lists every metric of this guide and shows, for that study, the baseline it was compared with, the value it reported, what the value means and what the authors concluded. A metric the study did not use says so. Each study is a paper in a journal; the values come from the paper itself, with the table or page where they stand.
+
+{{evidence:sheet}}
+
+### 🔬 11.2 What is a good value? It depends on the use case
+
+There is no good value in general. The table shows real numbers from the studies above, next to this study's own result. The rows use different scores, horizons and levels of detail, so they are not sorted, and one row cannot be set against another.
+
+{{evidence:good}}
+
+### 🔬 11.3 The competitions: judged by which metric, and what did the winners reach?
+
+Forecasting competitions show which score decides who wins. The table covers the competitions whose journal paper could be read in full; M4 and the M5 uncertainty competition are left out because their papers could not be read in full. None of the judging scores says what a miss costs a business, which is what section 6 adds.
+
+{{evidence:comps}}
+
 **References**
 
-1. Tashman, L. J. (2000). [Out-of-sample tests of forecasting accuracy: an analysis and review](https://doi.org/10.1016/S0169-2070(00)00065-0). *International Journal of Forecasting*, 16(4), 437–450.
-2. Demšar, J. (2006). [Statistical comparisons of classifiers over multiple data sets](https://www.jmlr.org/papers/v7/demsar06a.html). *Journal of Machine Learning Research*, 7, 1–30.
-3. Diebold, F. X., and Mariano, R. S. (1995). [Comparing predictive accuracy](https://econpapers.repec.org/RePEc:bes:jnlbes:v:13:y:1995:i:3:p:253-63). *Journal of Business & Economic Statistics*, 13(3), 253–263.
-4. Harvey, D., Leybourne, S., and Newbold, P. (1997). [Testing the equality of prediction mean squared errors](https://doi.org/10.1016/S0169-2070(96)00719-4). *International Journal of Forecasting*, 13(2), 281–291.
-5. Benavoli, A., Corani, G., Demšar, J., and Zaffalon, M. (2017). [Time for a change: a tutorial for comparing multiple classifiers through Bayesian analysis](https://www.jmlr.org/papers/v18/16-305.html). *Journal of Machine Learning Research*, 18(77).
-6. Lakens, D. [Equivalence testing and interval hypotheses](https://lakens.github.io/statistical_inferences/09-equivalencetest.html). In *Improving Your Statistical Inferences* (online textbook, not peer reviewed).
-7. Hyndman, R. J., and Koehler, A. B. (2006). [Another look at measures of forecast accuracy](https://doi.org/10.1016/j.ijforecast.2006.03.001). *International Journal of Forecasting*, 22(4), 679–688.
-8. Gneiting, T., Balabdaoui, F., and Raftery, A. E. (2007). [Probabilistic forecasts, calibration and sharpness](https://ideas.repec.org/a/bla/jorssb/v69y2007i2p243-268.html). *Journal of the Royal Statistical Society: Series B*, 69(2), 243–268.
-9. Elkan, C. (2001). [The foundations of cost-sensitive learning](https://ijcai.org/proceedings/2001/133). *Proceedings of IJCAI 2001*, 973–977.
-10. [Newsvendor model](https://en.wikipedia.org/wiki/Newsvendor_model), Wikipedia (encyclopedia entry, not peer reviewed).
-11. Kourentzes, N., Trapero, J. R., and Barrow, D. K. (2020). [Optimising forecasting models for inventory planning](https://doi.org/10.1016/j.ijpe.2019.107597). *International Journal of Production Economics*, 225, 107597.
+1. @tashman2000 Tashman, L. J. (2000). [Out-of-sample tests of forecasting accuracy: an analysis and review](https://doi.org/10.1016/S0169-2070(00)00065-0). *International Journal of Forecasting*, 16(4), 437–450.
+2. @gneiting2011 Gneiting, T. (2011). [Making and evaluating point forecasts](https://doi.org/10.1198/jasa.2011.r10138). *Journal of the American Statistical Association*, 106(494), 746–762.
+3. @hewamalage2023 Hewamalage, H., Ackermann, K., and Bergmeir, C. (2023). [Forecast evaluation for data scientists: common pitfalls and best practices](https://doi.org/10.1007/s10618-022-00894-5). *Data Mining and Knowledge Discovery*, 37(2), 788–832.
+4. @demsar2006 Demšar, J. (2006). [Statistical comparisons of classifiers over multiple data sets](https://www.jmlr.org/papers/v7/demsar06a.html). *Journal of Machine Learning Research*, 7, 1–30.
+5. @diebold1995 Diebold, F. X., and Mariano, R. S. (1995). [Comparing predictive accuracy](https://econpapers.repec.org/RePEc:bes:jnlbes:v:13:y:1995:i:3:p:253-63). *Journal of Business & Economic Statistics*, 13(3), 253–263.
+6. @harvey1997 Harvey, D., Leybourne, S., and Newbold, P. (1997). [Testing the equality of prediction mean squared errors](https://doi.org/10.1016/S0169-2070(96)00719-4). *International Journal of Forecasting*, 13(2), 281–291.
+7. @benavoli2017 Benavoli, A., Corani, G., Demšar, J., and Zaffalon, M. (2017). [Time for a change: a tutorial for comparing multiple classifiers through Bayesian analysis](https://www.jmlr.org/papers/v18/16-305.html). *Journal of Machine Learning Research*, 18(77).
+8. @lakens2017 Lakens, D. (2017). [Equivalence tests: a practical primer for t tests, correlations, and meta-analyses](https://doi.org/10.1177/1948550617697177). *Social Psychological and Personality Science*, 8(4), 355–362.
+9. @hyndman2006 Hyndman, R. J., and Koehler, A. B. (2006). [Another look at measures of forecast accuracy](https://doi.org/10.1016/j.ijforecast.2006.03.001). *International Journal of Forecasting*, 22(4), 679–688.
+10. @gneiting2007 Gneiting, T., Balabdaoui, F., and Raftery, A. E. (2007). [Probabilistic forecasts, calibration and sharpness](https://ideas.repec.org/a/bla/jorssb/v69y2007i2p243-268.html). *Journal of the Royal Statistical Society: Series B*, 69(2), 243–268.
+11. @hong2016 Hong, T., Pinson, P., Fan, S., Zareipour, H., Troccoli, A., and Hyndman, R. J. (2016). [Probabilistic energy forecasting: Global Energy Forecasting Competition 2014 and beyond](https://doi.org/10.1016/j.ijforecast.2016.02.001). *International Journal of Forecasting*, 32(3), 896–913.
+12. @chicco2020 Chicco, D., and Jurman, G. (2020). [The advantages of the Matthews correlation coefficient (MCC) over F1 score and accuracy in binary classification evaluation](https://doi.org/10.1186/s12864-019-6413-7). *BMC Genomics*, 21, 6.
+13. @saito2015 Saito, T., and Rehmsmeier, M. (2015). [The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets](https://doi.org/10.1371/journal.pone.0118432). *PLoS ONE*, 10(3), e0118432.
+14. @vancalster2019 Van Calster, B., McLernon, D. J., van Smeden, M., Wynants, L., and Steyerberg, E. W. (2019). [Calibration: the Achilles heel of predictive analytics](https://doi.org/10.1186/s12916-019-1466-7). *BMC Medicine*, 17, 230.
+15. @hand2009 Hand, D. J. (2009). [Measuring classifier performance: a coherent alternative to the area under the ROC curve](https://doi.org/10.1007/s10994-009-5119-5). *Machine Learning*, 77(1), 103–123.
+16. @arrow1951 Arrow, K. J., Harris, T., and Marschak, J. (1951). [Optimal inventory policy](https://www.jstor.org/stable/1906813). *Econometrica*, 19(3), 250–272.
+17. @qin2011 Qin, Y., Wang, R., Vakharia, A. J., Chen, Y., and Seref, M. M. H. (2011). [The newsvendor problem: review and directions for future research](https://doi.org/10.1016/j.ejor.2010.11.024). *European Journal of Operational Research*, 213(2), 361–374.
+18. @huber2019 Huber, J., Müller, S., Fleischmann, M., and Stuckenschmidt, H. (2019). [A data-driven newsvendor problem: from data to decision](https://doi.org/10.1016/j.ejor.2019.04.043). *European Journal of Operational Research*, 278(3), 904–915.
+19. @kourentzes2020 Kourentzes, N., Trapero, J. R., and Barrow, D. K. (2020). [Optimising forecasting models for inventory planning](https://doi.org/10.1016/j.ijpe.2019.107597). *International Journal of Production Economics*, 225, 107597.
+20. @fildes2022 Fildes, R., Ma, S., and Kolassa, S. (2022). [Retail forecasting: research and practice](https://doi.org/10.1016/j.ijforecast.2019.06.004). *International Journal of Forecasting*, 38(4), 1283–1318.
+21. @lim2021 Lim, B., Arık, S. Ö., Loeff, N., and Pfister, T. (2021). [Temporal Fusion Transformers for interpretable multi-horizon time series forecasting](https://doi.org/10.1016/j.ijforecast.2021.03.012). *International Journal of Forecasting*, 37(4), 1748–1764.
+22. @m5 Makridakis, S., Spiliotis, E., and Assimakopoulos, V. (2022). [M5 accuracy competition: results, findings, and conclusions](https://doi.org/10.1016/j.ijforecast.2021.11.013). *International Journal of Forecasting*, 38(4), 1346–1364.
+23. @ban2019 Ban, G.-Y., and Rudin, C. (2019). [The big data newsvendor: practical insights from machine learning](https://doi.org/10.1287/opre.2018.1757). *Operations Research*, 67(1), 90–108.
+24. @syntetos2015 Syntetos, A. A., Babai, M. Z., and Gardner, E. S. (2015). [Forecasting intermittent inventory demands: simple parametric methods vs. bootstrapping](https://doi.org/10.1016/j.jbusres.2015.03.034). *Journal of Business Research*, 68(8), 1746–1752.
 
 ## 🔬 12. For data scientists and analysts: full tables, more checks, all limits
 
@@ -1053,16 +1112,16 @@ The split by families is a rough tool. {{x:gap_lines_sentence}} The second run i
 
 - **The start of the history decides how big Prophet's loss is.** With the 779-day history Prophet breaks down; with a history from June 2015 it matches gradient boosting with default settings (section 2.5). The months that cause this look like sales that were not recorded. I kept them as data and show both runs. The line for "near-empty" in the family split (a month below 60% of the usual month) is my choice, and the split's answer moves with it.
 - **The winner rule is post-hoc.** I wrote it after I had seen a first table of yearly scores. The zone (2%), the number of draws and the random seed were fixed earlier, and the rule uses one main metric. With the Diebold–Mariano test as the gate, no single winner would be named (section 2.4).
-- **Thirteen periods are more than three, and still few.** Neighbouring periods share most of their training days, and series of one product family move together. The block bootstrap and the family bootstrap cover part of that. The chances are shares of bootstrap draws, and they are probably too sure. The rank tests come from a reference about independent data sets [ref. 2], which these periods are not, and the candidate is picked on the same data that then tests it.
+- **Thirteen periods are more than three, and still few.** Neighbouring periods share most of their training days, and series of one product family move together. The block bootstrap and the family bootstrap cover part of that. The chances are shares of bootstrap draws, and they are probably too sure. The rank tests come from a reference about independent data sets [ref. @demsar2006], which these periods are not, and the candidate is picked on the same data that then tests it.
 - **Tuning used the same 13 periods, and the effort was not equal.** {{x:tuning_effort_sentence}} The yearly scores of the tuned models are too good by an unknown amount. The final test is the fair number for them, and it is one period.
-- **The final test is one period, and I had seen it before.** Its history length gave the 779 days, and the default settings of both main models come from the first version of this study, which looked at it. No model was trained on the days it was scored on. Treat all scores as development backtests, not as a final exam.
+- **The final test was not unseen.** It is one period, its history length gave the 779 days, and the default settings of both main models come from the first version of this study, which looked at it. No model was trained on the days it was scored on. Treat all scores as development backtests, not as a final exam.
 - **The models do not get the same treatment in every detail.** Around the earthquake of April 2016 each model handles the unusual weeks in its own way, as in the first version of the study. ETS chooses its own form and gets no holidays and no promotions.
 - **Closed days are scored as zero sales.** Section 12.2 gives the size of this. Dropping those days does not change the winner, but it lowers every model's error.
 - **The cost sections use the 779-day history only.** The models trained for single order levels were not run a second time with the history from June 2015. So the year-long cost gap between Prophet and gradient boosting in section 6 is a result about that history, and the final test points the other way.
 - {{domain:limit_promo}}**Promotions known in advance.** All models that use promotions were given the real promotion calendar for all 28 days, while a store would usually know only part of it. They probably look more accurate than they would in a store.{{/domain}}
 - {{domain:limit_demand12}}**Sales, not demand.** If a shelf was empty, we do not see what customers wanted. "Too many" and "too few" are errors against sales, so shortages are under-counted, and the cost of ordering low (as the 30% cost level does) is probably understated.{{/domain}}
 - The €20, €10 and other prices are invented, and equal for every product, as are the shortage and leftover costs in section 6. The 20% surge line, the 10-unit minimum and the 56-day rule for new stores are my choices too. "Usual sales" for a surge are the four weeks before the period starts, also for its last days, so late surges include some seasonal drift. The net gains show the method, not real profit.
-- **Cut-offs and markups were chosen with hindsight.** The alarm cut-offs were chosen on all 13 periods, and each period's flat markup was tuned on the other twelve, later ones included. For the cut-off I checked the size of this. {{x:walk_forward_sentence}}
+- **Cut-offs and markups were chosen with hindsight.** The alarm cut-offs were chosen on all 13 periods, and each period's flat markup was tuned on the other twelve, later ones included. For the cut-off I checked the size of this, and the result is in section 5.8.
 - The classifier sees the most recent four weeks of sales for every day ahead. The gradient boosting sales model uses, for each day, only sales that are at least 28 days old. Part of the classifier's lead may come from that, not from being a classifier.
 - **The order levels drift, and they cross.** Over the year the model trained for the 30% level landed close to 30%. In the final test it landed at about 37%. The levels are trained one by one, so on some rows a lower level lies above a higher one. And Prophet's tuned markup sits at the lowest value I allowed in most periods, so a wider search could change its cost.
 - **No carryover model.** The order costs treat every period on its own: what is left over is counted as lost. That is why the cost claim covers fresh food only; for long-lasting goods a stock model with carryover would give smaller costs and smaller savings.

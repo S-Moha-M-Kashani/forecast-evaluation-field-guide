@@ -9,7 +9,6 @@
 /*__CSS_VARS__*/
 /*__NAV_CSS__*/
 /*__FOLD_CSS__*/
-:root{color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font)}
 main{max-width:1240px;margin:0 auto;padding:28px 16px 48px}
@@ -45,7 +44,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}
 th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 th{color:#fff;background:var(--th);font-weight:600;font-size:12px}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
-td.best{background:#dff3e8;font-weight:700}
+td.best{background:var(--best);font-weight:700}
 tr.test td{border-top:2px solid var(--warm)}tr.mean td{font-weight:700;background:var(--bg)}
 td.na{color:var(--muted)}
 .note{color:var(--muted);font-size:13px;margin-top:8px}
@@ -212,6 +211,7 @@ function render() {
 $("store").onchange = $("family").onchange = render;
 $("h15").onchange = () => { legend(); render(); };
 zoomBar(); render();
+window.onThemeChange = render;  // the charts take the colours of the theme
 </script>
 </body>
 </html>

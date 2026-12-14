@@ -13,13 +13,9 @@ alphabetical order => =
 payday => =
 Store Sales – Time Series Forecasting => =
 forecast-evaluation-field-guide => =
+# in a picture's footnote the data is named as the field's assumed data, the source stays named
+Kaggle Favorita data => assumed insurance data (Kaggle Favorita grocery data as a stand-in)
 
-# ---- the data, named once as a stand-in ----
-real grocery sales (54 stores => real grocery sales as a stand-in for claims (54 stores
-real grocery sales as a stand-in for claims (54 stores => =
-real grocery sales (54 stores, 1,782 series), used as a stand-in for claims => =
-real grocery sales => grocery sales used as a stand-in for claims
-daily grocery sales from 54 stores in Ecuador => daily grocery sales from 54 stores in Ecuador, read here as incoming claims at 54 claims offices
 grocery sales from 54 stores in Ecuador => =
 
 # ---- people ----
@@ -181,6 +177,9 @@ cost claim => cost finding
 stronger claim => stronger statement
 
 === fix ===
+(?<=[,;] )Assumed(?= \w+-?\w* data \(Kaggle) => assumed
+# words that occur only in pictures
+\bshort (€[\d.]+), left over (€[\d.]+) => backlog \1, idle \2
 \b[Aa]n? an? backlog\b => a backlog
 \b([Aa])n idle capacity\b => \1n idle slot
 \b(a backlog and) an idle-slot cost\b => \1 an idle slot cost
@@ -202,22 +201,23 @@ sellers
 warehouse
 
 === block subtitle ===
-*What should a forecast aim for: a small error, a right yes or no, or the most money? 15 ways to score a forecast (metrics), tested over a full year on 1,782 real series of daily sales that stand in for incoming claims.*
+*Tested over a full year on {{x:n_series}} series of daily incoming claims per claims office and claim type (data assumed {{datanote}}).*
 
 === block banner ===
-> **📌 Read this first: the insurance reading.** The guide was written for grocery retail. This reading tells the same story, with the same numbers, for planning claims-handling capacity: how many handlers a claims office needs on a day. Nothing in the results changes. Only the words do.
+> **📌 About this data: a stand-in for insurance claims.**
 >
-> - **The data is a stand-in.** It is daily grocery sales from 54 stores and 33 product families in Ecuador (Corporación Favorita, Kaggle "Store Sales – Time Series Forecasting"). It was not collected in insurance, and it says nothing about real claims.
-> - **The mapping is an assumption**, made to carry the method over: a store becomes a **claims office**, a product family becomes a **claim type**, and sales become **incoming claims**. The two costs become **idle capacity** (handler time with no claim to work on, the "leftover") and a **backlog** (claims waiting, the "shortage").
-> - **The charts keep their retail labels** (store, sales, leftover, shortage). Read them with the mapping above.
-> - **The prices are assumed too.** For claims handling I use a price ratio of about 4: a claim in the backlog costs about four times an idle handler slot (section 6.2). No real insurer's costs were used.
-> - **This is about handling capacity**, not about reserves or pricing, which are actuarial work.
+> - **What the data really is:** daily grocery sales of a chain in Ecuador (54 stores, 33 product families; Corporación Favorita, Kaggle "Store Sales – Time Series Forecasting").
+> - **How it is used:** for teaching, under the assumption that it is claims data, to plan claims-handling capacity (not reserves or pricing, which are actuarial work). The numbers are the same as in the retail reading; only the words change.
+> - **The mapping (an assumption):** store → claims office, product family → claim type, sales → incoming claims. A leftover → idle capacity (handler time with no claim to work on), a shortage → a backlog (claims waiting).
+> - **The charts use the field's words.** Their numbers are the grocery numbers of the retail reading; only the labels change (claims office, claim type, claims).
+> - **The prices are assumed.** For claims handling I use a price ratio of about 4: a claim in the backlog costs about four times an idle handler slot (section 6.2). No real insurer's costs were used.
+> - **Nothing was measured in insurance.** No result in this reading comes from claims data.
 
 === block who ===
 **Who this is for.** Data scientists who pick metrics, people who build the reports (analytics and BI), claims-operations managers and capacity planners (workforce management) who act on forecasts, and students who are learning evaluation.
 
 === block data ===
-I used this example with my data science students. Here the same idea is applied to real data that stands in for incoming claims: daily grocery sales in 54 stores in Ecuador (read as claims offices), split into 33 product families (read as claim types). That makes 1,782 series: one claims history per claims office and claim type (a time series). Each one is forecast 28 days ahead.
+I used this example with my data science students. Here the same idea is applied to data that I assume to be incoming claims {{datanote}}: every claims office and claim type has its own claims history (a time series), and each one is forecast {{x:horizon}} days ahead.
 
 === block gaps ===
 **Where the history starts.** For the first of the 13 periods, the 779 days of past claims reach back to June 2014. In 2014 and early 2015 the data has months in which whole claim types have almost no recorded claims. In the real grocery data, the fresh-produce family shows about 7,000 units (read as claims) in such a month against about 3.4 million in a normal one. {{x:n_zero_families}} claim types show exactly zero in every one of the 54 claims offices in their lowest month. This looks like claims that were not recorded, not like a quiet month. A gap in a claims system looks the same. But the data cannot tell me which. I left these months as they are. A model in a real company gets the data it gets.
@@ -233,7 +233,7 @@ Why it moves: when idle capacity gets dearer, planning extra hurts more, so the 
 
 The data has no prices, so I assumed some, in three scenarios. In the middle one, same-day claims have a backlog cost of €0.30 and an idle-slot cost of €0.70 per claim (level 30%). This middle scenario was set for food retail, where the stand-in data comes from and leftovers are dear. In claims handling a backlog is more likely to cost more than an idle slot, so the sweep below also shows a price ratio of 4.
 
-The cost finding covers **same-day claims only**. There an idle slot really is lost after one period, which is what the rule assumes [ref. 10]. Claims that can wait are left out of the finding: the work not done today is done on a later day, so a one-period cost overstates both their cost and the saving.
+The cost finding covers **same-day claims only**. There an idle slot really is lost after one period, which is what the rule assumes [ref. @qin2011]. Claims that can wait are left out of the finding: the work not done today is done on a later day, so a one-period cost overstates both their cost and the saving.
 
 === block your_ratio ===
 **At a price ratio of about 4.** For claims handling I assume that a claim left in the backlog costs about four times an idle handler slot, because a waiting claim risks a late settlement and an unhappy policyholder, while an idle slot costs only paid time. This is an assumption, not a measurement. {{x:sweep_at_4}}
@@ -306,12 +306,11 @@ This reading is set in insurance operations, but the method came from retail. **
 **Mini example (illustrative numbers, not from the study).** A claims office plans handler slots for each day. An idle slot costs €30. A claim left in the backlog costs €120, a price ratio of 4. The cost level is 120 ÷ (120 + 30) = 80%, so plan for the number of claims that is not exceeded on 4 days in 5, not for the middle.
 
 === block minute ===
-> - A forecast of incoming claims can be judged in three ways: by its **error**, by a correct **yes or no** (surge day or not), or by the **money** its mistakes cost in backlog and idle handlers. Most teams stop at the first.
-> - I tested seven forecasts on real grocery sales (54 stores, 1,782 series), used as a stand-in for claims, over a full year, 13 test periods in a row.
-> - **By error**, one method wins: gradient boosting (many small decision trees added up), with tuned settings. But the size of the win depends on the data. Change where the past data starts (the training history), and Prophet (a forecasting tool from Meta) is level with gradient boosting at default settings.
-> - **By yes or no** ("will tomorrow be a surge day, so do I call in extra handlers?"), a model trained directly on that question sorts surge days better than both forecasts (AUC {{x:cls_auc}} against {{m:G|AUC|d2}} for gradient boosting). But it also sees newer data, so I name no winner.
-> - **By money**, planning capacity by the price of each mistake (the newsvendor rule) saved {{x:t_saving_pos}} only with the tuned model. A simple fixed top-up (a flat markup) did as well. The prices are assumed, and the rule fits claims only partly, because a backlog carries over to the next day.
-> - The lesson: judge a model by the staffing decision it feeds. And try to break your own result before someone else does.
+> - **Story.** A forecast of incoming claims can look good on its error score and still cost money. So I asked what changes when it is judged in two other ways.
+> - **Aim.** (1) Evaluation: which forecast is best, and does the answer change with the way of judging? (2) Education: teach how to choose and read a score, at five levels.
+> - **Method.** Data (assumed) {{datanote}}: {{x:n_series}} series of daily incoming claims ({{x:n_stores}} claims offices times {{x:n_families}} claim types), each forecast {{x:horizon}} days ahead from {{x:hist_days}} days of history. Five methods give seven forecasts. Tested on {{x:n_periods}} periods of {{x:horizon}} days over one year ({{x:span}}), plus one final test.
+> - **Results.** By **error**, tuned gradient boosting (many small decision trees added up) wins, but if the history starts later, Prophet (a forecasting tool from Meta) is level with it at default settings. By **yes or no** ("will tomorrow be a surge day?"), a model trained on that question sorts surges better (AUC {{x:cls_auc}} against {{m:G|AUC|d2}}), but it sees newer data, so I name no winner. By **money**, planning capacity by the price of each mistake saved {{x:t_saving_pos}} only with the tuned model, and a flat markup did as well. The prices are assumed.
+> - **Conclusion.** Judge a model by the staffing decision it feeds, and try to break your own result first.
 
 === block mgr_path ===
 > **💼 If you run claims operations: your reading path**
@@ -333,7 +332,7 @@ Your clearest yes-or-no decision is whether to call in extra handlers or approve
 When to call in extra handlers is your choice, not a technical default. Tell the data team what a false alarm and a missed surge cost you, and let the cut-off for the alarm follow from those prices.
 
 === block mgr_netgain ===
-Judge a surge alarm by the money it saves, not by how often it is right. Here the more accurate cut-off was not the more profitable one. So give the data team your best guess of what an unneeded overtime shift and a missed surge cost, even a rough one.
+Judge a surge alarm by the money it saves, not by how often it is right. So give the data team your best guess of what an unneeded overtime shift and a missed surge cost, even a rough one.
 
 === block mgr_cost ===
 Which model is cheaper can depend on your prices for idle handler time and for a backlog. Give the data team those two prices, and ask how the answer changes if the prices are wrong.
@@ -349,3 +348,182 @@ Treat these results as a tested method, not as a promise of savings. The data is
 
 === block mgr_message ===
 ask "what does a backlog cost us, and what do idle handlers cost us?" before asking "which model is best?". And ask your data scientists two more questions: over how many months was this tested, and what happens to the model when the claims history is not clean? {{x:manager_cost_sentence}}
+
+
+=== ex 1 ===
+:::ex Exercise 1
+
+**In plain words.** A *claim* is a customer's request to be paid for a loss, such as a car accident. A *handler* is the employee who checks the claim and pays it. A *handler slot* is the time to handle one claim, and it is *idle* when no claim fills it. The *backlog* is the pile of claims still waiting.
+
+A claims office plans its handlers each week for exactly the forecast. Read the misses in the table as claims. A claim left in the backlog costs about four times an idle handler slot. Count 1 for each idle slot and 4 for each claim in the backlog. Which of A, B and C is the most expensive forecaster, and why?
+
+:::answer
+
+C. A has 30 idle slots, which counts 30. B has 5 × 8 = 40 idle slots, which counts 40. C has 20 idle slots and 20 claims in the backlog, which counts 20 + 4 × 20 = 100. C has the best bias of the three and still costs the most, because it is the only one that is ever too low. The direction of a miss matters, not only its size.
+
+:::
+
+=== ex 2 ===
+:::ex Exercise 2
+
+**In plain words.** A *claims model* is a forecast of how many claims arrive each day.
+
+A colleague trains a claims model for a claims office on 2015 to 2017, then reports its error on a random 20% of the same days. What is wrong, and how would you fix it?
+
+:::answer
+
+Random days mix past and future: the model learns from a Wednesday's claims and is tested on the Tuesday before it. Real forecasts never know the future. Train on days before a start date, test on the days after it, and repeat for many start dates.
+
+:::
+
+=== ex 3 ===
+:::ex Exercise 3: the size of the miss
+
+**In plain words.** After a *storm*, claims arrive in a wave, because many homes and cars are damaged at once.
+
+Forecast D misses by 0, 0, 0, 0 and 50 claims. Compute its MAE, MedAE and RMSE. Which of A, B, C and D does each score pick as worst?
+
+:::answer
+
+MAE = 10, MedAE = 0, RMSE = √(2,500 ÷ 5) = 22.4. MAE: D is worst (10). MedAE: C is worst (10), and D looks perfect. RMSE: D is worst by far. Only RMSE warns you about D's disaster week, the one after a storm.
+
+:::
+
+=== ex 4 ===
+:::ex Exercise 4: the lean
+
+**In plain words.** A *lean* is a steady tilt to one side: here, planning for fewer claims than arrive.
+
+A model has a bias of −5% on same-day claims. What will a claims office that plans exactly the forecast notice?
+
+:::answer
+
+On average it plans for 5% too few claims, so the backlog grows more often than handlers sit idle. Bias does not say how often or by how much on a given day; an error score does.
+
+:::
+
+=== ex 5 ===
+:::ex Exercise 5: two percentages
+
+**In plain words.** A *claim type* is one kind of loss, such as car, home or travel.
+
+A claim type has 0 claims on Monday and 100 on Tuesday. Forecast X says 1 and 100. Forecast Y says 0 and 90. Which one does sMAPE prefer, and which does WAPE prefer?
+
+:::answer
+
+sMAPE: X scores 200% on Monday and 0% on Tuesday, an average of 100%. Y scores 0% and about 10.5%, an average of 5.3%. sMAPE prefers Y. WAPE: X misses 1 claim out of 100 (1%), Y misses 10 (10%). WAPE prefers X. One claim on a zero day decides sMAPE.
+
+:::
+
+=== ex 6 ===
+:::ex Exercise 6: better than what?
+
+**In plain words.** *Motor claims* come from car accidents and arrive steadily. *Storm claims* come from weather damage and arrive in waves.
+
+A model's MASE is 0.75 for motor claims and 1.20 for storm claims. What does that mean in plain words?
+
+:::answer
+
+For motor claims, the model's average miss is 25% smaller than that of "same day last week". For storm claims it is 20% larger, so for storm claims the simple rule would have been better.
+
+:::
+
+=== ex 7 ===
+:::ex Exercise 7: one edge
+
+The P90 edge of a claims office is 120 claims. It receives 150 claims on one day and 100 on another. Compute the pinball loss of each day.
+
+:::answer
+
+Claims above the edge: 0.9 × (150 − 120) = 27. Claims below: 0.1 × (120 − 100) = 2. Being 30 too low costs far more than being 20 too high, as a 90% edge should.
+
+:::
+
+=== ex 8 ===
+:::ex Exercise 8: precision and recall by hand
+
+**In plain words.** A *team lead* runs a group of handlers. *Overtime* is work beyond the normal hours, paid at a higher rate.
+
+Compute Prophet's precision and recall yourself from these four boxes. What does each one tell a team lead who books overtime on every alarm?
+
+{{tab:confusion}}
+
+:::answer
+
+Precision = TP ÷ (TP + FP) and recall = TP ÷ (TP + FN). Averaged over the periods, about {{x:prec_P}} of Prophet's alarms are real, and it catches about {{x:rec_P}} of the surges. Your pooled numbers will be close to these. For the team lead: about that share of the booked overtime was needed, and the office was ready for about that share of the surges.
+
+:::
+
+=== ex 9 ===
+:::ex Exercise 9: a rare event
+
+**In plain words.** *Fraud* is a claim for a loss that did not happen, or that is made larger than it was. *Investigators* are the staff who check suspicious claims by hand.
+
+A fraud model has ROC-AUC 0.95, but only 1 claim in 1,000 is fraud. Why can PR-AUC still be low?
+
+:::answer
+
+ROC-AUC compares the fraud with the huge number of honest claims, and ranking 95% of those below a fraud sounds good. But 5% of a million honest claims is 50,000 false alarms around 1,000 frauds, so precision is low at every line: most claims sent to the investigators are honest. PR-AUC shows that; ROC-AUC hides it.
+
+:::
+
+=== ex 10 ===
+:::ex Exercise 10: an overconfident model
+
+Model P says 90% for a surge of claims that does not happen. Model Q says 60%. Compute each one's Brier score for that case.
+
+:::answer
+
+P: (0.9 − 0)² = 0.81. Q: (0.6 − 0)² = 0.36. The overconfident model pays more than twice as much.
+
+:::
+
+=== ex 11 ===
+:::ex Exercise 11: where to cut
+
+**In plain words.** A *late settlement* is a claim paid after the promised time, which can cost a penalty and the customer's goodwill.
+
+A claims office books overtime when the surge alarm rings. A false alarm costs €300 for overtime nobody needed, and a correct alarm gains €100 in late settlements avoided. From what probability should the office act? What does that tell you about the alarm?
+
+:::answer
+
+300 ÷ (300 + 100) = 75%. Act only when a surge is very likely. Few cases will pass, so the alarm will rarely ring, and it may not be worth building at all.
+
+:::
+
+=== ex 12 ===
+:::ex Exercise 12: the same-day desk
+
+**In plain words.** The *same-day desk* is the team for claims that must be handled on the day they arrive. A *policyholder* is the customer who holds the insurance contract. *Capacity* is how many claims the team can handle in a day.
+
+At the same-day desk, a claim left for tomorrow costs €20 in a late settlement and an unhappy policyholder. An idle handler slot costs €5. For which level should the desk plan its capacity?
+
+:::answer
+
+20 ÷ (20 + 5) = 80%: the level claims stay below four days out of five, well above the middle forecast. The backlog is the expensive mistake, so plan high.
+
+:::
+
+=== ex 13 ===
+:::ex Exercise 13: too high or too low?
+
+**In plain words.** A *glass claim* is a claim for a broken window or windscreen.
+
+A glass claim can wait a few days without harm. A claim that waits one more day costs €2. An idle handler slot costs €6. For which level should the team plan its capacity, and would the middle forecast be too high or too low for it?
+
+:::answer
+
+2 ÷ (2 + 6) = 25%. The middle forecast (50%) is too high: here the idle slot is the expensive mistake, so plan lower. The same insurer plans high for the same-day desk and low for claims that can wait.
+
+:::
+
+=== ex 14 ===
+:::ex Exercise 14: choose your scores
+
+You forecast the daily claims of each claims office, to plan the handlers. Too few handlers means a backlog, late settlements and unhappy policyholders. Too many means paid idle time, which is cheaper. Pick three scores and say why.
+
+:::answer
+
+One possible set. WAPE, for the overall size of the miss in claims. Bias, to see whether you lean towards planning too little. Pinball loss at a high level such as P80, because a backlog costs more than idle time. Then check them on many past periods, not one.
+
+:::

@@ -1,12 +1,19 @@
 === meta ===
+study: ban2019
 label: Hospitals
 ratio: 4
 
 === words ===
+# words that occur only in pictures
+both order the middle => both staff for the middle
+fresh-food cost => urgent-care cost
+stay below the order => stay below the staffing level
 # --- protected phrases (names of the real data, ordinary English) ---
 Store Sales – Time Series Forecasting => =
 Store Sales - Time Series Forecasting => =
 Corporación Favorita => =
+# in a picture's footnote the data is named as the field's assumed data, the source stays named
+Kaggle Favorita data => assumed hospital data (Kaggle Favorita grocery data as a stand-in)
 forecast-evaluation-field-guide => =
 order of the gaps => =
 the order used here => =
@@ -20,9 +27,6 @@ daily grocery sales => =
 real grocery sales (54 stores => =
 payday => =
 supply-chain => =
-# --- the stand-in note where the summary and the abstract name the real data ---
-1,782 series) over a full year => 1,782 series), used here as a stand-in for patient visits, over a full year
-(1,782 series, each forecast => (read here as patient visits per clinic and service line; 1,782 series, each forecast
 months with missing sales => months with missing records
 young-store rule => young-clinic rule
 store-days => clinic-days
@@ -172,6 +176,9 @@ promotions => planned procedures
 promotion => planned procedure
 
 === fix ===
+(?<=[,;] )Assumed(?= \w+-?\w* data \(Kaggle) => assumed
+# words that occur only in pictures
+\bshort (€[\d.]+), left over (€[\d.]+) => understaffed \1, idle \2
 \bvisits (is|was)\b => visits are
 \b(understaffing|idle capacity) (are)\b => \1 is
 \b(understaffing|idle capacity) get\b => \1 gets
@@ -208,21 +215,23 @@ waste
 fresh
 
 === block subtitle ===
-*What should a forecast aim for: a small error, a right yes or no, or the most money? 15 ways to score a forecast (metrics), tested over a full year on 1,782 series of daily grocery sales, read here as patient visits per clinic and service line.*
+*Tested over a full year on {{x:n_series}} series of daily patient visits per clinic and service line (data assumed {{datanote}}).*
 
 === block banner ===
-> **📌 The hospital reading: a stand-in dataset.** This page is the same guide, with the same numbers, read for hospital staffing. The data was not collected in a hospital. It is daily grocery sales (54 stores, 33 product families, Ecuador; Corporación Favorita, Kaggle "Store Sales – Time Series Forecasting") used as a stand-in.
+> **📌 About this data: a stand-in for hospital staffing.**
 >
-> - **The mapping (an assumption):** store → clinic, product family → service line, sales → patient visits. The fresh-food families stand for urgent care (care that cannot wait), the long-lasting goods for care that can be moved.
-> - **The two costs (an assumption):** a leftover → idle capacity (staff time with no patient to use it), a shortage → understaffing (more patients than the shift can serve well).
-> - **The charts keep their retail labels.** Read "store" as clinic and "family" as service line.
+> - **What the data really is:** daily grocery sales of a chain in Ecuador (54 stores, 33 product families; Corporación Favorita, Kaggle "Store Sales – Time Series Forecasting").
+> - **How it is used:** for teaching, under the assumption that it is hospital data. The numbers are the same as in the retail reading; only the words change.
+> - **The mapping (an assumption):** store → clinic, product family → service line, sales → patient visits. The fresh-food families stand for urgent care (care that cannot wait), the long-lasting goods for care that can be moved. A leftover → idle capacity (staff time with no patient to use it), a shortage → understaffing (more patients than the shift can serve well).
+> - **The charts use the field's words.** Their numbers are the grocery numbers of the retail reading; only the labels change (clinic, service line, visits).
 > - **The prices are assumed.** The price ratio of 4 used for the hospital (section 6.2) and every euro figure are my assumptions, not measurements.
+> - **Nothing was measured in a hospital.** No result in this reading comes from hospital data.
 
 === block who ===
 **Who this is for.** Data scientists who pick metrics, people who build the reports (analytics and BI), hospital operations, capacity and service-line managers who act on forecasts, and students who are learning evaluation.
 
 === block data ===
-I used this example with my data science students. Here the same idea is applied to real data: daily grocery sales in 54 stores in Ecuador, split into 33 product families. In this reading they stand in for patient visits: each store plays a clinic and each product family a service line (an assumption, see the box at the top). That makes 1,782 series: one history of daily visits per clinic and service line (a time series). Each one is forecast 28 days ahead.
+I used this example with my data science students. Here the same idea is applied to data that I assume to be a hospital's {{datanote}}: every clinic and service line has its own history of daily visits (a time series), and each one is forecast {{x:horizon}} days ahead.
 
 === block gaps ===
 **Where the history starts.** For the first of the 13 periods, the 779 days of past visits reach back to June 2014. In the grocery data used as the stand-in, 2014 and early 2015 have months in which whole product families have almost no recorded sales. Fresh produce shows about 7,000 units in such a month against about 3.4 million in a normal one. {{x:n_zero_families}} families show exactly zero in every one of the 54 stores in their lowest month. This looks like sales that were not recorded, not like low demand. But the data cannot tell me which. I left these months as they are. A model in a real hospital gets the data it gets, and records there can have gaps too.
@@ -238,7 +247,7 @@ Why it moves: when idle capacity gets dearer, staffing extra hurts more, so the 
 
 The data has no prices, so I assumed some, in three scenarios. In the middle one, urgent care has an understaffing cost of €0.30 and an idle-capacity cost of €0.70 per visit (level 30%). These scenario prices are the same in every reading of this guide, so that the numbers match. The hospital price ratio of 4 comes a little further down.
 
-The cost claim covers **urgent care only**. There each day stands on its own: an unused staffed hour cannot be saved for later, and a patient who needed care that day cannot simply be booked for tomorrow, which is what the one-period rule assumes [ref. 10]. Care that can be moved is left out of the claim: its visits can be booked for later days, so a one-period cost overstates both its cost and the saving.
+The cost claim covers **urgent care only**. There each day stands on its own: an unused staffed hour cannot be saved for later, and a patient who needed care that day cannot simply be booked for tomorrow, which is what the one-period rule assumes [ref. @qin2011]. Care that can be moved is left out of the claim: its visits can be booked for later days, so a one-period cost overstates both its cost and the saving.
 
 === block your_ratio ===
 **A price ratio for hospital staffing.** For a hospital I assume a price ratio of about 4: an understaffed shift costs about four times an idle one (an assumption, because waiting patients, overtime and agency cover usually cost more than a few unused hours). {{x:sweep_at_4}} Read it as one point on the chart above, not as a measurement.
@@ -312,12 +321,11 @@ This method was worked out on retail data, but it is not tied to retail or to a 
 **Idle capacity, understaffing**: idle capacity is staffed time with no patient to use it (too much). Understaffing is a visit that needed staff and had none free (too little). Textbooks call their costs overage and underage. (sections 5.8, 6)
 
 === block minute ===
-> - A forecast can be judged in three ways: by its **error** (how many visits it misses), by a right **yes or no** (call in extra staff or not), or by the **money** its mistakes cost (idle staff against short-staffed shifts). Most teams stop at the first.
-> - I tested seven forecasts on real grocery sales (54 stores, 1,782 series), used here as a stand-in for patient visits, over a full year, 13 test periods in a row.
-> - **By error**, one method wins: gradient boosting (many small decision trees added up), with tuned settings. But the size of the win depends on the data. Change where the past data starts (the training history), and Prophet (a forecasting tool from Meta) is level with gradient boosting at default settings.
-> - **By yes or no**, a model trained directly on the question "will visits surge?" sorts surge days better than both forecasts (AUC {{x:cls_auc}} against {{m:G|AUC|d2}} for gradient boosting). That is the alarm behind "call in extra staff". But it also sees newer data, so I name no winner.
-> - **By money**, staffing to the cost of each mistake (the newsvendor rule) saved {{x:t_saving_pos}} only with the tuned model. A simple fixed top-up on the usual plan (a flat markup) did as well. The prices are assumed.
-> - The lesson for staffing: judge a forecast by the decision it feeds, not by its accuracy alone. And ask the data team to try to break the result before you rely on it.
+> - **Story.** A forecast of patient visits can look good on its error score and still cost money. So I asked what changes when it is judged in two other ways.
+> - **Aim.** (1) Evaluation: which forecast is best, and does the answer change with the way of judging? (2) Education: teach how to choose and read a score, at five levels.
+> - **Method.** Data (assumed) {{datanote}}: {{x:n_series}} series of daily patient visits ({{x:n_stores}} clinics times {{x:n_families}} service lines), each forecast {{x:horizon}} days ahead from {{x:hist_days}} days of history. Five methods give seven forecasts. Tested on {{x:n_periods}} periods of {{x:horizon}} days over one year ({{x:span}}), plus one final test.
+> - **Results.** By **error**, tuned gradient boosting (many small decision trees added up) wins, but if the history starts later, Prophet (a forecasting tool from Meta) is level with it at default settings. By **yes or no** ("will visits surge?"), a model trained on that question sorts surges better (AUC {{x:cls_auc}} against {{m:G|AUC|d2}}), but it sees newer data, so I name no winner. By **money**, staffing by the price of each mistake saved {{x:t_saving_pos}} only with the tuned model, and a flat markup did as well. The prices are assumed.
+> - **Conclusion.** Judge a forecast by the staffing decision it feeds, and try to break your own result first.
 
 === block mgr_path ===
 > **💼 If you plan hospital staffing: your reading path**
@@ -338,7 +346,7 @@ Many staffing decisions are a yes or a no: call in extra staff for a shift or no
 When to call in extra staff is a management choice, not a technical default. Tell the data team what a needless call-in and a missed surge cost you, and let the cut-off follow from those prices.
 
 === block mgr_netgain ===
-Judge a surge alarm by what it saves, not by how often it is right. Here the more accurate cut-off was not the one that saved most. So give the data team your best guess of what a needless call-in and a missed surge cost, even a rough one.
+Judge a surge alarm by what it saves, not by how often it is right. So give the data team your best guess of what a needless call-in and a missed surge cost, even a rough one.
 
 === block mgr_cost ===
 Which forecast is cheaper can depend on what an idle staffed hour and a short-staffed hour cost you. Give the data team those two prices (for example unused paid hours against overtime and agency cover), and ask how the answer changes if the prices are wrong.
@@ -354,3 +362,182 @@ Treat these results as a tested method, not as a promise of savings. The data is
 
 === block mgr_message ===
 ask "what does a short-staffed shift cost us, and what does an idle one cost?" before asking "which model is best?". And ask your data scientists two more questions: over how many months was this tested, and what happens to the model when the visit records have gaps? {{x:manager_cost_sentence}}
+
+
+=== ex 1 ===
+:::ex Exercise 1
+
+**In plain words.** *Urgent care* is care for people who come without an appointment and cannot wait for days. To *staff for the forecast* is to plan just enough nurses and doctors for that many visits.
+
+A clinic forecasts its urgent-care visits each week and staffs for exactly the forecast. Too few staff means that patients wait or are sent elsewhere. Too many means paid hours with no patient, which is much cheaper. Which of A, B and C is the worst forecaster for the clinic, and why?
+
+:::answer
+
+C. It is the only one that is ever too low: in weeks 2 and 4 the clinic was staffed for 10 visits too few, and patients waited. A's big miss is 30 visits too high, and B is always 8 too high. Both are the cheap kind of mistake. C has the best bias of the three and is still the worst for the clinic: the direction of a miss matters, not only its size.
+
+:::
+
+=== ex 2 ===
+:::ex Exercise 2
+
+**In plain words.** A *visit model* is a forecast of how many patients come each day.
+
+A colleague trains a visit model for a clinic on 2015 to 2017, then reports its error on a random 20% of the same days. What is wrong, and how would you fix it?
+
+:::answer
+
+Random days mix past and future: the model learns from a Wednesday's visits and is tested on the Tuesday before it. Real forecasts never know the future. Train on days before a start date, test on the days after it, and repeat for many start dates.
+
+:::
+
+=== ex 3 ===
+:::ex Exercise 3: the size of the miss
+
+Forecast D misses by 0, 0, 0, 0 and 50 visits. Compute its MAE, MedAE and RMSE. Which of A, B, C and D does each score pick as worst?
+
+:::answer
+
+MAE = 10, MedAE = 0, RMSE = √(2,500 ÷ 5) = 22.4. MAE: D is worst (10). MedAE: C is worst (10), and D looks perfect. RMSE: D is worst by far. Only RMSE warns you about D's disaster week, the one a ward remembers.
+
+:::
+
+=== ex 4 ===
+:::ex Exercise 4: the lean
+
+**In plain words.** A *shift* is one block of working hours, such as the night. It is *understaffed* when it has fewer nurses and doctors than its patients need, and *idle* when staff are paid but have no patient.
+
+A model has a bias of −5% on urgent care. What will a clinic that staffs for exactly the forecast notice?
+
+:::answer
+
+On average it staffs for 5% too few visits, so shifts are understaffed more often than they are idle. Bias does not say how often or by how much on a given day; an error score does.
+
+:::
+
+=== ex 5 ===
+:::ex Exercise 5: two percentages
+
+**In plain words.** A *service line* is one kind of care that a hospital offers, such as heart care or eye care.
+
+A service line has 0 visits on Monday, when it is closed, and 100 on Tuesday. Forecast X says 1 and 100. Forecast Y says 0 and 90. Which one does sMAPE prefer, and which does WAPE prefer?
+
+:::answer
+
+sMAPE: X scores 200% on Monday and 0% on Tuesday, an average of 100%. Y scores 0% and about 10.5%, an average of 5.3%. sMAPE prefers Y. WAPE: X misses 1 visit out of 100 (1%), Y misses 10 (10%). WAPE prefers X. One visit on a zero day decides sMAPE.
+
+:::
+
+=== ex 6 ===
+:::ex Exercise 6: better than what?
+
+**In plain words.** The *emergency room* treats sudden, serious cases at any hour. *Radiology* makes the pictures of the inside of the body: X-rays and scans, mostly by appointment.
+
+A model's MASE is 0.75 for the emergency room and 1.20 for radiology. What does that mean in plain words?
+
+:::answer
+
+For the emergency room, the model's average miss is 25% smaller than that of "same day last week". For radiology it is 20% larger, so for radiology the simple rule would have been better.
+
+:::
+
+=== ex 7 ===
+:::ex Exercise 7: one edge
+
+The P90 edge of a clinic is 120 visits. It has 150 visits on one day and 100 on another. Compute the pinball loss of each day.
+
+:::answer
+
+Visits above the edge: 0.9 × (150 − 120) = 27. Visits below: 0.1 × (120 − 100) = 2. Being 30 too low costs far more than being 20 too high, as a 90% edge should.
+
+:::
+
+=== ex 8 ===
+:::ex Exercise 8: precision and recall by hand
+
+**In plain words.** To *call in* staff is to ask people who are off duty to come to work, usually at a higher rate of pay.
+
+Compute Prophet's precision and recall yourself from these four boxes. What does each one tell a clinic manager who calls in extra staff on every alarm?
+
+{{tab:confusion}}
+
+:::answer
+
+Precision = TP ÷ (TP + FP) and recall = TP ÷ (TP + FN). Averaged over the periods, about {{x:prec_P}} of Prophet's alarms are real, and it catches about {{x:rec_P}} of the surges. Your pooled numbers will be close to these. For the clinic manager: about that share of the extra shifts was needed, and the clinic was ready for about that share of the surges.
+
+:::
+
+=== ex 9 ===
+:::ex Exercise 9: a rare event
+
+**In plain words.** *Intensive care* is the unit for the most seriously ill patients, who are watched around the clock. A *ward* is a normal hospital department with its own beds and staff. A *patient-day* is one patient on one day.
+
+A model warns that a patient on a ward will need intensive care within a day. It has ROC-AUC 0.95, but only 1 patient-day in 1,000 ends that way. Why can PR-AUC still be low?
+
+:::answer
+
+ROC-AUC compares those rare days with the huge number of normal days, and ranking 95% of the normal days below a critical one sounds good. But 5% of a million normal days is 50,000 false alarms around 1,000 real ones, so precision is low at every line, and staff learn to ignore the alarm. PR-AUC shows that; ROC-AUC hides it.
+
+:::
+
+=== ex 10 ===
+:::ex Exercise 10: an overconfident model
+
+Model P says 90% for a surge of visits that does not happen. Model Q says 60%. Compute each one's Brier score for that case.
+
+:::answer
+
+P: (0.9 − 0)² = 0.81. Q: (0.6 − 0)² = 0.36. The overconfident model pays more than twice as much.
+
+:::
+
+=== ex 11 ===
+:::ex Exercise 11: where to cut
+
+**In plain words.** An *extra shift* is a team called in on top of the plan. *Overtime* is work beyond the normal hours, paid at a higher rate.
+
+A clinic calls in an extra shift when the surge alarm rings. A false alarm costs €300 for a shift nobody needed, and a correct alarm gains €100 in overtime and waiting avoided. From what probability should the clinic act? What does that tell you about the alarm?
+
+:::answer
+
+300 ÷ (300 + 100) = 75%. Act only when a surge is very likely. Few cases will pass, so the alarm will rarely ring, and it may not be worth building at all.
+
+:::
+
+=== ex 12 ===
+:::ex Exercise 12: the emergency room
+
+**In plain words.** *Agency cover* is temporary staff hired from an outside firm at short notice, at a still higher price.
+
+In the emergency room, a visit the shift cannot serve well costs €40 in overtime, agency cover and waiting. A staffed visit that does not come costs €10 in idle time. For which level should the emergency room staff?
+
+:::answer
+
+40 ÷ (40 + 10) = 80%: the level visits stay below four days out of five, well above the middle forecast. Understaffing is the expensive mistake, so staff high.
+
+:::
+
+=== ex 13 ===
+:::ex Exercise 13: too high or too low?
+
+**In plain words.** A *check-up* is a planned visit without an emergency. A *slot* is one booked place in the day's schedule. To *rebook* is to move the visit to another day.
+
+A check-up can be moved to another day. A check-up that does not fit today costs €5 to rebook. A staffed slot that stays empty costs €15. For which level should the check-up clinic staff, and would the middle forecast be too high or too low for it?
+
+:::answer
+
+5 ÷ (5 + 15) = 25%. The middle forecast (50%) is too high: here the empty slot is the expensive mistake, so staff lower. The same hospital staffs high for the emergency room and low for check-ups.
+
+:::
+
+=== ex 14 ===
+:::ex Exercise 14: choose your scores
+
+**In plain words.** A *network* is a group of clinics run by one organisation.
+
+You forecast the daily urgent-care visits of each clinic in a network, to plan the staff. Too few staff means long waits and patients sent elsewhere. Too many means paid idle time, which is cheaper. Pick three scores and say why.
+
+:::answer
+
+One possible set. WAPE, for the overall size of the miss in visits. Bias, to see whether you lean towards understaffing. Pinball loss at a high level such as P80, because understaffing costs more than idle time. Then check them on many past periods, not one.
+
+:::

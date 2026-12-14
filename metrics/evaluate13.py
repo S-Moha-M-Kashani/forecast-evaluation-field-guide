@@ -12,6 +12,9 @@ import numpy as np
 import pandas as pd
 from scipy.stats import norm
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import picwords  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[1]
 OUT = Path(__file__).resolve().parent
 
@@ -826,7 +829,7 @@ def draw_year(js, ymax=0.6):
     ax.grid(axis="y", color="#eeeeee")
     ax.legend(ncol=4, loc="upper center", bbox_to_anchor=(0.5, -0.24), frameon=False, fontsize=11)
     title(fig, "A year of forecasts, period by period", f"WAPE of each 28-day period (cutoff date on the axis). Shaded: the test period. Triangles: values above {ymax:.0%}, written in the box.")
-    fig.savefig(CHARTS["year"], facecolor="white"); plt.close(fig)
+    picwords.save(fig, CHARTS["year"], facecolor="white"); plt.close(fig)
     return npts
 
 def draw_models(js, xmax=0.7):
@@ -858,7 +861,7 @@ def draw_models(js, xmax=0.7):
     axes[0].set_yticks(range(len(order))); axes[0].set_yticklabels(order, fontsize=12, color=INK)
     axes[0].plot([], [], "D", color=INK, label="test window"); axes[0].legend(loc="lower right", frameon=False, fontsize=11)
     title(fig, "Model overview: WAPE", "Bars: cross-validation. Diamond: test. Hatched: tuned on these windows (cv is optimistic).\nProphet's mean is pulled up by a few extreme windows; its median is not.")
-    fig.savefig(CHARTS["models"], facecolor="white"); plt.close(fig)
+    picwords.save(fig, CHARTS["models"], facecolor="white"); plt.close(fig)
 
 def draw_ranges(js):
     plt = _plt()
@@ -882,7 +885,7 @@ def draw_ranges(js):
     ax.grid(axis="x", color="#eeeeee"); ax.set_axisbelow(True)
     ax.plot([], [], "D", color=INK, label="test window"); ax.legend(loc="lower right", frameon=False, fontsize=11)
     title(fig, "Do the P10 to P90 ranges hold 80%?", "Share of days with sales inside the range. Bar: mean over 13 windows, line: ± SD, diamond: test.")
-    fig.savefig(CHARTS["ranges"], facecolor="white"); plt.close(fig)
+    picwords.save(fig, CHARTS["ranges"], facecolor="white"); plt.close(fig)
 
 def draw_charts(js):
     npts = draw_year(js)
