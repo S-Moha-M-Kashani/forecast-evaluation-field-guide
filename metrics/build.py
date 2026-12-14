@@ -2339,7 +2339,7 @@ assert 'href="#' not in q and "@@" not in q and "{{" not in q and "<table" not i
 print("linkedin_quick.html:", len(re.sub(r"<[^>]+>", " ", q).split()), "words")
 
 # README.md (repository root): the section on the year-long study is written here, from the same files and with the same rounding as the article
-def readme_section():
+def readme_section():  # returns (findings, year table)
     names = {"Weekday mean": "Weekday mean", "ETS": "Exponential smoothing (ETS)", "Prophet tuned": "Prophet, tuned", "Gradient boosting tuned": "Gradient boosting, tuned"}
     def row(m):
         a = scores(m, "WAPE")
@@ -2354,35 +2354,33 @@ def readme_section():
     q1, q3, usual = produce_months()
     assert q1 <= 7000 <= q3 and abs(usual / 3.4e6 - 1) <= .05
     b = HPG["boot"]
-    return f"""## Which model wins over a full year
+    w, wd = scores("Gradient boosting tuned", "WAPE"), scores("Weekday mean", "WAPE")
+    hp, hg = HC["wape_by_window"]["Prophet"], HC["wape_by_window"]["Gradient boosting"]
+    wins = min(r["wins"] for r in RIV.values())
+    found = f"""## What I found
 
-The case study above tests on one month. The first edition of the metrics study tested on three periods in spring and summer 2017. The guide in `metrics/` repeats the test on **13 rolling periods of 28 days** ({SPAN}, Christmas included) plus the same final test, with every model trained on the 779 days before each period. Scores are WAPE (units missed per 100 sold).
+- **One model wins the year.** Tuned gradient boosting scores a yearly WAPE (units missed per 100 sold) of {statistics.mean(w) * 100:.1f}%, against {statistics.mean(wd) * 100:.1f}% for the weekday average, and is ahead of every rival in at least {wins} of 13 periods.
+- **The size of the win depends on where the history starts.** With the history from June 2015, Prophet scores {statistics.mean(hp) * 100:.1f}% and gradient boosting {statistics.mean(hg) * 100:.1f}% (chances: Prophet better {chance(b['p_a'])}, practically the same {chance(b['p_same'])}, gradient boosting better {chance(b['p_b'])}). So the large gap in the full table measures robustness to a damaged history, not accuracy.
+- **Ordering at the cost level saved money for one model.** For fresh food with assumed prices, the order cost changed by {spct0(t['ratio'] - 1)} for tuned gradient boosting and by {spct0(g['ratio'] - 1)} for the default model, and it was not clearly cheaper than a flat markup."""
+    table = f"""## The year in one table
+
+13 rolling periods of 28 days ({SPAN}, Christmas included) plus the same final test, every model trained on the 779 days before each period. Scores are WAPE.
 
 | Forecast | 13 periods: average ± spread | Middle period | Average rank (1 = best) | Final test |
 |---|---|---|---|---|
-""" + "\n".join(row(m) for m in ALL7) + f"""
+""" + "\n".join(row(m) for m in ALL7) + """
 
-**Winner: tuned gradient boosting**, by a rule in `winner.py` that was written after a first look at the yearly scores (post hoc) and then applied unchanged to every run: best average rank, and against every rival a chance of at least 95% of being clearly better (paired bootstrap, 2% zone), a rank test (Wilcoxon, Holm-corrected) below 0.05, and no change under a block bootstrap. It is ahead of every rival in at least {min(r['wins'] for r in RIV.values())} of 13 periods and first in the final test. Among default settings only, gradient boosting wins the same way. With the Diebold–Mariano test in place of the Wilcoxon test, neither run names a single winner.
-
-**What the win depends on: where the history starts.** For the early periods the 779 days reach back into 2014, where some product families have whole months with almost no recorded sales (fresh produce: about 7,000 units against 3.4 million in a normal month). Prophet fits a trend through the jump and overshoots; gradient boosting does not. Run again with the history starting on 1 June 2015 (`history2015.py`):
-
-| Forecast | History from June 2015: average ± spread | Middle period |
-|---|---|---|
-""" + "\n".join(row15(m) for m in ("Weekday mean", "Prophet", "Gradient boosting", "Gradient boosting tuned")) + f"""
-
-- Default settings: Prophet and gradient boosting cannot be told apart (chances: Prophet better {chance(b['p_a'])}, practically the same {chance(b['p_same'])}, gradient boosting better {chance(b['p_b'])}), so the rule names no single winner.
-- Tuned gradient boosting passes the rule, narrowly: {chance(HT['rivals']['Prophet']['boot_clear'])} against Prophet. Its settings were tuned on these periods (under the 779-day history), and Prophet was not tuned in this run.
-
-So the large gap in the first table measures robustness to a damaged history, not accuracy.
-
-**Cost of fresh food** (assumed prices). Ordering at the cost level instead of the middle forecast changed the order cost by {spct0(t['ratio'] - 1)} for tuned gradient boosting (a clear gain) and by {spct0(g['ratio'] - 1)} for gradient boosting with default settings (no clear winner).
-Against one flat tuned markup, the cost level was not clearly cheaper for either model.
-
-Details: `metrics/winner.md` and sections 2 and 6 of the guide.
-"""
+Details: `metrics/winner.md` (the winner rule in full) and sections 2 and 6 of the guide."""
+    return found, table
 assert HD["winner"] is None and HT["winner"] == "Gradient boosting tuned"
 README = ROOT / "README.md"
 _rd = README.read_text()
-_i, _j = _rd.index("## Which model wins over a full year"), _rd.index("## Run\n")
-README.write_text(_rd[:_i] + checked(readme_section()) + "\n" + _rd[_j:])
+for _name, _text in zip(("results", "year table"), readme_section()):
+    _open, _close = f"<!-- {_name}: written by build.py -->", f"<!-- end of {_name} -->"
+    _missing = [m for m in (_open, _close) if m not in _rd]
+    if _missing:
+        raise SystemExit(f"README.md has no marker {_missing}; nothing written")
+    _i, _j = _rd.index(_open) + len(_open), _rd.index(_close)
+    _rd = _rd[:_i] + "\n" + checked(_text) + "\n" + _rd[_j:]
+README.write_text(_rd)
 print("README section written")
