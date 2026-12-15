@@ -921,7 +921,7 @@ RESEARCH = [  # question, what research says, source (numbers of the article's r
     ("Is the test fair?", "Roll the forecast start forward and use several test periods.", "[ref. @tashman2000] Tashman 2000", f"{N} periods over a full year, then a final test.", "done"),
     ("Is A better than B across periods?", "Paired rank test; for many models a Friedman test, then a correction such as Holm.", "[ref. @demsar2006] Demšar 2006",
      "Wilcoxon with Holm against every rival; Friedman for all seven.", "done"),
-    ("Is the average gap in error zero?", "Test the mean loss gap, allowing related periods; correct it for small samples.", "[ref. @diebold1995] Diebold &amp; Mariano 1995 · [ref. @harvey1997] Harvey et al. 1997",
+    ("Is the average gap in error zero?", "Test the mean loss gap, allowing related periods; use a modified version, here for small samples.", "[ref. @diebold1995] Diebold &amp; Mariano 1995 · [ref. @harvey1997] Harvey et al. 1997",
      "Done for the winner against every rival.", "done"),
     ("Is the gap big enough to matter?", "Report three chances: A better, the same, B better. Fix “the same” in advance.", "[ref. @benavoli2017] Benavoli et al. 2017 · [ref. @lakens2017] Lakens 2017",
      "2% zone fixed before the chances; a block bootstrap as a second check. In part: bootstrap shares, not a Bayesian posterior.", "part"),
@@ -1763,11 +1763,17 @@ page = re.sub(IMG, lambda m: f'data-i="{m[1]}" src="data:image/png;base64,{base6
 assert not re.search(r'src="[\w-]+\.png"', page), "an image was not embedded"
 
 # the field readings (domains/*.md): the same steps, with the field's passages and words. A broken field file is reported and left out.
+def note_uncited(h):
+    """The reference list is numbered once for every reading; an entry that this reading does not cite says where it is cited."""
+    m = re.search(r'<div class="refs">.*?</ol>', h, re.S)
+    cited = set(re.findall(r'href="#ref-(\d+)"', h.replace(m[0], "")))
+    lst = re.sub(r'(<li id="ref-(\d+)">.*?)</li>', lambda x: x[0] if x[2] in cited else f"{x[1]} <em>(cited in the retail reading only)</em></li>", m[0], flags=re.S)
+    return h.replace(m[0], lst)
 stand_in_box = lambda h: re.sub(r'<blockquote>(\s*<p><strong>(?:<span class="sg">)?📌)', r'<blockquote class="std">\1', h, count=1)   # the banner
 for _path in domains.fields():
     try:
         _f = domains.load(_path)
-        READINGS.append((_f.name, _f.label, field_pictures(stand_in_box(by_name(web_page(expand(prepare(domains.apply(SOURCE, _f)), _f.lex), student_blocks(_f.lex, _f.exercises), _f.meta.get("study")))), _f)))
+        READINGS.append((_f.name, _f.label, field_pictures(stand_in_box(note_uncited(by_name(web_page(expand(prepare(domains.apply(SOURCE, _f)), _f.lex), student_blocks(_f.lex, _f.exercises), _f.meta.get("study"))))), _f)))
     except (ValueError, AssertionError, KeyError) as e:
         print(f"FIELD READING LEFT OUT: {_path.stem}: {e!r}"[:600])
 for _n, _, _h in READINGS:

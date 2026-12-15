@@ -63,7 +63,7 @@ def test_the_numbers_follow_the_order_of_first_appearance():
 def test_the_list_is_the_same_in_every_reading():
     base = refs_list(READINGS["retail"])
     for name, h in READINGS.items():
-        assert refs_list(h) == base, name
+        assert [(n, re.sub(r" <em>\(cited in the retail reading only\)</em>$", "", x)) for n, x in refs_list(h)] == base, name
 
 
 def test_the_weak_sources_are_gone():
@@ -137,6 +137,7 @@ def test_the_field_readings_open_on_their_own_study():
 def test_every_reading_has_the_same_studies_and_values():
     base = re.sub(r' evfirst evon|selected=""| selected', "", re.sub(r'<div class="evsheet">.*?</select>', "", READINGS["retail"].split("11.1 The metric sheet")[1].split("<h2 id=\"s12\"")[0], flags=re.S))
     for name, h in READINGS.items():
+        h = h.replace(" <em>(cited in the retail reading only)</em>", "")
         part = re.sub(r' evfirst evon|selected=""| selected', "", re.sub(r'<div class="evsheet">.*?</select>', "", h.split("11.1 The metric sheet")[1].split("<h2 id=\"s12\"")[0], flags=re.S))
         assert part == base, name
 
