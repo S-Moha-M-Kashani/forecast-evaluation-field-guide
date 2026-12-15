@@ -566,7 +566,7 @@ A store orders extra stock when the surge alarm rings. A false alarm costs €30
 Show the answertry it yourself first
 30 ÷ (30 + 10) = 75%. Act only when a surge is very likely. Few cases will pass, so the alarm will rarely ring, and it may not be worth building at all.
 📘 6. Money: what the mistakes cost
-When running short and having too much cost different amounts, do not plan for the middle forecast. Plan up to the cost level: shortage cost ÷ (shortage cost + leftover cost) [ref. 19] [ref. 20]. Here the saving appeared with the tuned model only, and a simple fixed top-up did as well. The prices are assumed.
+When a shortage and a leftover cost different amounts, do not plan for the middle forecast. Plan up to the cost level: shortage cost ÷ (shortage cost + leftover cost) [ref. 19] [ref. 20]. Here the saving appeared with the tuned model only, and a simple fixed top-up did as well. The prices are assumed.
 So far the forecasts led to a yes or no. Section 6 asks: what does a wrong quantity cost, and where should we aim when we order?
 Slides: this part on the slide deck
 🛠 6.1 What a wrong quantity costs

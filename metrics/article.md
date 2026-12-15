@@ -762,7 +762,7 @@ Further reading: [cost-sensitive classification and decision thresholds](https:/
 
 ## 📘 6. Money: what the mistakes cost
 
-{{gist:When running short and having too much cost different amounts, do not plan for the middle forecast. Plan up to the cost level: shortage cost ÷ (shortage cost + leftover cost) [ref. @arrow1951] [ref. @kourentzes2020]. Here the saving appeared with the tuned model only, and a simple fixed top-up did as well. The prices are assumed.}}
+{{gist:When a shortage and a leftover cost different amounts, do not plan for the middle forecast. Plan up to the cost level: shortage cost ÷ (shortage cost + leftover cost) [ref. @arrow1951] [ref. @kourentzes2020]. Here the saving appeared with the tuned model only, and a simple fixed top-up did as well. The prices are assumed.}}
 
 So far the forecasts led to a yes or no. Section 6 asks: what does a wrong quantity cost, and where should we aim when we order?
 
