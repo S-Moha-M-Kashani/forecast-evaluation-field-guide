@@ -234,7 +234,7 @@ fresh
 I used this example with my data science students. Here the same idea is applied to data that I assume to be a hospital's {{datanote}}: every clinic and service line has its own history of daily visits (a time series), and each one is forecast {{x:horizon}} days ahead.
 
 === block gaps ===
-**Where the history starts.** For the first of the 13 periods, the 779 days of past visits reach back to June 2014. In the grocery data used as the stand-in, 2014 and early 2015 have months in which whole product families have almost no recorded sales. Fresh produce shows about 7,000 units in such a month against about 3.4 million in a normal one. {{x:n_zero_families}} families show exactly zero in every one of the 54 stores in their lowest month. This looks like sales that were not recorded, not like low demand. But the data cannot tell me which. I left these months as they are. A model in a real hospital gets the data it gets, and records there can have gaps too.
+**Where the history starts.** For the first of the 13 periods, the 779 days of past visits reach back to June 2014. In the grocery data used as the stand-in, 2014 and early 2015 have months in which whole product families (read as service lines) have almost no recorded visits. In the real grocery data, the fresh-produce family shows about 7,000 units (read as visits) in such a month against about 3.4 million in a normal one. {{x:n_zero_families}} service lines show exactly zero in every one of the 54 clinics (stores in the real data) in their lowest month. This looks like visits that were not recorded, not like low demand. But the data cannot tell me which. I left these months as they are. A model in a real hospital gets the data it gets, and records there can have gaps too.
 
 === block shelf_life ===
 The cost of a miss also depends on whether care can wait: an unused staffed hour is gone, while a planned visit that does not fit today can often be moved to a later day.
@@ -247,7 +247,7 @@ Why it moves: when idle capacity gets dearer, staffing extra hurts more, so the 
 
 The data has no prices, so I assumed some, in three scenarios. In the middle one, urgent care has an understaffing cost of €0.30 and an idle-capacity cost of €0.70 per visit (level 30%). These scenario prices are the same in every reading of this guide, so that the numbers match. The hospital price ratio of 4 comes a little further down.
 
-The cost claim covers **urgent care only**. There each day stands on its own: an unused staffed hour cannot be saved for later, and a patient who needed care that day cannot simply be booked for tomorrow, which is what the one-period rule assumes [ref. @qin2011]. Care that can be moved is left out of the claim: its visits can be booked for later days, so a one-period cost overstates both its cost and the saving.
+The cost claim covers **urgent care only**. There each day stands on its own: an unused staffed hour cannot be saved for later, and a patient who needed care that day cannot simply be booked for tomorrow, which is what the one-period rule assumes. Care that can be moved is left out of the claim: its visits can be booked for later days, so a one-period cost overstates both its cost and the saving.
 
 === block your_ratio ===
 **A price ratio for hospital staffing.** For a hospital I assume a price ratio of about 4: an understaffed shift costs about four times an idle one (an assumption, because waiting patients, overtime and agency cover usually cost more than a few unused hours). {{x:sweep_at_4}} Read it as one point on the chart above, not as a measurement.
@@ -255,10 +255,10 @@ The cost claim covers **urgent care only**. There each day stands on its own: an
 === block glance_number ===
 | Metric | What it tells you | Formula | Use in a hospital |
 |---|---|---|---|
-| **MAE** | Average miss, in units | mean of \|F − A\| | Typical miss for one service line, in patient visits per day |
+| **MAE** | Average miss, in patient visits | mean of \|F − A\| | Typical miss for one service line, in patient visits per day |
 | **RMSE** | Typical miss, with big misses counting extra | √(mean of (F − A)²) | When one huge miss hurts most, such as a sudden wave of visits |
 | **Bias** | Whether you lean high or low | Σ(F − A) ÷ ΣA | Steady over-staffing or under-staffing |
-| **WAPE** | Missed units per 100 units sold | Σ\|F − A\| ÷ ΣA | Headline score for a clinic, a service line or a hospital network |
+| **WAPE** | Missed visits per 100 visits seen | Σ\|F − A\| ÷ ΣA | Headline score for a clinic, a service line or a hospital network |
 | **MAPE** | Average percentage miss per row | mean of (\|F − A\| ÷ A) | Steady services with many visits every day |
 | **RMSLE** | Proportional miss, on a log scale | √(mean of (log(1 + F) − log(1 + A))²) | Ranges that mix small and large services |
 | **R²** | Improvement over always predicting the average | 1 − Σ(F − A)² ÷ Σ(A − mean A)² | Quick check only. Differences in clinic size inflate it |

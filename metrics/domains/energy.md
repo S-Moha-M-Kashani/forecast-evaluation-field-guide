@@ -207,7 +207,7 @@ products
 I used this example with my data science students. Here the same idea is applied to data that I assume to be energy consumption {{datanote}}: every supply area and customer group has its own consumption history (a time series), and each one is forecast {{x:horizon}} days ahead.
 
 === block gaps ===
-**Where the history starts.** For the first of the 13 periods, the 779 days of past consumption reach back to June 2014. In 2014 and early 2015 the data has months in which whole customer groups (product families in the real data) have almost no recorded consumption. Fresh produce shows about 7,000 units in such a month against about 3.4 million in a normal one. {{x:n_zero_families}} customer groups show exactly zero in every one of the 54 supply areas (stores in the real data) in their lowest month. This looks like consumption that was not recorded, not like low demand. Energy data has the same trap: a failed meter or data feed leaves a hole that looks like zero use. But the data cannot tell me which. I left these months as they are. A model in a real company gets the data it gets.
+**Where the history starts.** For the first of the 13 periods, the 779 days of past consumption reach back to June 2014. In 2014 and early 2015 the data has months in which whole customer groups (product families in the real data) have almost no recorded consumption. In the real grocery data, the fresh-produce family shows about 7,000 units (read as consumption) in such a month against about 3.4 million in a normal one. {{x:n_zero_families}} customer groups show exactly zero in every one of the 54 supply areas (stores in the real data) in their lowest month. This looks like consumption that was not recorded, not like low demand. Energy data has the same trap: a failed meter or data feed leaves a hole that looks like zero use. But the data cannot tell me which. I left these months as they are. A model in a real company gets the data it gets.
 
 === block shelf_life ===
 The surplus cost also depends on storage: power can hardly be stored at scale, so a surplus is sold back at once, while a fuel can be kept for later.
@@ -220,7 +220,7 @@ Why it moves: when a surplus gets dearer, buying extra hurts more, so the cost l
 
 The data has no prices, so I assumed some, in three scenarios. In the middle one, fresh food (the stand-in for power) has a shortfall cost of €0.30 and a surplus cost of €0.70 per unit (level 30%).
 
-The cost claim covers **the fresh-food groups only**, which stand in for power. There a surplus is really gone after one period, because power can hardly be stored at scale, and this is what the rule assumes [ref. @qin2011]. Storable fuels are left out of the claim (the long-lasting goods of the stand-in data): their surplus can be kept and used on later days, so a one-period cost overstates both their cost and the saving.
+The cost claim covers **the fresh-food groups only**, which stand in for power. There a surplus is really gone after one period, because power can hardly be stored at scale, and this is what the rule assumes. Storable fuels are left out of the claim (the long-lasting goods of the stand-in data): their surplus can be kept and used on later days, so a one-period cost overstates both their cost and the saving.
 
 === block your_ratio ===
 **Your price ratio: about 2.** For day-ahead purchase of power I assume a price ratio of about 2 (an assumption): buying a shortfall at short notice costs about twice what selling back a surplus loses, because the shortfall is settled at short notice while the surplus is sold back at a lower price. Real imbalance prices change every settlement period (an hour or a quarter hour) and can even flip sign, so this is one example, not a market fact. {{x:sweep_at_2}}
@@ -228,7 +228,7 @@ The cost claim covers **the fresh-food groups only**, which stand in for power. 
 === block glance_number ===
 | Metric | What it tells you | Formula | Use in energy |
 |---|---|---|---|
-| **MAE** | Average miss, in units | mean of \|F − A\| | Typical miss for one supply area or customer group, in MWh |
+| **MAE** | Average miss, in MWh | mean of \|F − A\| | Typical miss for one supply area or customer group, in MWh |
 | **RMSE** | Typical miss, with big misses counting extra | √(mean of (F − A)²) | When one huge miss hurts most, such as an unexpected cold snap |
 | **Bias** | Whether you lean high or low | Σ(F − A) ÷ ΣA | Steady over-buying or under-buying of power |
 | **WAPE** | Missed units per 100 units consumed | Σ\|F − A\| ÷ ΣA | Headline score for a supply area, a customer group or the whole portfolio |

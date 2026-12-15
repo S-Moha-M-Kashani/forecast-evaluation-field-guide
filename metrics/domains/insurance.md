@@ -233,7 +233,7 @@ Why it moves: when idle capacity gets dearer, planning extra hurts more, so the 
 
 The data has no prices, so I assumed some, in three scenarios. In the middle one, same-day claims have a backlog cost of €0.30 and an idle-slot cost of €0.70 per claim (level 30%). This middle scenario was set for food retail, where the stand-in data comes from and leftovers are dear. In claims handling a backlog is more likely to cost more than an idle slot, so the sweep below also shows a price ratio of 4.
 
-The cost finding covers **same-day claims only**. There an idle slot really is lost after one period, which is what the rule assumes [ref. @qin2011]. Claims that can wait are left out of the finding: the work not done today is done on a later day, so a one-period cost overstates both their cost and the saving.
+The cost finding covers **same-day claims only**. There an idle slot really is lost after one period, which is what the rule assumes. Claims that can wait are left out of the finding: the work not done today is done on a later day, so a one-period cost overstates both their cost and the saving.
 
 === block your_ratio ===
 **At a price ratio of about 4.** For claims handling I assume that a claim left in the backlog costs about four times an idle handler slot, because a waiting claim risks a late settlement and an unhappy policyholder, while an idle slot costs only paid time. This is an assumption, not a measurement. {{x:sweep_at_4}}
@@ -241,10 +241,10 @@ The cost finding covers **same-day claims only**. There an idle slot really is l
 === block glance_number ===
 | Metric | What it tells you | Formula | Use in insurance operations |
 |---|---|---|---|
-| **MAE** | Average miss, in units | mean of \|F − A\| | Typical miss for one claim type, in claims per day |
+| **MAE** | Average miss, in claims | mean of \|F − A\| | Typical miss for one claim type, in claims per day |
 | **RMSE** | Typical miss, with big misses counting extra | √(mean of (F − A)²) | When one huge miss hurts most, such as a storm that floods an office with claims |
 | **Bias** | Whether you lean high or low | Σ(F − A) ÷ ΣA | Steady over-planning (idle handlers) or under-planning (a growing backlog) |
-| **WAPE** | Missed units per 100 units sold | Σ\|F − A\| ÷ ΣA | Headline score for a claims office, a claim type or the whole network |
+| **WAPE** | Missed claims per 100 claims received | Σ\|F − A\| ÷ ΣA | Headline score for a claims office, a claim type or the whole network |
 | **MAPE** | Average percentage miss per row | mean of (\|F − A\| ÷ A) | Steady claim types with many claims every day |
 | **RMSLE** | Proportional miss, on a log scale | √(mean of (log(1 + F) − log(1 + A))²) | Ranges that mix small and large claim types |
 | **R²** | Improvement over always predicting the average | 1 − Σ(F − A)² ÷ Σ(A − mean A)² | Quick check only. Differences in claims office size inflate it |

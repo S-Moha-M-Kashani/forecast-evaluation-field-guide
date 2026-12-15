@@ -161,7 +161,7 @@ shelves
 I used this example with my data science students. Here the same idea is applied to data that I assume to be spare-parts usage {{datanote}}: every warehouse and part group has its own usage history (a time series), and each one is forecast {{x:horizon}} days ahead.
 
 === block gaps ===
-**Where the history starts.** For the first of the 13 periods, the 779 days of past usage reach back to June 2014. In 2014 and early 2015 the data has months in which whole product families (part groups in this reading) have almost no recorded sales. One of them, fresh produce, shows about 7,000 units in such a month against about 3.4 million in a normal one. {{x:n_zero_families}} families show exactly zero in every one of the 54 stores (warehouses here) in their lowest month. This looks like usage that was not booked, not like low demand. But the data cannot tell me which. Spare-parts records can have the same hole, for example when a system change loses bookings. I left these months as they are. A model in a real company gets the data it gets.
+**Where the history starts.** For the first of the 13 periods, the 779 days of past usage reach back to June 2014. In 2014 and early 2015 the data has months in which whole product families (part groups in this reading) have almost no recorded usage. In the real grocery data, the fresh-produce family shows about 7,000 units (read as parts used) in such a month against about 3.4 million in a normal one. {{x:n_zero_families}} part groups show exactly zero in every one of the 54 warehouses (stores in the real data) in their lowest month. This looks like usage that was not booked, not like low demand. But the data cannot tell me which. Spare-parts records can have the same hole, for example when a system change loses bookings. I left these months as they are. A model in a real company gets the data it gets.
 
 === block shelf_life ===
 The leftover cost also depends on how well a part keeps: a part that ages may have to be scrapped, a part that keeps is only stored.
@@ -174,7 +174,7 @@ Why it moves: when leftovers get dearer, ordering extra hurts more, so the cost 
 
 The data has no prices, so I assumed some, in three scenarios. In the middle one, parts that age have a shortage cost of €0.30 and a leftover cost of €0.70 per unit (level 30%). These are the prices behind the charts. They are not spare-parts prices. For spare parts I use a different, higher ratio in the next paragraphs.
 
-The cost claim covers **parts that age only**. In the stand-in data these groups spoil fast, so a leftover really is lost after one period, which is what the rule assumes [ref. @qin2011]. Real spare parts that age usually last much longer than one period, so for them the one-period cost is a simplification too (section 8). Parts that keep are left out of the claim: their leftovers are used on later days, so a one-period cost overstates both their cost and the saving.
+The cost claim covers **parts that age only**. In the stand-in data these groups spoil fast, so a leftover really is lost after one period, which is what the rule assumes. Real spare parts that age usually last much longer than one period, so for them the one-period cost is a simplification too (section 8). Parts that keep are left out of the claim: their leftovers are used on later days, so a one-period cost overstates both their cost and the saving.
 
 === block your_ratio ===
 **My assumption for spare parts is a price ratio of about 10**: a missing part can stop a machine, while a leftover part only ties up capital. {{x:sweep_at_10}} These savings still use the one-period cost, which is too simple for most spare parts (section 8).
@@ -182,10 +182,10 @@ The cost claim covers **parts that age only**. In the stand-in data these groups
 === block glance_number ===
 | Metric | What it tells you | Formula | Use in spare parts |
 |---|---|---|---|
-| **MAE** | Average miss, in units | mean of \|F − A\| | Typical miss for one part, in pieces |
+| **MAE** | Average miss, in pieces | mean of \|F − A\| | Typical miss for one part, in pieces |
 | **RMSE** | Typical miss, with big misses counting extra | √(mean of (F − A)²) | When one huge miss hurts most, such as a missing part that stops a machine |
 | **Bias** | Whether you lean high or low | Σ(F − A) ÷ ΣA | Steady over-ordering or under-ordering of parts |
-| **WAPE** | Missed units per 100 units sold | Σ\|F − A\| ÷ ΣA | Headline score for a warehouse, part group or network |
+| **WAPE** | Missed pieces per 100 pieces used | Σ\|F − A\| ÷ ΣA | Headline score for a warehouse, part group or network |
 | **MAPE** | Average percentage miss per row | mean of (\|F − A\| ÷ A) | Steady, fast-moving parts. Not for parts with many zero days |
 | **RMSLE** | Proportional miss, on a log scale | √(mean of (log(1 + F) − log(1 + A))²) | Ranges that mix slow and fast movers |
 | **R²** | Improvement over always predicting the average | 1 − Σ(F − A)² ÷ Σ(A − mean A)² | Quick check only. Differences in warehouse size inflate it |

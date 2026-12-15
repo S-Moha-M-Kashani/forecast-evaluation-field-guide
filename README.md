@@ -57,6 +57,7 @@ The [guide](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/f
 | [Quick reader](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=quick) | The gist of every section, in about five minutes |
 | [Story reader](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=simple) | The whole story in plain words |
 | [Manager](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=manager) | Decisions and money; technical parts folded |
+| [Student](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=student) | Like Manager, plus how each score works, more scores and exercises |
 | [Data scientist or analyst](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=all) | Every formula, test and caveat |
 
 **Pick your field.** The examples, prices and words follow it: [retail](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=retail) · [spare parts](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=spare_parts) · [hospitals](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=hospital) · [energy](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=energy) · [insurance](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=insurance). Only retail was measured; the other fields are stand-ins (see Cases below).
@@ -64,13 +65,11 @@ The [guide](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/f
 **Try it with your own hands**
 
 - [Forecast explorer](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/forecast_explorer.html): pick any store and product family, and see a whole year of three models against the real sales.
-- [Series by model](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html): switch between Prophet, gradient boosting and a transformer, and see what drives each forecast.
+- [Series by model](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html): switch between Prophet, gradient boosting and a transformer, and see what drives each forecast (these describe the fitted model; they are not causal effects).
 - [Metrics course](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html): each metric with a worked example, its trap and an exercise.
 - [Slides](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_slides.html) for a meeting, and the [dictionary](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_glossary.html) for any word.
 
 **Use it on your own data.** The six steps work wherever a forecast drives a decision: name the decision, price both mistakes, pick the metric that weighs them the same way, beat a simple rule, compare models on many periods, and check once on a final test. The code is below (see Run), under the MIT licence.
-
-**Explore by store and product family.** The [forecast explorer](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/forecast_explorer.html) shows any store × family, or a total, over the year with three models side by side (Prophet, gradient boosting, tuned gradient boosting), with per-period WAPE. The [series explorer](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html) shows one series or a total for one model at a time, with a switch between three models: [Prophet](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html?model=prophet) (model components), [gradient boosting](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html?model=gradient-boosting) (grouped Shapley contributions) and a [Temporal Fusion Transformer](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html?model=tft) (factor weights and attention; scored on this one test month only, not in the year-long study). The layout, colours and axes stay the same when the model changes, and one table shows all scores side by side. These contributions describe the fitted model; they are not causal effects.
 
 ## Run
 

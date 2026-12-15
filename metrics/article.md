@@ -92,7 +92,7 @@ Which one would you choose? Decide before you read on.
 
 All three answers are right, because each one answers a different question. A way to score a forecast (a metric) is a question written as a formula.
 
-{{domain:data}}I used this example with my data science students. Here the same idea is applied to real data, described in the abstract at the top: every store and product family has its own sales history (a time series), and each one is forecast 28 days ahead.{{/domain}}
+{{domain:data}}I used this example with my data science students. Here the same idea is applied to real data, described in the box "In one minute" at the top: every store and product family has its own sales history (a time series), and each one is forecast 28 days ahead.{{/domain}}
 
 I compare five ways to forecast:
 
@@ -762,7 +762,7 @@ Further reading: [cost-sensitive classification and decision thresholds](https:/
 
 ## 📘 6. Money: what the mistakes cost
 
-{{gist:When running short and having too much cost different amounts, do not plan for the middle forecast. Plan up to the cost level: shortage cost ÷ (shortage cost + leftover cost) [ref. @arrow1951] [ref. @qin2011] [ref. @kourentzes2020]. Here the saving appeared with the tuned model only, and a simple fixed top-up did as well. The prices are assumed.}}
+{{gist:When running short and having too much cost different amounts, do not plan for the middle forecast. Plan up to the cost level: shortage cost ÷ (shortage cost + leftover cost) [ref. @arrow1951] [ref. @kourentzes2020]. Here the saving appeared with the tuned model only, and a simple fixed top-up did as well. The prices are assumed.}}
 
 So far the forecasts led to a yes or no. Section 6 asks: what does a wrong quantity cost, and where should we aim when we order?
 
@@ -815,7 +815,7 @@ The chart checks this rule on the data. For each price scenario I trained gradie
 
 The data has no prices, so I assumed some, in three scenarios. In the middle one, fresh food has a shortage cost of €0.30 and a leftover cost of €0.70 per unit (level 30%).
 
-The cost claim covers **fresh food only**. There a leftover really is lost after one period, which is what the rule assumes [ref. @qin2011]. Long-lasting goods are left out of the claim: their leftovers are sold on later days, so a one-period cost overstates both their cost and the saving.{{/domain}}
+The cost claim covers **fresh food only**. There a leftover really is lost after one period, which is what the rule assumes. Long-lasting goods are left out of the claim: their leftovers are sold on later days, so a one-period cost overstates both their cost and the saving.{{/domain}}
 
 The cost question is asked twice: for **gradient boosting with default settings**, and for the **tuned** version, the winner of section 2.4. The cost level gets two opponents:
 
@@ -1003,7 +1003,7 @@ Slides: [this part on the slide deck]({{public}}metrics_slides.html#other-fields
 - Test on many rolling periods that cover a full year, and compare models in pairs on the same periods.
 - Report every gap with its range and three chances (better, practically the same, worse).
 - Write down before you look how small a gap is "the same" and what makes a winner. I wrote my rule too late. Do better.
-- Then attack your own result. Here one design choice, where the training history starts, turned a tie into a clear win. A longer test alone would not have shown why.
+- Then attack your own result. Here one design choice, where the training history starts, changed the picture: on the full history gradient boosting wins by the rule, but from a later start Prophet is level with it at default settings. A longer test alone would not have shown why.
 
 **💼 Message to managers and business teams:** {{domain:mgr_message}}ask "what does each kind of mistake cost us?" before asking "which model is best?". And ask your data scientists two more questions: over how many months was this tested, and what happens to the model when the history is not clean? {{x:manager_cost_sentence}}{{/domain}}
 
@@ -1041,7 +1041,7 @@ There is no good value in general. The table shows real numbers from the studies
 
 ### 🔬 11.3 The competitions: judged by which metric, and what did the winners reach?
 
-Forecasting competitions show which score decides who wins. The table covers the competitions whose journal paper could be read in full; M4 and the M5 uncertainty competition are left out because their papers could not be read in full. None of the judging scores says what a miss costs a business, which is what section 6 adds.
+Forecasting competitions show which score decides who wins. The table covers the competitions whose journal paper could be read in full; M4 is taken from a review (Petropoulos 2022), because its own paper could not be read in full; the M5 uncertainty competition is left out for the same reason. None of the judging scores says what a miss costs a business, which is what section 6 adds.
 
 {{evidence:comps}}
 

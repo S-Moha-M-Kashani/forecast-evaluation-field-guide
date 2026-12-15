@@ -928,7 +928,7 @@ RESEARCH = [  # question, what research says, source (numbers of the article's r
     ("Percentage errors", "MAPE can be infinite or undefined. Scaled errors are safer.", "[ref. @hyndman2006] Hyndman &amp; Koehler 2006", "MAPE is shown with a warning, next to WAPE.", "done"),
     ("Ranges", "As sharp as possible, subject to calibration.", "[ref. @gneiting2007] Gneiting et al. 2007", "Coverage first, then pinball loss.", "done"),
     ("The cut-off", "It follows from the two error costs. With equal costs the formula gives 50%.", "[ref. @hand2009] Hand 2009", "Applied: alarm from 33%.", "done"),
-    ("The order level", "Shortage cost ÷ (shortage + leftover cost), for goods lost after one period.", "[ref. @arrow1951] Arrow et al. 1951 · [ref. @qin2011] Qin et al. 2011",
+    ("The order level", "Shortage cost ÷ (shortage + leftover cost), for goods lost after one period.", "[ref. @arrow1951] Arrow et al. 1951",
      "Cost level against a tuned flat markup, fresh food only.", "done"),
     ("Accuracy or decision?", "A more accurate forecast does not always give better stock results.", "[ref. @kourentzes2020] Kourentzes et al. 2020",
      "Order cost measured with assumed prices, one period at a time.", "part"),
