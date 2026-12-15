@@ -10,63 +10,28 @@ An independent analysis by **Moha Kashani** of four-week grocery sales forecasts
 
 ![A year of forecasts, period by period](metrics/eval13-year.png)
 
-## Start here: read it your way
+<!-- results: written by build.py -->
+## What I found
 
-The [guide](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html) is one page with two switches at the top. No install, no sign-up.
+- **One model wins the year.** Tuned gradient boosting scores a yearly WAPE (units missed per 100 sold) of 14.9%, against 18.8% for the weekday average, and is ahead of every rival in at least 12 of 13 periods.
+- **The size of the win depends on where the history starts.** With the history from June 2015, Prophet scores 16.1% and gradient boosting 15.7% (chances: Prophet better 8%, practically the same 36%, gradient boosting better 56%). So the large gap in the full table measures robustness to a damaged history, not accuracy.
+- **Ordering at the cost level saved money for one model.** For fresh food with assumed prices, the order cost changed by −8% for tuned gradient boosting and by +2% for the default model, and it was not clearly cheaper than a flat markup.
+<!-- end of results -->
 
-**Pick how deep you go**
+## How far to trust this
 
-| Level | What you get |
-|---|---|
-| [Quick reader](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=quick) | The gist of every section, in about five minutes |
-| [Story reader](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=simple) | The whole story in plain words |
-| [Manager](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=manager) | Decisions and money; technical parts folded |
-| [Data scientist or analyst](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=all) | Every formula, test and caveat |
+- The results come from one data set: one chain of grocery stores in Ecuador, and one Christmas.
+- All prices are assumed. The cost results show the method, not real money.
+- The rule for the winner was written after a first look at the scores, and the tuned models were tuned on the same periods they are scored on.
 
-**Pick your field.** The examples, prices and words follow it: [retail](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=retail) · [spare parts](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=spare_parts) · [hospitals](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=hospital) · [energy](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=energy) · [insurance](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=insurance). Only retail was measured; the other fields are stand-ins (see Cases below).
+## The lesson
 
-**Try it with your own hands**
+The best forecast depends on the business goal, and one test month can mislead.
 
-- [Forecast explorer](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/forecast_explorer.html): pick any store and product family, and see a whole year of three models against the real sales.
-- [Series by model](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html): switch between Prophet, gradient boosting and a transformer, and see what drives each forecast.
-- [Metrics course](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html): each metric with a worked example, its trap and an exercise.
-- [Slides](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_slides.html) for a meeting, and the [dictionary](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_glossary.html) for any word.
+<!-- year table: written by build.py -->
+## The year in one table
 
-**Use it on your own data.** The six steps work wherever a forecast drives a decision: name the decision, price both mistakes, pick the metric that weighs them the same way, beat a simple rule, compare models on many periods, and check once on a final test. The code is below (see Run), under the MIT licence.
-
-## Key findings
-
-- **Tuned gradient boosting wins the year**, by a rule that was written after a first look at the yearly scores (post hoc) and then applied unchanged. Its average WAPE (units missed per 100 sold) is in the table below.
-- **The big gap to Prophet depends on where the history starts.** Starting the history in June 2015 removes it: the default Prophet and the default gradient boosting can then not be told apart.
-- **One month can mislead.** On the final test month alone, default Prophet scores lower than default gradient boosting, but over the 13 periods the order is the other way round on average.
-- **Order by the cost, not the middle.** For fresh food with example prices, ordering at the cost level (a newsvendor rule) was clearly cheaper than ordering at the middle forecast for the tuned model, and had no clear winner for the default model. See the cost paragraph below.
-
-## The case study: one test month (28 days, 19 Jul – 15 Aug 2017)
-
-| | Hand method (4-week weekday mean) | Prophet |
-|---|---|---|
-| WAPE, daily (fit → cross-validation → test) | – → 16.1% → 16.5% | 10.9% → 13.2% → 13.8% |
-| WAPE, test, with the promotion plan a store really has (16 of 28 days) | 16.5% | 14.0% |
-| Bias, test | +1.6% | −0.9% |
-| MAPE, test | 40.4% | 37.0% |
-| Fresh units left over / short when ordering at the forecast | 9.0% / 4.2% | 5.5% / 5.0% |
-| 80% range holds the actual (days with sales) | – | 75% |
-
-MAE, RMSE, RMSLE and R² are in the appendix of the notebook and the slides. This is the original single-window case study; the section below repeats the comparison over a full year.
-
-## From a forecast to a decision
-
-The [metrics course](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html) teaches the evaluation metrics step by step, each with a worked example, the real results, when to use it, its trap and an exercise. The [guide](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html) covers 15 metrics and the year-long comparison. The [dictionary](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_glossary.html) explains every term in plain words. Every number in them is computed from the saved result files, not typed by hand.
-
-**Net gain = true positives × gain − false positives × cost**
-
-![Net gain at every cut-off for the classifier, Prophet and gradient boosting](metrics/metrics-threshold.png)
-
-The prices are invented to show the method. The best cut-off is a business decision, not a statistical one.
-
-## Which model wins over a full year
-
-The case study above tests on one month. The first edition of the metrics study tested on three periods in spring and summer 2017. The guide in `metrics/` repeats the test on **13 rolling periods of 28 days** (20 Jul 2016 – 18 Jul 2017, Christmas included) plus the same final test, with every model trained on the 779 days before each period. Scores are WAPE (units missed per 100 sold).
+13 rolling periods of 28 days (20 Jul 2016 – 18 Jul 2017, Christmas included) plus the same final test, every model trained on the 779 days before each period. Scores are WAPE.
 
 | Forecast | 13 periods: average ± spread | Middle period | Average rank (1 = best) | Final test |
 |---|---|---|---|---|
@@ -78,26 +43,58 @@ The case study above tests on one month. The first edition of the metrics study 
 | Prophet, tuned | 44.0% ± 43.6% | 26.1% | 5.92 | 14.4% |
 | **Gradient boosting, tuned** | **14.9% ± 4.2%** | **13.9%** | **1.08** | **12.2%** |
 
-**Winner: tuned gradient boosting**, by a rule in `winner.py` that was written after a first look at the yearly scores (post hoc) and then applied unchanged to every run: best average rank, and against every rival a chance of at least 95% of being clearly better (paired bootstrap, 2% zone), a rank test (Wilcoxon, Holm-corrected) below 0.05, and no change under a block bootstrap. It is ahead of every rival in at least 12 of 13 periods and first in the final test. Among default settings only, gradient boosting wins the same way. With the Diebold–Mariano test in place of the Wilcoxon test, neither run names a single winner.
+Details: `metrics/winner.md` (the winner rule in full) and sections 2 and 6 of the guide.
+<!-- end of year table -->
 
-**What the win depends on: where the history starts.** For the early periods the 779 days reach back into 2014, where some product families have whole months with almost no recorded sales (fresh produce: about 7,000 units against 3.4 million in a normal month). Prophet fits a trend through the jump and overshoots; gradient boosting does not. Run again with the history starting on 1 June 2015 (`history2015.py`):
+## Start here: read it your way
 
-| Forecast | History from June 2015: average ± spread | Middle period |
-|---|---|---|
-| Weekday mean | 18.8% ± 7.6% | 16.1% |
-| Prophet | 16.1% ± 5.6% | 15.2% |
-| Gradient boosting | 15.7% ± 4.8% | 14.4% |
-| Gradient boosting, tuned | 14.8% ± 4.4% | 13.9% |
+The [guide](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html) is one page with two switches at the top. No install, no sign-up.
 
-- Default settings: Prophet and gradient boosting cannot be told apart (chances: Prophet better 8%, practically the same 36%, gradient boosting better 56%), so the rule names no single winner.
-- Tuned gradient boosting passes the rule, narrowly: 96% against Prophet. Its settings were tuned on these periods (under the 779-day history), and Prophet was not tuned in this run.
+**Pick how deep you go**
 
-So the large gap in the first table measures robustness to a damaged history, not accuracy.
+| Level | What you get |
+|---|---|
+| [Quick reader](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=quick) | The gist of every section, in about five minutes |
+| [Story reader](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=simple) | The whole story in plain words |
+| [Manager](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=manager) | Decisions and money; technical parts folded |
+| [Student](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=student) | Like Manager, plus how each score works, more scores and exercises |
+| [Data scientist or analyst](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?level=all) | Every formula, test and caveat |
 
-**Cost of fresh food** (assumed prices). Ordering at the cost level instead of the middle forecast changed the order cost by −8% for tuned gradient boosting (a clear gain) and by +2% for gradient boosting with default settings (no clear winner).
-Against one flat tuned markup, the cost level was not clearly cheaper for either model.
+**Pick your field.** The examples, prices and words follow it: [retail](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=retail) · [spare parts](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=spare_parts) · [hospitals](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=hospital) · [energy](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=energy) · [insurance](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html?field=insurance). Only retail was measured; the other fields are stand-ins (see Cases below).
 
-Details: `metrics/winner.md` and sections 2 and 6 of the guide.
+**Try it with your own hands**
+
+- [Forecast explorer](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/forecast_explorer.html): pick any store and product family, and see a whole year of three models against the real sales.
+- [Series by model](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html): switch between Prophet, gradient boosting and a transformer, and see what drives each forecast (these describe the fitted model; they are not causal effects).
+- [Metrics course](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html): each metric with a worked example, its trap and an exercise.
+- [Slides](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_slides.html) for a meeting, and the [dictionary](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_glossary.html) for any word.
+
+**Use it on your own data.** The six steps work wherever a forecast drives a decision: name the decision, price both mistakes, pick the metric that weighs them the same way, beat a simple rule, compare models on many periods, and check once on a final test. The code is below (see Run), under the MIT licence.
+
+## Run
+
+The notebooks include the model code, evaluation steps and saved results.
+
+1. Download the competition data from Kaggle using your own account and access permissions.
+2. Create `data/` at the repository root and place `train.csv`, `test.csv`, `stores.csv`, `oil.csv`, `holidays_events.csv` and `transactions.csv` inside it.
+3. Use Python 3.13 and [uv](https://docs.astral.sh/uv/).
+4. Run from the repository root:
+
+```bash
+uv sync --locked
+uv run jupyter nbconvert --to notebook --execute \
+  --ExecutePreprocessor.timeout=1800 \
+  --output case-study-executed.ipynb case_study.ipynb
+uv run jupyter nbconvert --to notebook --execute \
+  --ExecutePreprocessor.timeout=1800 \
+  --output gradient-boosting-executed.ipynb extras/gradient_boosting.ipynb
+```
+
+The run order of the year-long study (backtest, tuning, evaluation, guide, course, slides, explorers) is in [`metrics/README.md`](metrics/README.md). The built pages are written into `metrics/`; the published copies in `docs/` have the project navigation bar added.
+
+The main notebook must run first: the companion reads its forecast exports. The notebooks write generated files into `outputs/`. Training and explaining all series may take several minutes or longer, depending on hardware. The saved notebook outputs can be read without execution.
+
+The HTML pages in `docs/` are presentation snapshots. The slide deck is best viewed on a desktop; its navigation is cramped at phone width. Charts use Chart.js from a CDN, so interactive charts need internet access. Explorers contain derived series extracts from the competition data; the raw training CSVs are excluded.
 
 <!-- cases: written by sync_public.py -->
 ## Cases
@@ -123,51 +120,29 @@ Only retail was measured. For every other field the guide shows the same retail 
 The first edition studied three test periods. Its pages are kept as they were, under [retail-edition/](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/retail-edition/index.html). Its code is on the branch [`forecast-retail`](https://github.com/S-Moha-M-Kashani/forecast-evaluation-field-guide/tree/forecast-retail). It matches the LinkedIn article "Beyond Accuracy".
 <!-- end of cases -->
 
-## Run
 
-The notebooks include the model code, evaluation steps and saved results.
+## The first case study: one test month (28 days, 19 Jul – 15 Aug 2017)
 
-1. Download the competition data from Kaggle using your own account and access permissions.
-2. Create `data/` at the repository root and place `train.csv`, `test.csv`, `stores.csv`, `oil.csv`, `holidays_events.csv` and `transactions.csv` inside it.
-3. Use Python 3.13 and [uv](https://docs.astral.sh/uv/).
-4. Run from the repository root:
+| | Hand method (4-week weekday mean) | Prophet |
+|---|---|---|
+| WAPE, daily (fit → cross-validation → test) | – → 16.1% → 16.5% | 10.9% → 13.2% → 13.8% |
+| WAPE, test, with the promotion plan a store really has (16 of 28 days) | 16.5% | 14.0% |
+| Bias, test | +1.6% | −0.9% |
+| MAPE, test | 40.4% | 37.0% |
+| Fresh units left over / short when ordering at the forecast | 9.0% / 4.2% | 5.5% / 5.0% |
+| 80% range holds the actual (days with sales) | – | 75% |
 
-```bash
-uv sync --locked
-uv run jupyter nbconvert --to notebook --execute \
-  --ExecutePreprocessor.timeout=1800 \
-  --output case-study-executed.ipynb case_study.ipynb
-uv run jupyter nbconvert --to notebook --execute \
-  --ExecutePreprocessor.timeout=1800 \
-  --output gradient-boosting-executed.ipynb extras/gradient_boosting.ipynb
-```
+MAE, RMSE, RMSLE and R² are in the appendix of the notebook and the slides. This is the original single-window case study; the year table above repeats the comparison over a full year.
 
-To recompute the year-long study, guide, course, slides and explorer after both notebooks have run (the first steps are slow; results are cached per period in `outputs/backtest13/`):
+## From a forecast to a decision
 
-```bash
-uv run python metrics/backtest13.py     # five forecasters on 13 rolling periods plus the final test
-uv run python metrics/tune.py sample    # then: gbm, prophet, choose, tuned, recheck (tuning on the 13 periods)
-uv run python metrics/assemble13.py     # writes outputs/backtest13.csv.gz
-uv run python metrics/evaluate13.py     # first evaluation of the yearly scores
-uv run python metrics/history2015.py    # the 13 periods again with the history starting on 1 June 2015 (about 1 hour, cached)
-uv run python metrics/winner.py         # the winner rule and its stress tests
-uv run python metrics/metrics.py        # error metrics per period
-uv run python metrics/classify.py       # the surge classifier, prices every cut-off
-uv run python metrics/quantiles13.py    # gradient boosting at each order level (about 45 minutes, cached)
-uv run python metrics/costs.py
-uv run python metrics/costcurve.py
-uv run python metrics/significance.py   # three chances per comparison
-uv run python metrics/build.py          # images, guide and dictionary (macOS with Google Chrome); also rewrites the results section above
-uv run python metrics/course.py         # the course page
-uv run python metrics/slides.py         # the slide deck
-uv run python metrics/explorer13.py     # the three-model forecast explorer
-```
+The [metrics course](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_guide.html) teaches the evaluation metrics step by step, each with a worked example, the real results, when to use it, its trap and an exercise. The [guide](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/field_guide.html) covers 15 metrics and the year-long comparison. The [dictionary](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/metrics_glossary.html) explains every term in plain words. Every number in them is computed from the saved result files, not typed by hand.
 
-The built pages are written into `metrics/`; the published copies in `docs/` have the project navigation bar added. `metrics/backtest.py` keeps the earlier three-period study.
+**Net gain = true positives × gain − false positives × cost**
 
-The main notebook must run first: the companion reads its forecast exports. The notebooks write generated files into `outputs/`. Training and explaining all series may take several minutes or longer, depending on hardware. The saved notebook outputs can be read without execution.
+![Net gain at every cut-off for the classifier, Prophet and gradient boosting](metrics/metrics-threshold.png)
 
-The HTML pages in `docs/` are presentation snapshots. The slide deck is best viewed on a desktop; its navigation is cramped at phone width. Charts use Chart.js from a CDN, so interactive charts need internet access. Explorers contain derived series extracts from the competition data; the raw training CSVs are excluded.
+The prices are invented to show the method. The best cut-off is a business decision, not a statistical one.
 
 ## Repository contents
 
@@ -179,10 +154,6 @@ The HTML pages in `docs/` are presentation snapshots. The slide deck is best vie
 | [`docs/`](docs/) | Web pages: presentation, guide, metrics course, slides, dictionary and interactive explorers |
 | [`kaggle/`](kaggle/) | Candidate submission files, not submitted |
 | [`VERIFICATION.md`](VERIFICATION.md) | How the results were checked |
-
-## Explore results by store and product family
-
-The [forecast explorer](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/forecast_explorer.html) shows any store × family, or a total, over the year with three models side by side (Prophet, gradient boosting, tuned gradient boosting), with per-period WAPE. The [series explorer](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html) shows one series or a total for one model at a time, with a switch between three models: [Prophet](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html?model=prophet) (model components), [gradient boosting](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html?model=gradient-boosting) (grouped Shapley contributions) and a [Temporal Fusion Transformer](https://s-moha-m-kashani.github.io/forecast-evaluation-field-guide/series_explorer.html?model=tft) (factor weights and attention; scored on this one test month only, not in the year-long study). The layout, colours and axes stay the same when the model changes, and one table shows all scores side by side. These contributions describe the fitted model; they are not causal effects.
 
 ## Limits
 

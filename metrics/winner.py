@@ -34,6 +34,7 @@ from scipy import stats
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+import picwords  # noqa: E402
 import evaluate13 as ev  # noqa: E402  (importing runs nothing: evaluate13 has a main guard)
 
 ROOT, MODELS, ZONE_REL, N_DRAWS, SEED = ev.ROOT, ev.MODELS, ev.ZONE_REL, ev.N_DRAWS, ev.SEED
@@ -442,7 +443,7 @@ def write_charts(js):
         ax.text(1.02, 0.5, f"wins {rv['wins']} of 13\nHolm p = {rv['wilcoxon_p_holm']:.4f}\nmean gap {mu:+.1f}", transform=ax.transAxes, ha="left", va="center",
                 fontsize=9.5, color="#1d232b", linespacing=1.4)
     axes[-1].set_xlabel("WAPE points. Dots and means beyond 10 points sit at the edge with an arrow; true values are written.", color=GREY, fontsize=9)
-    fig.savefig(HERE / "winner-gaps.png", dpi=150, facecolor="white")
+    picwords.save(fig, HERE / "winner-gaps.png", dpi=150, facecolor="white")
     plt.close(fig)
 
     fr = r["friedman"]
@@ -472,7 +473,7 @@ def write_charts(js):
         ax.plot([mr[m], mr[m]], [0, y * 0.45], color=COL[m], lw=1)
         ax.text(mr[m], y, f"{m}\n{mr[m]:.2f}", ha="center", va="center", fontsize=9.5, color=COL[m], fontweight="bold",
                 bbox=dict(fc="white", ec="none", pad=1.5), zorder=5)
-    fig.savefig(HERE / "winner-ranks.png", dpi=150, facecolor="white")
+    picwords.save(fig, HERE / "winner-ranks.png", dpi=150, facecolor="white")
     plt.close(fig)
 
 

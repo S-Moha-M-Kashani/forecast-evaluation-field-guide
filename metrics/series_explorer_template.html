@@ -11,12 +11,13 @@
 /*__CSS_VARS__*/
 /*__NAV_CSS__*/
 /* One colour per role in the main chart, the same for every model, so only the shape changes when the model changes */
-:root { color-scheme: light; --c-actual: var(--ink); --c-fit: var(--muted); --c-model: var(--ds); --c-test: var(--biz-bg); --c-on: var(--ds-bg);
+:root { --c-actual: var(--ink); --c-fit: var(--muted); --c-model: var(--ds); --c-test: var(--biz-bg); --c-on: var(--ds-bg);
         --cool: var(--ds); --overall: #c9c7c0; --skeleton: #e9e7e0; }
+/* dark: the shared colours come from theme.py; these are the colours of this page */
 @media (prefers-color-scheme: dark) {
-  :root { color-scheme: dark; --bg: #121211; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7; --muted: #8f8d86; --line: #2e2d2a; --link: #7fb0ea;
-          --warm: #e2703f; --c-model: #6ea3e6; --c-test: #3b2f17; --c-on: #1e2c40; --cool: #6ea3e6; --overall: #4a4945; --skeleton: #2a2927; }
+  :root:not([data-theme="light"]) { --c-model: #6ea3e6; --c-test: #3b2f17; --c-on: #1e2c40; --cool: #6ea3e6; --overall: #4a4945; --skeleton: #2a2927; }
 }
+:root[data-theme="dark"] { --c-model: #6ea3e6; --c-test: #3b2f17; --c-on: #1e2c40; --cool: #6ea3e6; --overall: #4a4945; --skeleton: #2a2927; }
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Inter, system-ui, sans-serif; }
 main { max-width: 1240px; margin: 0 auto; padding: 24px 16px 48px; }
@@ -647,7 +648,7 @@ $("model").onkeydown = e => {  // left and right arrows move the switch
 };
 document.querySelectorAll("#span button").forEach(b => b.onclick = () => { span = b.dataset.v; drawMain(); });
 $("load-all").onclick = () => { MODELS.forEach(load); drawTable(); };
-matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render);
+window.onThemeChange = render;  // the charts take the colours of the theme
 buildTable();
 show(model);
 </script>

@@ -9,6 +9,8 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch
 
+import picwords
+
 here = Path(__file__).parent
 INK, MUTED, GREEN, RED = "#191919", "#666666", "#1a7f37", "#d1242f"
 plt.rcParams["font.family"] = ["Helvetica Neue", "Arial", "DejaVu Sans"]
@@ -261,6 +263,6 @@ def cards(name, rows):
     for i, r in enumerate(rows):
         spots += row(fig, 1 - i * h, h, **r)
     fig.text(0.015, foot * 0.45, LEGEND, fontsize=9.5, color=MUTED, va="center")
-    fig.savefig(here / f"{name}.png", facecolor="white")
+    picwords.save(fig, here / f"{name}.png", facecolor="white")
     plt.close(fig)
     return spots   # [left %, top %, width %, height %, topic, title, explanation] per line of every verdict box

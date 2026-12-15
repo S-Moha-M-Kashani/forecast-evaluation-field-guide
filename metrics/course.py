@@ -492,6 +492,11 @@ def stat(m):
 
 STAT = re.compile(r"\{\{(m|s|md|t):(\w+)\|(\w+)\|(\w+)\}\}")
 OTHER = re.compile(r"\{\{(x|tab):(\w+)\}\}")
+def render(text):
+    """Fill the placeholders of a piece of course text. build.py uses it for the student parts of the guide (student.md)."""
+    out = OTHER.sub(lambda m: TABLES[m[2]]() if m[1] == "tab" else VALUES[m[2]], STAT.sub(stat, text))
+    assert "{{" not in out, re.findall(r"\{\{[^}]*\}\}", out)[:5]
+    return out
 import domains  # noqa: E402
 src = domains.fill((here / "course.md").read_text())
 
@@ -565,13 +570,13 @@ details.fold .tw{margin:.6em 0}
 table{border-collapse:collapse;font-size:14px;line-height:1.4;font-variant-numeric:tabular-nums;min-width:100%}
 th,td{padding:8px 12px;vertical-align:top;text-align:left;border-bottom:1px solid var(--line)}
 th{background:var(--th);color:#fff;font-weight:600;font-size:12.5px}td:first-child{font-weight:600;white-space:nowrap}
-td[style*="right"]{white-space:nowrap}tbody tr:hover td{background:#f0eee8}td strong{color:#b93a26}
+td[style*="right"]{white-space:nowrap}tbody tr:hover td{background:var(--hover)}td strong{color:var(--strong)}
 blockquote{margin:1.2em 0;padding:10px 18px;border-left:5px solid var(--warm);background:var(--surface);border-radius:6px}
 blockquote.biz{background:var(--biz-bg);border-left:7px solid var(--biz)}blockquote.ds{background:var(--ds-bg);border-left:7px solid var(--ds)}
 blockquote.biz>p:first-child>strong:first-child{color:var(--biz-ink)}blockquote.ds>p:first-child>strong:first-child{color:var(--ds-ink)}
 body.lvl-simple blockquote.ds{display:none}
 p.short{background:var(--surface);border:1px solid var(--line);border-left:5px solid var(--warm);border-radius:8px;padding:10px 16px;font-size:1.02em}
-.cbar{position:sticky;top:0;z-index:40;background:rgba(244,243,239,.96);backdrop-filter:blur(4px);border-bottom:1px solid var(--line);
+.cbar{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 96%,transparent);backdrop-filter:blur(4px);border-bottom:1px solid var(--line);
 margin:0 -24px;padding:8px 24px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
 .cbar .lessons{display:flex;gap:4px;overflow-x:auto;flex:1 1 420px;scrollbar-width:thin}
 .cbar a{flex:none;text-decoration:none;color:var(--ink-2);font-size:13px;font-weight:600;padding:3px 9px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}

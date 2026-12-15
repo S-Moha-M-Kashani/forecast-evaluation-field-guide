@@ -1,13 +1,19 @@
 === meta ===
+study: hong2016
 label: Energy
 ratio: 2
 
 === words ===
+# words that occur only in pictures
+54 stores, all families => 54 supply areas, all customer groups
+stay below the order => stay below the purchase
 # Protected phrases: the real data, and idioms that must not change
 54 stores => =
 grocery sales => =
 Store Sales => =
 Corporación Favorita => =
+# in a picture's footnote the data is named as the field's assumed data, the source stays named
+Kaggle Favorita data => assumed energy data (Kaggle Favorita grocery data as a stand-in)
 forecast-evaluation-field-guide => =
 supply-chain => =
 order of the gaps => =
@@ -131,6 +137,9 @@ the textbook ordering rule => the cost-of-each-mistake rule
 the textbook rule => the cost-of-each-mistake rule
 
 === fix ===
+(?<=[,;] )Assumed(?= \w+-?\w* data \(Kaggle) => assumed
+# words that occur only in pictures
+\bshort (€[\d.]+), left over (€[\d.]+) => shortfall \1, surplus \2
 \b(consumption) are\b => \1 is
 \b(consumption) were\b => \1 was
 \b(consumption) stay\b => \1 stays
@@ -141,7 +150,6 @@ the textbook rule => the cost-of-each-mistake rule
 \b(consumption) differ\b => \1 differs
 \b(consumption) that are\b => \1 that is
 (\bconsumption" for a surge) are\b => \1 is
-(The data is daily grocery sales from 54 stores in Ecuador) \( => \1, used here as a stand-in for energy consumption (
 New Year's Day among them\. => New Year's Day among them (days the shops were closed, in the real data).
 # the glossary stays in alphabetical order after the renames
 - \*\*Zero-consumption day\*\*: [^\n]*\n => 
@@ -180,25 +188,26 @@ families
 products
 
 === block subtitle ===
-*What should a forecast aim for: a small error, a right yes or no, or the most money? 15 ways to score a forecast (metrics), tested over a full year on 1,782 series of real daily grocery sales, read here as energy consumption (a stand-in).*
+*Tested over a full year on {{x:n_series}} series of daily energy consumption per supply area and customer group (data assumed {{datanote}}).*
 
 === block banner ===
-> **📌 Reading this in energy.** This is the energy reading of the guide. The data stays what it is: real daily grocery sales (54 stores, 33 product families, Ecuador; Corporación Favorita, Kaggle "Store Sales – Time Series Forecasting"), used as a stand-in. Nothing here was measured in energy. The mapping and the prices are my assumptions:
+> **📌 About this data: a stand-in for energy.**
 >
-> - **Places and groups:** store → supply area, product family → customer group.
-> - **The number:** sales → consumption (think MWh).
-> - **The two costs:** leftover → a surplus sold back, shortage → a shortfall bought at short notice.
-> - **The charts and cards** keep their retail labels ("store", "sales", "order"). Read them with the mapping above.
+> - **What the data really is:** daily grocery sales of a chain in Ecuador (54 stores, 33 product families; Corporación Favorita, Kaggle "Store Sales – Time Series Forecasting").
+> - **How it is used:** for teaching, under the assumption that it is energy consumption data. The numbers are the same as in the retail reading; only the words change.
+> - **The mapping (an assumption):** store → supply area, product family → customer group, sales → consumption (think MWh). A leftover → a surplus sold back, a shortage → a shortfall bought at short notice.
+> - **The charts use the field's words.** Their numbers are the grocery numbers of the retail reading; only the labels change (supply area, customer group, consumption).
 > - **All prices are assumed.** The euro results show the method, not real energy profit.
+> - **Nothing was measured in energy.** No result in this reading comes from energy data.
 
 === block who ===
 **Who this is for.** Data scientists who pick metrics, people who build the reports (analytics and BI), energy planners, traders and portfolio managers who buy power on forecasts, and students who are learning evaluation.
 
 === block data ===
-I used this example with my data science students. Here the same idea is applied to real data, read in this field as a stand-in: daily grocery sales in 54 stores in Ecuador, split into 33 product families. In this reading a store stands for a supply area and a product family for a customer group (an assumed mapping). That makes 1,782 series: one consumption history per supply area and customer group (a time series). Each one is forecast 28 days ahead.
+I used this example with my data science students. Here the same idea is applied to data that I assume to be energy consumption {{datanote}}: every supply area and customer group has its own consumption history (a time series), and each one is forecast {{x:horizon}} days ahead.
 
 === block gaps ===
-**Where the history starts.** For the first of the 13 periods, the 779 days of past consumption reach back to June 2014. In 2014 and early 2015 the data has months in which whole customer groups (product families in the real data) have almost no recorded consumption. Fresh produce shows about 7,000 units in such a month against about 3.4 million in a normal one. {{x:n_zero_families}} customer groups show exactly zero in every one of the 54 supply areas (stores in the real data) in their lowest month. This looks like consumption that was not recorded, not like low demand. Energy data has the same trap: a failed meter or data feed leaves a hole that looks like zero use. But the data cannot tell me which. I left these months as they are. A model in a real company gets the data it gets.
+**Where the history starts.** For the first of the 13 periods, the 779 days of past consumption reach back to June 2014. In 2014 and early 2015 the data has months in which whole customer groups (product families in the real data) have almost no recorded consumption. In the real grocery data, the fresh-produce family shows about 7,000 units (read as consumption) in such a month against about 3.4 million in a normal one. {{x:n_zero_families}} customer groups show exactly zero in every one of the 54 supply areas (stores in the real data) in their lowest month. This looks like consumption that was not recorded, not like low demand. Energy data has the same trap: a failed meter or data feed leaves a hole that looks like zero use. But the data cannot tell me which. I left these months as they are. A model in a real company gets the data it gets.
 
 === block shelf_life ===
 The surplus cost also depends on storage: power can hardly be stored at scale, so a surplus is sold back at once, while a fuel can be kept for later.
@@ -211,7 +220,7 @@ Why it moves: when a surplus gets dearer, buying extra hurts more, so the cost l
 
 The data has no prices, so I assumed some, in three scenarios. In the middle one, fresh food (the stand-in for power) has a shortfall cost of €0.30 and a surplus cost of €0.70 per unit (level 30%).
 
-The cost claim covers **the fresh-food groups only**, which stand in for power. There a surplus is really gone after one period, because power can hardly be stored at scale, and this is what the rule assumes [ref. 10]. Storable fuels are left out of the claim (the long-lasting goods of the stand-in data): their surplus can be kept and used on later days, so a one-period cost overstates both their cost and the saving.
+The cost claim covers **the fresh-food groups only**, which stand in for power. There a surplus is really gone after one period, because power can hardly be stored at scale, and this is what the rule assumes. Storable fuels are left out of the claim (the long-lasting goods of the stand-in data): their surplus can be kept and used on later days, so a one-period cost overstates both their cost and the saving.
 
 === block your_ratio ===
 **Your price ratio: about 2.** For day-ahead purchase of power I assume a price ratio of about 2 (an assumption): buying a shortfall at short notice costs about twice what selling back a surplus loses, because the shortfall is settled at short notice while the surplus is sold back at a lower price. Real imbalance prices change every settlement period (an hour or a quarter hour) and can even flip sign, so this is one example, not a market fact. {{x:sweep_at_2}}
@@ -219,7 +228,7 @@ The cost claim covers **the fresh-food groups only**, which stand in for power. 
 === block glance_number ===
 | Metric | What it tells you | Formula | Use in energy |
 |---|---|---|---|
-| **MAE** | Average miss, in units | mean of \|F − A\| | Typical miss for one supply area or customer group, in MWh |
+| **MAE** | Average miss, in MWh | mean of \|F − A\| | Typical miss for one supply area or customer group, in MWh |
 | **RMSE** | Typical miss, with big misses counting extra | √(mean of (F − A)²) | When one huge miss hurts most, such as an unexpected cold snap |
 | **Bias** | Whether you lean high or low | Σ(F − A) ÷ ΣA | Steady over-buying or under-buying of power |
 | **WAPE** | Missed units per 100 units consumed | Σ\|F − A\| ÷ ΣA | Headline score for a supply area, a customer group or the whole portfolio |
@@ -285,12 +294,11 @@ This method was built on retail data, and you are reading it in the energy readi
 **Mini example (illustrative numbers, not from the study).** A supplier buys power for one supply area the day before. A missing MWh bought at short notice costs €80 more than planned. A surplus MWh sold back loses €40. The cost level is 80 ÷ (80 + 40) = 67%, so buy the amount that covers consumption on 2 days in 3, not the middle. Real prices change by the hour, so redo this with your own.
 
 === block minute ===
-> - A forecast can be judged in three ways: by its **error**, by a correct **yes or no** (such as "will tomorrow be a peak day?"), or by the **money** its mistakes cost when you are long or short. Most teams stop at the first.
-> - I tested seven forecasts on real grocery sales (54 stores, 1,782 series), used here as a stand-in for energy consumption, over a full year, 13 test periods in a row.
-> - **By error**, one method wins: gradient boosting (many small decision trees added up), with tuned settings. But the size of the win depends on the data. Change where the past data starts (the training history), and Prophet (a forecasting tool from Meta) is level with gradient boosting at default settings. So ask any forecast provider how its win was tested.
-> - **By yes or no**, a model trained directly on the question "will consumption surge?" sorts surge days better than both forecasts (AUC {{x:cls_auc}} against {{m:G|AUC|d2}} for gradient boosting). But it also sees newer consumption, so I name no winner.
-> - **By money**, buying above or below the forecast by the price of being short against being long (the newsvendor rule) saved {{x:t_saving_pos}} only with the tuned model. A simple fixed top-up on the forecast (a flat markup) did as well. The prices are assumed, not market prices.
-> - The lesson: judge a forecast by the purchase decision it feeds. And test any clever buying rule against the simple top-up your team already uses before you switch.
+> - **Story.** A forecast of energy consumption can look good on its error score and still cost money. So I asked what changes when it is judged in two other ways.
+> - **Aim.** (1) Evaluation: which forecast is best, and does the answer change with the way of judging? (2) Education: teach how to choose and read a score, at five levels.
+> - **Method.** Data (assumed) {{datanote}}: {{x:n_series}} series of daily energy consumption ({{x:n_stores}} supply areas times {{x:n_families}} customer groups), each forecast {{x:horizon}} days ahead from {{x:hist_days}} days of history. Five methods give seven forecasts. Tested on {{x:n_periods}} periods of {{x:horizon}} days over one year ({{x:span}}), plus one final test.
+> - **Results.** By **error**, tuned gradient boosting (many small decision trees added up) wins, but if the history starts later, Prophet (a forecasting tool from Meta) is level with it at default settings. By **yes or no** ("will consumption surge?"), a model trained on that question sorts surges better (AUC {{x:cls_auc}} against {{m:G|AUC|d2}}), but it sees newer data, so I name no winner. By **money**, buying by the price of each mistake saved {{x:t_saving_pos}} only with the tuned model, and a flat markup did as well. The prices are assumed.
+> - **Conclusion.** Judge a forecast by the purchase decision it feeds, and try to break your own result first.
 
 === block mgr_path ===
 > **💼 If you buy energy for a portfolio: your reading path**
@@ -312,7 +320,7 @@ Many portfolio decisions are a yes or a no: book extra reserve for tomorrow or n
 When a peak warning goes off is a business choice, not a technical default. Tell the data team what a false warning and a missed peak cost you, and let the cut-off follow from those prices.
 
 === block mgr_netgain ===
-Judge a peak warning by the money it saves, not by how often it is right. Here the more accurate cut-off was not the more profitable one. So give the data team your best guess of the prices, even a rough one.
+Judge a peak warning by the money it saves, not by how often it is right. So give the data team your best guess of the prices, even a rough one.
 
 === block mgr_cost ===
 Which forecast is cheaper can depend on what a surplus and a shortfall cost you. Give the data team those two prices, and ask how the answer changes if the prices are wrong, because imbalance prices move a lot.
@@ -328,3 +336,180 @@ Treat these results as a tested method, not as a promise of profit. The data is 
 
 === block mgr_message ===
 ask "what does being short and being long cost us?" before asking "which forecast is best?". And ask your data scientists two more questions: over how many months was this tested, and what happens to the model when the history is not clean, for example after a meter or data-feed failure? {{x:manager_cost_sentence}}
+
+
+=== ex 1 ===
+:::ex Exercise 1
+
+**In plain words.** A *supplier* is the company that delivers power to homes and firms; it has to buy that power in advance. A *supply area* is the group of customers it serves. *MWh* (megawatt-hour) is the unit of electricity: roughly what one home uses in three to four months. Power *bought at short notice* is bought on the day itself, at a high price. A surplus is *sold back* to the market, at a low price.
+
+A supplier buys power for a supply area one week ahead, exactly as forecast. Read the misses in the table as MWh. A missing MWh is bought at short notice and costs about twice what a surplus MWh loses when it is sold back. Count 1 for each surplus MWh and 2 for each missing one. Which of A, B and C is the most expensive forecaster, and why?
+
+:::answer
+
+C. A has a surplus of 30, which counts 30. B has a surplus of 5 × 8 = 40, which counts 40. C has a surplus of 20 and a shortfall of 20, which counts 20 + 2 × 20 = 60. C has the best bias of the three and still costs the most, because it is the only one that is ever too low. The direction of a miss matters, not only its size.
+
+:::
+
+=== ex 2 ===
+:::ex Exercise 2
+
+**In plain words.** A *consumption model* is a forecast of how much electricity the customers of a supply area use each day.
+
+A colleague trains a consumption model for a supply area on 2015 to 2017, then reports its error on a random 20% of the same days. What is wrong, and how would you fix it?
+
+:::answer
+
+Random days mix past and future: the model learns from a Wednesday's consumption and is tested on the Tuesday before it. Real forecasts never know the future. Train on days before a start date, test on the days after it, and repeat for many start dates.
+
+:::
+
+=== ex 3 ===
+:::ex Exercise 3: the size of the miss
+
+Forecast D misses by 0, 0, 0, 0 and 50 MWh. Compute its MAE, MedAE and RMSE. Which of A, B, C and D does each score pick as worst?
+
+:::answer
+
+MAE = 10, MedAE = 0, RMSE = √(2,500 ÷ 5) = 22.4. MAE: D is worst (10). MedAE: C is worst (10), and D looks perfect. RMSE: D is worst by far. Only RMSE warns you about D's disaster week, and in power one large miss is settled at the worst prices.
+
+:::
+
+=== ex 4 ===
+:::ex Exercise 4: the lean
+
+**In plain words.** *Consumption* is the electricity that the customers use.
+
+A model has a bias of −5% on the consumption of a supply area. What will a supplier who buys exactly the forecast notice?
+
+:::answer
+
+On average the supplier buys 5% too little, so a shortfall is bought at short notice more often than a surplus is sold back. Bias does not say how often or by how much on a given day; an error score does.
+
+:::
+
+=== ex 5 ===
+:::ex Exercise 5: two percentages
+
+A factory uses 0 MWh on Monday, when it is shut, and 100 MWh on Tuesday. Forecast X says 1 and 100. Forecast Y says 0 and 90. Which one does sMAPE prefer, and which does WAPE prefer?
+
+:::answer
+
+sMAPE: X scores 200% on Monday and 0% on Tuesday, an average of 100%. Y scores 0% and about 10.5%, an average of 5.3%. sMAPE prefers Y. WAPE: X misses 1 MWh out of 100 (1%), Y misses 10 (10%). WAPE prefers X. One MWh on a zero day decides sMAPE.
+
+:::
+
+=== ex 6 ===
+:::ex Exercise 6: better than what?
+
+**In plain words.** *Households* are homes, whose use follows the weather and the time of day. *Industry* is factories and large firms, which use power in large blocks that depend on their production plans.
+
+A model's MASE is 0.75 for households and 1.20 for industry. What does that mean in plain words?
+
+:::answer
+
+For households, the model's average miss is 25% smaller than that of "same day last week". For industry it is 20% larger, so for industry the simple rule would have been better.
+
+:::
+
+=== ex 7 ===
+:::ex Exercise 7: one edge
+
+The P90 edge of a supply area is 120 MWh. Consumption is 150 MWh on one day and 100 MWh on another. Compute the pinball loss of each day.
+
+:::answer
+
+Consumption above the edge: 0.9 × (150 − 120) = 27. Consumption below: 0.1 × (120 − 100) = 2. Being 30 too low costs far more than being 20 too high, as a 90% edge should.
+
+:::
+
+=== ex 8 ===
+:::ex Exercise 8: precision and recall by hand
+
+**In plain words.** A *trader* buys and gives back power on the market for the supplier. The *portfolio* is everything the trader has to cover: all the customers and all the contracts.
+
+Compute Prophet's precision and recall yourself from these four boxes. What does each one tell a trader who buys extra power on every alarm?
+
+{{tab:confusion}}
+
+:::answer
+
+Precision = TP ÷ (TP + FP) and recall = TP ÷ (TP + FN). Averaged over the periods, about {{x:prec_P}} of Prophet's alarms are real, and it catches about {{x:rec_P}} of the surges. Your pooled numbers will be close to these. For the trader: about that share of the extra purchases was needed, and the portfolio was covered for about that share of the surges.
+
+:::
+
+=== ex 9 ===
+:::ex Exercise 9: a rare event
+
+**In plain words.** A *price spike* is an hour in which the market price of power jumps far above normal. A *hedge* is a purchase made in advance as protection against such a price.
+
+A model warns that an hour will have a price spike. It has ROC-AUC 0.95, but only 1 hour in 1,000 has a spike. Why can PR-AUC still be low?
+
+:::answer
+
+ROC-AUC compares the spike hours with the huge number of normal hours, and ranking 95% of those below a spike hour sounds good. But 5% of a million normal hours is 50,000 false alarms around 1,000 spikes, so precision is low at every line: most hedges are bought for nothing. PR-AUC shows that; ROC-AUC hides it.
+
+:::
+
+=== ex 10 ===
+:::ex Exercise 10: an overconfident model
+
+**In plain words.** A *peak day* is a day with unusually high consumption, such as a very cold one.
+
+Model P says 90% for a peak day that does not come. Model Q says 60%. Compute each one's Brier score for that case.
+
+:::answer
+
+P: (0.9 − 0)² = 0.81. Q: (0.6 − 0)² = 0.36. The overconfident model pays more than twice as much.
+
+:::
+
+=== ex 11 ===
+:::ex Exercise 11: where to cut
+
+**In plain words.** *Reserve power* is power that the supplier pays for in advance to have it ready, whether it is used or not.
+
+A supplier books reserve power when the peak-day alarm rings. A false alarm costs €30 per MWh for reserve nobody needed, and a correct alarm gains €10 per MWh against the short-notice price. From what probability should the supplier act? What does that tell you about the alarm?
+
+:::answer
+
+30 ÷ (30 + 10) = 75%. Act only when a peak is very likely. Few cases will pass, so the alarm will rarely ring, and it may not be worth building at all.
+
+:::
+
+=== ex 12 ===
+:::ex Exercise 12: the day-ahead purchase
+
+**In plain words.** *Day-ahead* means bought today for delivery tomorrow, the usual way to buy power.
+
+A missing MWh costs €20 more when it is bought at short notice. A surplus MWh loses €10 when it is sold back. Which level should the supplier buy?
+
+:::answer
+
+20 ÷ (20 + 10) = 67%: the level consumption stays below two days out of three, above the middle forecast. The shortfall is the expensive mistake, so buy a little high.
+
+:::
+
+=== ex 13 ===
+:::ex Exercise 13: too high or too low?
+
+**In plain words.** The market is *flooded* when sun and wind produce more power than people use. The price then falls, sometimes below zero: whoever has a surplus must pay to get rid of it.
+
+On a sunny, windy holiday the market is flooded. A surplus MWh must be given away and loses €30. A missing MWh costs only €10 more. Which level should the supplier buy, and would the middle forecast be too high or too low for that day?
+
+:::answer
+
+10 ÷ (10 + 30) = 25%. The middle forecast (50%) is too high: on that day the surplus is the expensive mistake, so buy lower. The same supplier buys a little high on a normal day and low on a flooded one.
+
+:::
+
+=== ex 14 ===
+:::ex Exercise 14: choose your scores
+
+You forecast the daily consumption of each supply area, to buy power one day ahead. Too little means a shortfall bought at short notice. Too much means a surplus sold back at a loss, which costs about half as much. Pick three scores and say why.
+
+:::answer
+
+One possible set. WAPE, for the overall size of the miss in MWh. Bias, to see whether you lean towards buying too little. Pinball loss at a level such as P67, because a shortfall costs about twice a surplus. Then check them on many past periods, not one.
+
+:::

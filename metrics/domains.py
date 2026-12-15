@@ -3,7 +3,12 @@
 article.md marks field-specific passages as {{domain:KEY}}retail text{{/domain}}; an empty pair is a slot
 that only the field readings fill. A field file has sections that start with a line "=== NAME ===":
 meta (label, ratio), words ("old => new", "old => =" keeps a phrase), fix (regular expressions run after
-the words), check (retail words that must not remain) and "block KEY" (the field's text for a passage).
+the words), check (retail words that must not remain), "block KEY" (the field's text for a passage) and "ex N" (exercise N of
+student.md as a case of the field, written like there: ':::ex Exercise N: title', the question, ':::answer', the answer, ':::').
+
+Pictures follow the field's words too: picwords.py writes `<picture>.<field>.png` for each picture whose words the field's word
+list changes (same drawing, same numbers), and picture_check.py lists what was checked and corrected per picture and field in
+domains/pictures_check.md (the words of every picture are in domains/picture_strings.json).
 
 Print the plain text of one reading of the built page:
     uv run python metrics/domains.py text hospital > hospital.txt
@@ -99,21 +104,22 @@ def make_lex(words, fix=()):
 
 # ---------- the field file ----------
 class Field:
-    def __init__(self, name, meta, words, fix, check, blocks):
+    def __init__(self, name, meta, words, fix, check, blocks, exercises=None):
         self.name, self.meta, self.words, self.fix, self.check, self.blocks = name, meta, words, fix, check, blocks
+        self.exercises = exercises or {}   # {number: the exercise as a case of the field}
         self.label, self.ratio = meta.get("label", name), meta.get("ratio", "")
         self.lex = make_lex(words, fix)
 
 
 def parse(text, name="field"):
     """Read a field file. Errors name the file and the line."""
-    meta, words, fix, check, blocks = {}, [], [], [], {}
+    meta, words, fix, check, blocks, exercises = {}, [], [], [], {}, {}
     section, raw = None, None
     def err(n, msg):
         raise ValueError(f"{name}.md line {n}: {msg}")
     for n, line in enumerate(text.split("\n"), 1):
         if line.startswith("=== "):
-            m = re.fullmatch(r"=== (meta|words|fix|check|block (\w+)) ===\s*", line)
+            m = re.fullmatch(r"=== (meta|words|fix|check|block (\w+)|ex (\d+)) ===\s*", line)
             if not m:
                 err(n, f"unknown section {line!r}")
             section = m[1]
@@ -123,8 +129,12 @@ def parse(text, name="field"):
                 if m[2] in blocks:
                     err(n, f"block {m[2]!r} twice")
                 raw = blocks[m[2]] = []
+            if m[3]:
+                if int(m[3]) in exercises:
+                    err(n, f"exercise {m[3]} twice")
+                raw = exercises[int(m[3])] = []
             continue
-        if section and section.startswith("block "):
+        if section and section.startswith(("block ", "ex ")):
             raw.append(line)
             continue
         line = line.rstrip()
@@ -155,12 +165,16 @@ def parse(text, name="field"):
         else:
             err(n, f"text outside a section: {line!r}")
     blocks = {k: re.sub(r"\A(?:[ \t]*\n)+", "", "\n".join(v)).rstrip() for k, v in blocks.items()}   # no blank lines around
+    exercises = {k: "\n".join(v).strip() for k, v in exercises.items()}
+    for k, v in exercises.items():
+        if not re.fullmatch(rf":::ex Exercise {k}\b[^\n]*\n.+?\n:::answer\n.+?\n:::", v, re.S) or v.count(":::") != 3:
+            raise ValueError(f"{name}.md: exercise {k} must be ':::ex Exercise {k}…', the question, ':::answer', the answer, ':::'")
     missing = sorted(REQUIRED - set(blocks))
     if missing:
         raise ValueError(f"{name}.md: missing blocks {', '.join(missing)}")
     if not re.fullmatch(r"\d+", meta.get("ratio", "")):
         raise ValueError(f"{name}.md: meta 'ratio' must be a whole number, got {meta.get('ratio')!r}")
-    return Field(name, meta, words, fix, check, blocks)
+    return Field(name, meta, words, fix, check, blocks, exercises)
 
 
 def load(path):
@@ -171,7 +185,7 @@ def load(path):
 def fields():
     """Every field file in domains/, in the order of the spec (others after, by name)."""
     order = ["spare_parts", "hospital", "energy", "insurance"]
-    return sorted(FOLDER.glob("*.md"), key=lambda p: (order.index(p.stem) if p.stem in order else len(order), p.stem))
+    return sorted((p for p in FOLDER.glob("*.md") if p.stem != "pictures_check"), key=lambda p: (order.index(p.stem) if p.stem in order else len(order), p.stem))
 
 
 # ---------- the source ----------
@@ -274,7 +288,7 @@ def stray_words(field, text):
     names = re.compile("Store Sales – Time Series Forecasting|Corporación Favorita|" + re.escape(theme.PUBLIC_REPO))
     hits, in_refs = [], False
     for ln in text.split("\n"):
-        if ln == "References":
+        if ln == "References" or ln.startswith("🔬 11.1 "):   # the studies of section 11 and the list of sources keep their own words
             in_refs = True
         elif in_refs and re.match(r"🔬 12\.", ln):
             in_refs = False
