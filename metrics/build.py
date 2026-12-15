@@ -1725,6 +1725,7 @@ def signs(h, student=None, first=None):
         assert all(f'id="ref-{k}"' in h for k in set(re.findall(r'href="#ref-(\d+)"', h))), "every reference mark has its source"
     h = re.sub(r"<p>@@WEB:(.*?)@@</p>", r'<p class="webnote">\1</p>', h, flags=re.S)
     h = re.sub(r"<p>@@STU:(\w+)@@</p>", lambda m: (student or STUDENT)[m[1]], h)
+    h = re.sub(r"\[ref\. (\d+)\]", r'[<a class="ref" href="#ref-\1">ref. \1</a>]', h)   # the marks inside the student parts too
     h = re.sub(r"<p>@@GIST:.*?@@</p>\s*", "", h, flags=re.S)   # a page without the quick level (the dictionary page)
     return h.replace("</h1>", f"</h1><!-- {n} technical frames -->", 1) if n else h
 DATA_SIGN = '<button type="button" class="dn" aria-label="About this data" title="About this data"></button>'   # the sign next to every description of the assumed data (field readings)

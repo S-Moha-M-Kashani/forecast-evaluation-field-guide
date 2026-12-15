@@ -49,9 +49,9 @@ The comparison cards in sections 3 to 5 compare two or three models. Here every 
 {{tab:percent}}
 
 - **sMAPE reverses the ranking:** {{x:smape_best}} is best and {{x:smape_last}} is worst. Many rows have zero sales. A simple rule copies those zeros exactly and scores 0% there. Gradient boosting almost always forecasts a small positive number, which sMAPE marks 200% wrong.
-- **Avoid sMAPE** when many days have zero sales.
+- **Avoid sMAPE** when many days have zero sales: it still divides by a number close to zero when the actual is near zero [ref. @hyndman2006].
 
-**MASE: better than "same weekday last week"?** Divide each series' MAE by the miss of that simple rule, measured on the 8 weeks before the forecast starts. Then average over the series (the mean absolute scaled error). Below 1 means better than the rule; above 1, worse. Every series counts the same, whatever its size.
+**MASE: better than "same weekday last week"?** Divide each series' MAE by the miss of that simple rule, measured on the 8 weeks before the forecast starts. Then average over the series (the mean absolute scaled error). Below 1 means better than the rule; above 1, worse. Every series counts the same, whatever its size [ref. @hyndman2006].
 
 {{tab:relative}}
 
@@ -109,7 +109,7 @@ A range has a lower edge, **P10** (sales should be below it only 10% of the time
 
 **Width: how wide the range is on average.** Narrow is useful, as long as coverage holds.
 
-**Interval score: the whole range in one number.** It is the width, plus a penalty of 10 times every unit by which the real value falls outside. Narrow and honest wins.
+**Interval score: the whole range in one number.** It is the width, plus a penalty of 10 times every unit by which the real value falls outside (the penalty is 2 divided by the 20% of cases that may miss) [ref. @gneiting2007s]. Narrow and honest wins.
 
 {{tab:ranges}}
 
@@ -136,7 +136,7 @@ The tables below compare five ways of answering "surge or not?": always saying n
 
 - **Specificity.** Of all normal days, how many passed quietly? TN ÷ (TN + FP).
 - **Balanced accuracy.** The average of recall and specificity, so the rare answer counts as much as the common one.
-- **MCC (Matthews correlation coefficient).** Uses all four boxes. 0 is guessing, 1 is perfect. Hard to fool when one answer is rare.
+- **MCC (Matthews correlation coefficient).** Uses all four boxes, and is high only if all four are good [ref. @chicco2020]. 0 is guessing, 1 is perfect. Hard to fool when one answer is rare.
 
 {{tab:yesno}}
 
@@ -144,7 +144,7 @@ The tables below compare five ways of answering "surge or not?": always saying n
 - **Same model, different cut-off, different winner.** The classifier at 50% has the best accuracy and precision, but it catches only {{x:cls_rec50}} of the surges. At 33% it catches {{x:cls_rec33}}, with the best F1 and MCC.
 - **Use MCC or balanced accuracy** for one fair number when the event is rare.
 
-**PR-AUC: ranking, with the eye on the rare event.** It is the average precision you get as you lower the line step by step (the area under the precision-recall curve). Guessing scores the share of surges, here about {{x:pr_guess}}. It is stricter than AUC (ROC-AUC) when events are rare.
+**PR-AUC: ranking, with the eye on the rare event.** It is the average precision you get as you lower the line step by step (the area under the precision-recall curve). Guessing scores the share of surges, here about {{x:pr_guess}}. It is stricter than AUC (ROC-AUC) when events are rare [ref. @saito2015].
 
 {{tab:ranking}}
 
@@ -154,7 +154,7 @@ The tables below compare five ways of answering "surge or not?": always saying n
 **Three checks on a probability.** A classifier gives a chance, such as "35% chance of a surge". A chance is only useful if it is honest.
 
 - **Calibration.** Group the cases by the chance the model gave them. In each group, compare the average chance with how often the event really happened.
-- **Brier score.** The average of (probability − outcome)², where the outcome is 1 for a surge and 0 otherwise. 0 is perfect.
+- **Brier score.** The average of (probability − outcome)², where the outcome is 1 for a surge and 0 otherwise. 0 is perfect [ref. @brier1950].
 - **Log loss (cross-entropy).** It punishes confident mistakes hard: saying 99% for something that does not happen costs far more than saying 60%. 0 is perfect.
 
 {{tab:calibration}}

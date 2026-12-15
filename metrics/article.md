@@ -380,7 +380,7 @@ MAPE works out the percentage miss for each store, product family and day (each 
 
 {{short:RMSLE compares proportions instead of units, so small products count too. Report it next to WAPE, never alone, because it can make a big failure look small.}}
 
-RMSLE is like RMSE, but it compares proportions instead of units (it works on a log scale, and its full name is root mean squared logarithmic error). Small sellers matter much more than in RMSE. It also handles days with zero sales, which MAPE cannot. RMSLE is the official metric of the online competition this data comes from (on Kaggle). My scores use other test periods, so they are not leaderboard scores.
+RMSLE is like RMSE, but it compares proportions instead of units (it works on a log scale, and its full name is root mean squared logarithmic error). Small sellers matter much more than in RMSE. It also handles days with zero sales, which MAPE cannot. Judging the log of forecast divided by actual, instead of a percentage, comes from work on relative accuracy: it treats a miss too high and a miss too low alike, while a percentage error favours forecasts that are too low [ref. @tofallis2015]. RMSLE is the official metric of the online competition this data comes from (on Kaggle). My scores use other test periods, so they are not leaderboard scores.
 
 {{plain:When small and big products count the same, gradient boosting and the simple rule are almost level.}}
 {{for:ds}}
@@ -1071,6 +1071,11 @@ Forecasting competitions show which score decides who wins. The table covers the
 22. @m5 Makridakis, S., Spiliotis, E., and Assimakopoulos, V. (2022). [M5 accuracy competition: results, findings, and conclusions](https://doi.org/10.1016/j.ijforecast.2021.11.013). *International Journal of Forecasting*, 38(4), 1346–1364.
 23. @ban2019 Ban, G.-Y., and Rudin, C. (2019). [The big data newsvendor: practical insights from machine learning](https://doi.org/10.1287/opre.2018.1757). *Operations Research*, 67(1), 90–108.
 24. @syntetos2015 Syntetos, A. A., Babai, M. Z., and Gardner, E. S. (2015). [Forecasting intermittent inventory demands: simple parametric methods vs. bootstrapping](https://doi.org/10.1016/j.jbusres.2015.03.034). *Journal of Business Research*, 68(8), 1746–1752.
+25. @asheim2019 Asheim, A., Bache-Wiig Bjørnsen, L. P., Næss-Pleym, L. E., Uleberg, O., Dale, J., and Nilsen, S. M. (2019). [Real-time forecasting of emergency department arrivals using prehospital data](https://doi.org/10.1186/s12873-019-0256-z). *BMC Emergency Medicine*, 19, 42.
+26. @tofallis2015 Tofallis, C. (2015). [A better measure of relative prediction accuracy for model selection and model estimation](https://doi.org/10.1057/jors.2014.103). *Journal of the Operational Research Society*, 66(8), 1352–1362.
+27. @gneiting2007s Gneiting, T., and Raftery, A. E. (2007). [Strictly proper scoring rules, prediction, and estimation](https://doi.org/10.1198/016214506000001437). *Journal of the American Statistical Association*, 102(477), 359–378.
+28. @brier1950 Brier, G. W. (1950). [Verification of forecasts expressed in terms of probability](https://doi.org/10.1175/1520-0493%281950%29078%3C0001%3AVOFEIT%3E2.0.CO%3B2). *Monthly Weather Review*, 78(1), 1–3.
+29. @petropoulos2022 Petropoulos, F., Apiletti, D., Assimakopoulos, V., et al. (2022). [Forecasting: theory and practice](https://doi.org/10.1016/j.ijforecast.2021.11.001). *International Journal of Forecasting*, 38(3), 705–871.
 
 ## 🔬 12. For data scientists and analysts: full tables, more checks, all limits
 

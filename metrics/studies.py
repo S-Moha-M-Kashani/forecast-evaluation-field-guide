@@ -27,5 +27,5 @@ def parse(text, names):
             s["rows"].append((own, metric, *cells[1:]))
         assert all(k in s for k in ("title", "field", "cite", "use case", "conclusion", "guide")), name
         studies[name.split()[1]] = s
-    assert set(tables) == {"good", "comps"} and 5 <= len(studies) <= 8 and len(tables["good"]) >= 6 and len(tables["comps"]) >= 3, (len(studies), {k: len(v) for k, v in tables.items()})
+    assert set(tables) == {"good", "comps"} and 5 <= len(studies) <= 8 and len(tables["good"]) >= 6 and len(tables["comps"]) >= 4, (len(studies), {k: len(v) for k, v in tables.items()})
     return studies, tables

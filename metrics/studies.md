@@ -43,6 +43,16 @@ note: The paper reports no forecast-error score, only the cost of the decision.
 guide: This is the cost-level idea of section 6 on real data: the order (here, the staffing level) is chosen for the two prices, not for the middle forecast.
 * Order cost / stock result | Best practice, the sample average by day of the week (SAA-day): 1.523 (plus or minus 0.109) | Kernel method with extra features (Ker-OS): 1.156 (plus or minus 0.140), a 24.1% saving | Out-of-sample newsvendor cost in normalised units, mean with a 95% interval, on 672 unseen observations. Lower is better. | "a cost improvement of 24% ... relative to the best practice benchmark ('SAA-day') with statistical significance at the 5% level"; regress-then-optimise (SEO-0) saved 16.0% | Table 3, p.28; p.27 (accepted manuscript)
 
+=== study asheim2019 ===
+title: Forecasting arrivals at a hospital emergency department
+field: hospital
+cite: [ref. @asheim2019]
+use case: Patient arrivals per hour at the emergency department of a Norwegian university hospital (191,939 arrivals, 2010 to 2018); the forecast looks 1, 2 and 3 hours ahead and is tested on the last full year, which was not used for training.
+conclusion: Adding the time at which an ambulance first announced a patient made the forecast clearly better, mostly on the one-hour horizon; the authors also warn that the percentage error is still over 50% and is sensitive to periods of small inflow.
+note: The baseline is a Poisson regression on month, day and hour of arrival, built as the authors say is common in the literature.
+guide: This is the guide's section 3.5 on real data: a percentage error that is large when the counts are small. The authors themselves suggest judging the error against the size of the inflow, not by one number.
+MAPE | Baseline Poisson regression without the notifications: 57% (1 hour), 43% (2 hours), 36% (3 hours) | Full model with the notifications: 52%, 38%, 31% | The average of the miss divided by the actual number of arrivals, over the hours of the test year. Lower is better. | "a substantial improvement in forecasting accuracy, especially on a one-hour horizon"; yet "the MAPE is still over 50%" and "sensitive to periods of small inflow" | Results (the paragraph after Fig. 2) and Discussion (last paragraphs); article 42 in BMC Emergency Medicine, full text in PubMed Central
+
 === study syntetos2015 ===
 title: Forecasting intermittent demand of electronics spare parts
 field: spare_parts
@@ -59,11 +69,13 @@ Use case and data | Score (level, horizon) | Reported numbers | What the authors
 Daily grocery sales, Walmart (42,840 series) | WRMSSE, 28 days, 12 levels | Winner 0.520; best statistical benchmark 0.671 | To pick the best forecasting method in a competition | [ref. @m5]
 Daily grocery sales, Favorita | Quantile loss at 50% and 90%, 30 days, log sales | 0.354 and 0.147; best neural rival 0.379 and 0.152 | To compare forecasting models for planning | [ref. @lim2021]
 Electric load, price, wind and solar power | Pinball loss, hourly quantiles | Winners beat the benchmark by 50.8% (load), 71.7% (price), 56.6% (wind), 68.1% (solar) | To judge probabilistic forecasts in a competition | [ref. @hong2016]
+Hospital emergency department arrivals, hourly (191,939 arrivals) | MAPE, 1, 2 and 3 hours ahead | Baseline 57%, 43%, 36%; model with notifications 52%, 38%, 31% | To plan the staff and beds of the next hours | [ref. @asheim2019]
 Hospital emergency room staffing | Newsvendor cost, up to six hours ahead (three two-hour steps) | 1.156 against 1.523 for the best practice (24.1% saving) | To staff for the two costs of a short or a long shift | [ref. @ban2019]
 Spare parts, electronics (3,055 items) | Backorders at a stock investment; service level | At 35 million euros: 1.4 against 2.2 million euros; 95% service reached at a 99% target | To get customer service for the stock held | [ref. @syntetos2015]
 This study: grocery sales, 13 periods | WAPE of tuned gradient boosting, 28 days | {{m:GT|WAPE|pct1}} on average over the 13 periods; {{t:GT|WAPE|pct1}} in the final test | The guide's own result; the prices behind its euro figures are invented | sections 2 and 3
 
 === comps ===
 Competition and size | Task | Judged on | How it was won | Winner against the benchmark | Source
+M4: 100,000 series from yearly to hourly | Point forecasts and prediction intervals | OWA, an overall weighted average of the errors (this review does not spell out its parts) | The two best entries used neural networks and machine learning that learn across series; five of the top six combined several forecasts | A simple combination of exponential smoothing methods cut the OWA error by 17.9% against naive; the top six methods cut it by over 5% more (as reported in a review, not in the M4 paper) | [ref. @petropoulos2022]
 M5 accuracy: 42,840 daily Walmart series | Point forecast, 28 days | WRMSSE: error scaled by a naive forecast, weighted by dollar sales | An average of 220 LightGBM models, one set per store, store and category, store and department | 0.520 against 0.671 for the best statistical benchmark (22.4% better) | [ref. @m5]
 GEFCom2014: 581 participants, four energy tracks | Hourly quantiles 1% to 99% | Pinball loss, shown as the percentage gain over a naive benchmark | Different winners per track: Tololo (load, price), kPower (wind), Gang-gang (solar) | Gain of 50.8% (load), 71.7% (price), 56.6% (wind), 68.1% (solar) | [ref. @hong2016]

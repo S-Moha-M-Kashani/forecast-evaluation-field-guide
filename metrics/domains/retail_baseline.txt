@@ -230,7 +230,7 @@ Same card layout as in section 3.1. Lower is better. 📖 Words explained
 📘 3.6 RMSLE
 In short RMSLE compares proportions instead of units, so small products count too. Report it next to WAPE, never alone, because it can make a big failure look small.
 Read more: RMSLEhow it works, the numbers, the pictures
-RMSLE is like RMSE, but it compares proportions instead of units (it works on a log scale, and its full name is root mean squared logarithmic error). Small sellers matter much more than in RMSE. It also handles days with zero sales, which MAPE cannot. RMSLE is the official metric of the online competition this data comes from (on Kaggle). My scores use other test periods, so they are not leaderboard scores.
+RMSLE is like RMSE, but it compares proportions instead of units (it works on a log scale, and its full name is root mean squared logarithmic error). Small sellers matter much more than in RMSE. It also handles days with zero sales, which MAPE cannot. Judging the log of forecast divided by actual, instead of a percentage, comes from work on relative accuracy: it treats a miss too high and a miss too low alike, while a percentage error favours forecasts that are too low [ref. 10]. RMSLE is the official metric of the online competition this data comes from (on Kaggle). My scores use other test periods, so they are not leaderboard scores.
 In plain words When small and big products count the same, gradient boosting and the simple rule are almost level.
 🔬 Show the technical picturechart and how to read it
 Same card layout as in section 3.1. Lower is better. 📖 Words explained
@@ -276,8 +276,8 @@ Gradient boosting | 15.7% ± 4.6% (14.3%) | 38.4% ± 2.2% (35.4%) | 54.9% ± 4.5
 Prophet tuned | 44.0% ± 43.6% (14.4%) | 53.2% ± 20.6% (37.1%) | 53.0% ± 5.9% (45.4%) | 0.752 ± 0.280 (0.463)
 Gradient boosting tuned | 14.9% ± 4.2% (12.2%) | 37.5% ± 2.3% (33.5%) | 55.3% ± 4.9% (49.0%) | 0.621 ± 0.263 (0.402)
 sMAPE reverses the ranking: the weekday mean is best and Prophet is worst. Many rows have zero sales. A simple rule copies those zeros exactly and scores 0% there. Gradient boosting almost always forecasts a small positive number, which sMAPE marks 200% wrong.
-Avoid sMAPE when many days have zero sales.
-MASE: better than "same weekday last week"? Divide each series' MAE by the miss of that simple rule, measured on the 8 weeks before the forecast starts. Then average over the series (the mean absolute scaled error). Below 1 means better than the rule; above 1, worse. Every series counts the same, whatever its size.
+Avoid sMAPE when many days have zero sales: it still divides by a number close to zero when the actual is near zero [ref. 9].
+MASE: better than "same weekday last week"? Divide each series' MAE by the miss of that simple rule, measured on the 8 weeks before the forecast starts. Then average over the series (the mean absolute scaled error). Below 1 means better than the rule; above 1, worse. Every series counts the same, whatever its size [ref. 9].
 Average ± spread (final test) | MASE | R²
 Last week | 1.277 ± 0.430 (1.386) | 0.836 ± 0.170 (0.942)
 Weekday mean | 1.068 ± 0.395 (1.289) | 0.913 ± 0.068 (0.952)
@@ -308,7 +308,7 @@ A model's MASE is 0.75 for bread and 1.20 for seafood. What does that mean in pl
 Show the answertry it yourself first
 For bread, the model's average miss is 25% smaller than that of "same day last week". For seafood it is 20% larger, so for seafood the simple rule would have been better.
 📘 4. Range scores: when you predict a range
-A range is only useful if it is honest: an 80% range should catch the truth about 8 times in 10 (coverage). Once it is honest, pinball loss tells which model sets the edge you would plan up to [ref. 10].
+A range is only useful if it is honest: an 80% range should catch the truth about 8 times in 10 (coverage). Once it is honest, pinball loss tells which model sets the edge you would plan up to [ref. 11].
 So far each forecast was a single number. Section 4 asks: can we trust the range around it? A good forecast also says how sure it is: "between 80 and 120 units". Three of the models come with a range that should contain the real value 80% of the time (an 80% prediction interval).
 Slides: this part on the slide deck
 📘 4.1 Coverage
@@ -320,13 +320,13 @@ In plain words None of the three ranges is exactly right. Prophet's is too narro
 🔬 Show the technical picturechart and how to read it
 Bar = share of real sales inside the model's 80% range (average of 13 periods), whisker = ± spread, hollow circle = final test. The target is 80%: closer to it is better, above means the range is too wide, below means too narrow. 📖 Words explained
 🛠 What this study teaches: no range is exactly honest. Prophet's catches 70.4% of real sales, so it is too narrow. Gradient boosting's catches 86.1% and ETS's 90.7%, so both are too wide. Among the three models shown, gradient boosting is the closest to 80%, and the result is steady from period to period (± 2.6%).
-📘 What this metric teaches in general: use coverage to check whether a range is honest: an 80% range should catch about 80%. The standard aim is to make a range as narrow as possible, on the condition that it is honest [ref. 10]. That is the order used here, coverage first and pinball loss second.
+📘 What this metric teaches in general: use coverage to check whether a range is honest: an 80% range should catch about 80%. The standard aim is to make a range as narrow as possible, on the condition that it is honest [ref. 11]. That is the order used here, coverage first and pinball loss second.
 ⚠️ Watch out: coverage alone is easy to cheat. "Between zero and a million" is almost always right and never useful.
 💼 For managers and business teams: A range is only useful if it is honest: an 80% range should be right about 8 times in 10. Ask for this check before you set safety stock from a range.
 📘 4.2 Pinball loss
 In short Pinball loss answers "how well is one edge of the range set?". Use it to compare ranges once you know they are honest.
 Read more: Pinball losshow it works, the numbers, the pictures
-Pinball loss scores one edge of the range [ref. 11]. Take the upper edge: the level sales should stay below 90% of the time (P90, the 90% quantile). Here each unit of sales above the edge costs nine times as much as each unit of empty space below it. That rewards an edge that is high enough, but not needlessly high.
+Pinball loss scores one edge of the range [ref. 12]. Take the upper edge: the level sales should stay below 90% of the time (P90, the 90% quantile). Here each unit of sales above the edge costs nine times as much as each unit of empty space below it. That rewards an edge that is high enough, but not needlessly high.
 In plain words Over the year, gradient boosting sets the top of its range much better than the other two.
 🔬 Show the technical picturechart and how to read it
 Bar = pinball loss of the upper edge (P90, the 90% quantile), in units, average of 13 periods. Whisker = ± spread, hollow circle = final test. Lower is better. 📖 Words explained
@@ -337,7 +337,7 @@ Bar = pinball loss of the upper edge (P90, the 90% quantile), in units, average 
 🎓 For studentsTwo more range scores, and practice
 A range has a lower edge, P10 (sales should be below it only 10% of the time), and an upper edge, P90. Together they should catch the real value 80% of the time.
 Width: how wide the range is on average. Narrow is useful, as long as coverage holds.
-Interval score: the whole range in one number. It is the width, plus a penalty of 10 times every unit by which the real value falls outside. Narrow and honest wins.
+Interval score: the whole range in one number. It is the width, plus a penalty of 10 times every unit by which the real value falls outside (the penalty is 2 divided by the 20% of cases that may miss) [ref. 13]. Narrow and honest wins.
 Average ± spread (final test) | Coverage, days with sales (target 80%) | Average width (units) | Pinball loss, P10 | Pinball loss, P90 | Interval score (80%)
 ETS | 90.7% ± 3.4% (92.3%) | 1,293.9 ± 333.7 (845.7) | 31.45 ± 7.12 (25.72) | 110.52 ± 49.97 (62.38) | 1,419.7 ± 520.2 (881.0)
 Prophet | 70.4% ± 4.5% (75.0%) | 1,252.1 ± 2,691.7 (182.9) | 35.03 ± 29.05 (13.06) | 136.68 ± 272.12 (20.57) | 1,717.2 ± 2,976.1 (336.3)
@@ -352,7 +352,7 @@ The P90 edge of a product is 120 units. Sales are 150 on one day and 100 on anot
 Show the answertry it yourself first
 Sales above the edge: 0.9 × (150 − 120) = 27. Sales below: 0.1 × (120 − 100) = 2. Being 30 too low costs far more than being 20 too high, as a 90% edge should.
 📘 5. Yes-or-no scores: when you predict an event
-Many decisions are a yes or a no, such as an alarm for a surge. Count the four outcomes, read precision and recall together, and let the prices of a false alarm and a missed surge set the cut-off [ref. 12]. Judge the alarm by the money it earns (net gain), not by how often it is right.
+Many decisions are a yes or a no, such as an alarm for a surge. Count the four outcomes, read precision and recall together, and let the prices of a false alarm and a missed surge set the cut-off [ref. 14]. Judge the alarm by the money it earns (net gain), not by how often it is right.
 So far the models predicted numbers and ranges. Section 5 asks: can we also answer a yes or no question, such as "will demand surge?"
 Slides: this part on the slide deck
 📘 5.1 Confusion matrix
@@ -379,7 +379,7 @@ Each of the next five metrics reads these four outcomes in a different way.
 📘 5.2 Accuracy
 In short Accuracy answers "how often is the answer right?". It misleads when the event you care about is rare.
 Read more: Accuracyhow it works, the numbers, the pictures
-Accuracy is the share of all answers that are right, alarms and non-alarms together. When one answer is rare, accuracy and the F1 score can give misleading results [ref. 13], and the curve of precision against recall tells more than the ROC curve [ref. 14].
+Accuracy is the share of all answers that are right, alarms and non-alarms together. When one answer is rare, accuracy and the F1 score can give misleading results [ref. 15], and the curve of precision against recall tells more than the ROC curve [ref. 16].
 In plain words Gradient boosting gives more right answers than Prophet, but barely more than a rule that always says "no surge".
 🔬 Show the technical picturechart and how to read it
 Same card layout as in section 3.1. Higher is better. 📖 Words explained
@@ -456,7 +456,7 @@ In plain words The more certain the model must be, the fewer alarms it raises. T
 🔬 Show the technical picturechart and how to read it
 Solid line = precision, dashed line = recall, at every cut-off. Moving right, the model needs more before it raises an alarm. For the classifier the cut-off is a chance of a surge, for the sales forecasts it is how far the forecast is above usual sales. The dotted lines mark the cut-off that earns the most money and the one with the best F1. 📖 Words explained
 🛠 What this study teaches: the best cut-off for money is not the best for F1, and neither is 50%. At 50% this classifier is more accurate (80.8%) than both sales forecasts, but it catches only 24% of the surges.
-📘 What this metric teaches in general: the cut-off is a business choice, not a statistical constant: the best one depends on the ratio of the two error costs [ref. 12]. AUC judges the ranking before any cut-off is chosen.
+📘 What this metric teaches in general: the cut-off is a business choice, not a statistical constant: the best one depends on the ratio of the two error costs [ref. 14]. AUC judges the ranking before any cut-off is chosen.
 💡 Tip: use a sales forecast plus a surge line when you need the quantity anyway, or when the surge line changes often (you can move it without training again). Use a classifier when the yes/no decision matters most and you have many past examples.
 💼 For managers and business teams: The cut-off for an alarm is a business choice, not a technical default. Tell the data team what a false alarm and a missed surge cost, and let the cut-off follow from those prices.
 📘 5.8 Net gain
@@ -476,7 +476,7 @@ Net gain = true positives × €20 − false positives × €10, measured agains
 For gradient boosting, with the surge line at 20% above usual, the 13 periods give 31,595 × €20 − 21,929 × €10 = €412,610. That is €31,739 per 28 days (± €28,612 from period to period), compared with never acting.
 When is an alarm worth it? Raise the alarm when the chance of a surge is above
 false-alarm cost ÷ (false-alarm cost + gain of a caught surge)
-Here a false alarm costs €10 and a caught surge gains €20, so that is 10 ÷ 30 = 33%. This is a known result. Once the two prices are set, and the model's percentages match reality (it is calibrated [ref. 15]), the best cut-off follows from the prices alone [ref. 12].
+Here a false alarm costs €10 and a caught surge gains €20, so that is 10 ÷ 30 = 33%. This is a known result. Once the two prices are set, and the model's percentages match reality (it is calibrated [ref. 17]), the best cut-off follows from the prices alone [ref. 14].
 💡 One idea, seen from both sides. The alarm cut-off is false-alarm cost ÷ (false-alarm cost + gain of a caught surge). The gain you miss without an alarm plays the part of the shortage cost. The cost level in section 6.2 is shortage cost ÷ (shortage cost + leftover cost). The two add up to 100%.
 So the classifier should raise the alarm from 33%, not from 50%. Per 28 days, average of the 13 periods:
 Cut-off 50%: €28,800 ± 27,868, final test €19,370
@@ -508,7 +508,7 @@ The tables below compare five ways of answering "surge or not?": always saying n
 Three more scores from the four boxes
 Specificity. Of all normal days, how many passed quietly? TN ÷ (TN + FP).
 Balanced accuracy. The average of recall and specificity, so the rare answer counts as much as the common one.
-MCC (Matthews correlation coefficient). Uses all four boxes. 0 is guessing, 1 is perfect. Hard to fool when one answer is rare.
+MCC (Matthews correlation coefficient). Uses all four boxes, and is high only if all four are good [ref. 15]. 0 is guessing, 1 is perfect. Hard to fool when one answer is rare.
 Average ± spread (final test) | Accuracy | Balanced accuracy | Precision | Recall | Specificity | F1 | MCC
 Always "no surge" | 77.4% ± 6.0% (79.5%) | 50.0% ± 0.0% (50.0%) | – | 0.0% ± 0.0% (0.0%) | 100.0% ± 0.0% (100.0%) | – | 0.000 ± 0.000 (0.000)
 Prophet, line at +20% | 75.5% ± 4.7% (79.4%) | 63.3% ± 3.8% (63.3%) | 46.9% ± 14.4% (49.7%) | 41.3% ± 9.9% (36.0%) | 85.3% ± 7.1% (90.6%) | 0.426 ± 0.090 (0.417) | 0.281 ± 0.098 (0.302)
@@ -518,7 +518,7 @@ Classifier at 33% | 78.5% ± 3.4% (79.1%) | 68.2% ± 3.2% (66.9%) | 51.9% ± 10.
 Accuracy rewards doing nothing. Someone who always says "no surge" scores 77.4%, without catching a single surge. Balanced accuracy and MCC expose this: the lazy answer scores 50% and 0.
 Same model, different cut-off, different winner. The classifier at 50% has the best accuracy and precision, but it catches only 24% of the surges. At 33% it catches 51%, with the best F1 and MCC.
 Use MCC or balanced accuracy for one fair number when the event is rare.
-PR-AUC: ranking, with the eye on the rare event. It is the average precision you get as you lower the line step by step (the area under the precision-recall curve). Guessing scores the share of surges, here about 0.23. It is stricter than AUC (ROC-AUC) when events are rare.
+PR-AUC: ranking, with the eye on the rare event. It is the average precision you get as you lower the line step by step (the area under the precision-recall curve). Guessing scores the share of surges, here about 0.23. It is stricter than AUC (ROC-AUC) when events are rare [ref. 16].
 Average ± spread (final test) | ROC-AUC | PR-AUC
 Always "no surge" | 0.500 ± 0.000 (0.500) | 0.226 ± 0.060 (0.205)
 Prophet, line at +20% | 0.667 ± 0.036 (0.686) | 0.395 ± 0.140 (0.408)
@@ -529,7 +529,7 @@ The classifier ranks best by both. Its two rows are the same: the cut-off does n
 Prefer PR-AUC when the event is rare.
 Three checks on a probability. A classifier gives a chance, such as "35% chance of a surge". A chance is only useful if it is honest.
 Calibration. Group the cases by the chance the model gave them. In each group, compare the average chance with how often the event really happened.
-Brier score. The average of (probability − outcome)², where the outcome is 1 for a surge and 0 otherwise. 0 is perfect.
+Brier score. The average of (probability − outcome)², where the outcome is 1 for a surge and 0 otherwise. 0 is perfect [ref. 18].
 Log loss (cross-entropy). It punishes confident mistakes hard: saying 99% for something that does not happen costs far more than saying 60%. 0 is perfect.
 Classifier said | Cases | Average chance given | Share that really surged
 0% to 10% | 128,534 | 5.7% | 5.6%
@@ -566,7 +566,7 @@ A store orders extra stock when the surge alarm rings. A false alarm costs €30
 Show the answertry it yourself first
 30 ÷ (30 + 10) = 75%. Act only when a surge is very likely. Few cases will pass, so the alarm will rarely ring, and it may not be worth building at all.
 📘 6. Money: what the mistakes cost
-When running short and having too much cost different amounts, do not plan for the middle forecast. Plan up to the cost level: shortage cost ÷ (shortage cost + leftover cost) [ref. 16] [ref. 17] [ref. 18]. Here the saving appeared with the tuned model only, and a simple fixed top-up did as well. The prices are assumed.
+When running short and having too much cost different amounts, do not plan for the middle forecast. Plan up to the cost level: shortage cost ÷ (shortage cost + leftover cost) [ref. 19] [ref. 20] [ref. 21]. Here the saving appeared with the tuned model only, and a simple fixed top-up did as well. The prices are assumed.
 So far the forecasts led to a yes or no. Section 6 asks: what does a wrong quantity cost, and where should we aim when we order?
 Slides: this part on the slide deck
 🛠 6.1 What a wrong quantity costs
@@ -581,7 +581,7 @@ With a damaged history, gradient boosting is cheaper at any price.
 The order-cost numbers were not run a second time with the history from June 2015. So I cannot show that split for the whole year.
 💼 For managers and business teams: Which model is cheaper can depend on your prices for waste and for empty shelves. Give the data team those two prices, and ask how the answer changes if the prices are wrong.
 📘 6.2 The newsvendor rule
-This section shows where to aim when you order. When a shortage and a leftover cost different amounts, the best order is not the middle of the range but another level in it, higher or lower. I call it the cost level (the newsvendor critical ratio; the principle goes back to [ref. 16], and [ref. 17] reviews the problem):
+This section shows where to aim when you order. When a shortage and a leftover cost different amounts, the best order is not the middle of the range but another level in it, higher or lower. I call it the cost level (the newsvendor critical ratio; the principle goes back to [ref. 19], and [ref. 20] reviews the problem):
 cost level = shortage cost ÷ (shortage cost + leftover cost)
 If a shortage costs €0.30 and a leftover €0.70, the cost level is 0.30 ÷ 1.00 = 30%: order what sales stay below 30% of the time. If a leftover costs only €0.05, the cost level is 86%: order generously. Training a model for this level is exactly what pinball loss (section 4.2) does.
 The chart checks this rule on the data. For each price scenario I trained gradient boosting at six levels and priced every one. For fresh food, two of the price scenarios put the cost level away from the middle (30% and 20%). In none of them was the cost level the cheapest level tried. At the cost level of 30%, the 50% level was cheaper, and the cost level cost 2.3% more. At the cost level of 20%, the 30% level was cheaper, and the cost level cost 71.9% more. The trained levels do not land exactly where they aim. Over the 13 periods, the 20% level landed at 13% and the 30% level landed at 30% (the share of fresh days with sales at or below the order). For the 30% level, the forecasts for neighbouring levels cross on 13% of the rows.
@@ -590,7 +590,7 @@ In plain words When leftovers are expensive, order less than the middle forecast
 Each line is one price scenario. Each point is the cost when gradient boosting is trained to order at that level (a quantile forecast, section 4.2). The big dot is the cost level from the formula, and the lowest point is the cheapest level. Lower is better. 📖 Words explained
 Why it moves: when leftovers get dearer, ordering extra hurts more, so the cost level slides down (fresh food: 50%, 30%, 20%). When a shortage costs far more than a leftover, it slides up (long-lasting goods: 94%, 86%, 75%).
 The data has no prices, so I assumed some, in three scenarios. In the middle one, fresh food has a shortage cost of €0.30 and a leftover cost of €0.70 per unit (level 30%).
-The cost claim covers fresh food only. There a leftover really is lost after one period, which is what the rule assumes [ref. 17]. Long-lasting goods are left out of the claim: their leftovers are sold on later days, so a one-period cost overstates both their cost and the saving.
+The cost claim covers fresh food only. There a leftover really is lost after one period, which is what the rule assumes [ref. 20]. Long-lasting goods are left out of the claim: their leftovers are sold on later days, so a one-period cost overstates both their cost and the saving.
 The cost question is asked twice: for gradient boosting with default settings, and for the tuned version, the winner of section 2.4. The cost level gets two opponents:
 The middle forecast, a weak opponent: few planners order exactly the middle.
 A flat markup, the fair opponent: the middle forecast plus or minus one fixed percentage, as many planners do by hand.
@@ -603,7 +603,7 @@ Gradient boosting | Cost level | Middle forecast | Flat markup | Cost level vs m
 Default settings | €570k | €557k | €501k | 2.3% dearer (no clear winner) | 13.7% dearer (no clear winner)
 Tuned settings | €503k | €545k | €499k | 7.7% cheaper (clear) | 0.9% dearer (no clear winner)
 For the tuned model, ordering at the cost level was clearly cheaper than ordering the middle forecast. For the model with default settings there was no clear winner, and for neither model was the cost level clearly cheaper than the flat markup. The tuned settings were chosen on these same 13 periods, so the tuned figures are optimistic.
-Why the textbook rule did not clearly win. In theory the cost level is the best order [ref. 16]. In practice it needs a model that is right about one edge of the range, and published work learns the order level directly from data with machine learning [ref. 19]. An edge is harder to learn than the middle. With default settings, the model trained for the 30% level went badly wrong in the period after Christmas, and that one period decides the average. The tuned model's 30% level was steadier, and there the cost level clearly beat the middle forecast. Against the flat markup the cost level was never clearly ahead: a markup leans on the steadier middle forecast and only shifts it. A fairer "clever" opponent would be a cost level that is corrected on past periods, the way the markup is. I did not build one.
+Why the textbook rule did not clearly win. In theory the cost level is the best order [ref. 19]. In practice it needs a model that is right about one edge of the range, and published work learns the order level directly from data with machine learning [ref. 22]. An edge is harder to learn than the middle. With default settings, the model trained for the 30% level went badly wrong in the period after Christmas, and that one period decides the average. The tuned model's 30% level was steadier, and there the cost level clearly beat the middle forecast. Against the flat markup the cost level was never clearly ahead: a markup leans on the steadier middle forecast and only shifts it. A fairer "clever" opponent would be a cost level that is corrected on past periods, the way the markup is. I did not build one.
 🔬 The cost comparison in detailfor data scientists and analysts
 Gradient boosting, fresh food, middle prices. Average order cost per 28 days over 13 periods: €570k at the cost level, €557k at the middle forecast, €501k with a tuned flat markup.
 Cost level against the middle forecast. The cost level is 2.3% dearer than the middle forecast. The 90% range of the saving runs from −17.7% to +9.8%. Chances: the middle forecast cheaper 46%, practically the same 17%, the cost level cheaper 37%. The cost level was cheaper in 7 of 13 periods. In the middle period (the median) it cost €450k against €520k (−14%). One period weighs most: from 4 Jan 2017, the cost level cost 1.78 times the middle forecast. Without that period, the cost level is 6.1% cheaper on average. Verdict: no clear winner (leans to the middle forecast, 46%).
@@ -617,7 +617,7 @@ Both at the cost level. Gradient boosting is 77.2% cheaper than Prophet. The 90%
 Both at the middle forecast. Gradient boosting is 88.9% cheaper than Prophet. The 90% range of the saving runs from +62.3% to +94.8%. Chances at the middle forecast: gradient boosting cheaper 100%, practically the same 0%, Prophet cheaper 0%.
 The final test points the other way at both. At the cost level: €401k for gradient boosting against €339k for Prophet. At the middle forecast: €518k for gradient boosting against €407k for Prophet. The final test is the period whose history starts after the near-empty months (section 2.5).
 Does "order at the 30% level" really land at 30%? Over the 13 periods, sales stayed at or below gradient boosting's order on 30% of the fresh days with sales, and at or below Prophet's approximated level on 31%, against a target of 30%. Both land within 5 points of the target, so on average the orders sit where the rule puts them.
-📘 What this metric teaches in general: when errors cost different amounts, the middle forecast is the wrong order. But test the textbook rule against the simple rule your planners already use, over a full year, before you replace it. A more accurate forecast does not always give better stock results, because forecast errors do not translate into stock results in a straight line [ref. 18].
+📘 What this metric teaches in general: when errors cost different amounts, the middle forecast is the wrong order. But test the textbook rule against the simple rule your planners already use, over a full year, before you replace it. A more accurate forecast does not always give better stock results, because forecast errors do not translate into stock results in a straight line [ref. 21].
 ⚠️ Watch out: the prices are my assumptions, not measurements. Prophet gives only three levels (P10, P50 and P90). So its cost level is an estimate from that range, and that range is too narrow (section 4.1). I chose on the 13 periods only. As a check, in the final test the cost level changed gradient boosting's fresh order cost by −23% against the middle forecast and by +15% against the tuned markup.
 How much the cost level saves depends on your prices. When a shortage and a leftover cost the same, the cost level is the middle forecast, so it saves nothing. For gradient boosting the cost level saves most against the middle forecast at a price ratio of 10 (shortage price ÷ leftover price): 54%. Against the tuned markup the cost level is clearly ahead only at 4 and 10. Read off the saving for your own price ratio:
 In plain words The more a missing unit costs compared with a leftover, the more the textbook ordering rule saves. At this guide's prices the untuned model shows no clear saving.
@@ -697,7 +697,7 @@ The rule for the winner was written after a first look at the scores. A rule wri
 Thirteen periods are still few, and they overlap. The chances in this guide are probably a little too sure.
 Tuning was judged on the same periods that chose the settings, and the two models did not get equal tuning effort.
 All prices are invented. The €20 and €10 for the alarms and the shortage and leftover costs are my assumptions. The euro results show the method, not real profit.
-Sales are not demand. If a shelf was empty, we do not see what customers wanted, so shortages are under-counted [ref. 20].
+Sales are not demand. If a shelf was empty, we do not see what customers wanted, so shortages are under-counted [ref. 23].
 The final test is one period, and I had seen it before. Treat all scores as practice tests, not as a final exam.
 🔬 The statistics behind this stepfor data scientists and analysts
 the full list, with the details behind each point and nine more, is in section 12.3.
@@ -742,7 +742,7 @@ Interactive slides: every metric explained, hover for definitions: metrics slide
 The study, all the code (models, metrics, classifier and charts) and an interactive explorer: github.com/S-Moha-M-Kashani/forecast-evaluation-field-guide
 Data: Kaggle, Store Sales – Time Series Forecasting (Corporación Favorita).
 🔬 11. How research does it: methods and references
-Most standard checks from forecasting research were done here: rolling tests [ref. 2], paired comparisons [ref. 3] [ref. 5] [ref. 7], chances instead of a plain yes or no [ref. 4] [ref. 8], and scores matched to costs [ref. 12]. Sections 11.1 to 11.3 show what published studies report. Still open: a rule fixed before any score is seen.
+Most standard checks from forecasting research were done here: rolling tests [ref. 2], paired comparisons [ref. 3] [ref. 5] [ref. 7], chances instead of a plain yes or no [ref. 4] [ref. 8], and scores matched to costs [ref. 14]. Sections 11.1 to 11.3 show what published studies report. Still open: a rule fixed before any score is seen.
 How does published research answer the questions of this guide? Here are the standard methods, what each one says, and how far this study follows it.
 In plain words Most standard checks from research were done here. The few that are still open are listed at the bottom.
 🔬 Show the technical picturechart and how to read it
@@ -751,8 +751,8 @@ Added in this version: 13 periods over a full year instead of three; exponential
 🔬 11.1 The metric sheet: what published studies did with these metrics
 Pick a published study. The table lists every metric of this guide and shows, for that study, the baseline it was compared with, the value it reported, what the value means and what the authors concluded. A metric the study did not use says so. Each study is a paper in a journal; the values come from the paper itself, with the table or page where they stand.
 🔬 Show the metric sheetpick a study; every metric of the guide
-Study M5 accuracy competition (Walmart)Temporal Fusion Transformer on the Favorita dataGEFCom2014 probabilistic energy forecastingStaffing nurses in a hospital emergency roomForecasting intermittent demand of electronics spare parts show all metrics
-M5 accuracy competition (Walmart) [ref. 21]
+Study M5 accuracy competition (Walmart)Temporal Fusion Transformer on the Favorita dataGEFCom2014 probabilistic energy forecastingStaffing nurses in a hospital emergency roomForecasting arrivals at a hospital emergency departmentForecasting intermittent demand of electronics spare parts show all metrics
+M5 accuracy competition (Walmart) [ref. 24]
 Use case. Daily unit sales of 42,840 Walmart series, covering products, stores and groups of both, forecast 28 days ahead; the competition was judged on one weighted scaled score.
 Main conclusion. The winner was 22.4% better than the best statistical benchmark; the authors call M5 the first M competition where all top methods were machine learning and clearly better than all statistical benchmarks.
 The score is made for the competition. None of the guide's own scores was reported in the paper.
@@ -787,7 +787,7 @@ The study's own score
 WRMSSE (weighted scaled error) | made for this study | Best statistical benchmark, exponential smoothing built bottom-up: 0.671 | Winner (an average of LightGBM models): 0.520 | Each series' error is divided by the error of a naive "same as yesterday" forecast on the training days, then averaged with weights by dollar sales over 12 levels of detail. Lower is better. | the first M competition where all top-performing methods were machine learning methods and clearly better than all statistical benchmarks and their combinations
 Where: Table 3, PDF p.17 (author copy); 22.4% on p.16; conclusion p.33
 What this means for the guide Same kind of data as this guide (daily grocery-type sales) but a different test: one 28-day period, and a score that weighs series by their dollar sales.
-Temporal Fusion Transformer on the Favorita data [ref. 22]
+Temporal Fusion Transformer on the Favorita data [ref. 25]
 Use case. A neural network that forecasts the log of daily product sales 30 days ahead from 90 days of history, on the Favorita grocery data (the same Kaggle data as this guide), against other neural networks.
 Main conclusion. The Temporal Fusion Transformer outperformed all benchmarks, the authors say; on Favorita its 50% loss was 7% lower than the next best model.
 The paper has no naive or seasonal-naive baseline on Favorita; its baselines are neural networks.
@@ -820,7 +820,7 @@ Brier score | mean of (probability − outcome)² | not used in this study
 Scores for money (section 6)
 Order cost / stock result | what the order cost, or how much stock and service it gave (section 6) | not used in this study
 What this means for the guide The data is the same as in this guide. The test design is not: the paper's split, horizon (30 days) and target (log of sales) differ, so its numbers cannot be compared with the guide's.
-GEFCom2014 probabilistic energy forecasting [ref. 11]
+GEFCom2014 probabilistic energy forecasting [ref. 12]
 Use case. A competition with 581 participants from 61 countries and four tracks (electric load, price, wind power, solar power), asking for hourly forecasts of the quantiles 1% to 99%.
 Main conclusion. The pinball loss was chosen to judge the quantiles, and the authors expect it to become better known, but say that industry practitioners still find it hard to adopt.
 Benchmarks were "generated using naive models"; the paper gives no numbers for them, only the winners' gain over them.
@@ -853,7 +853,7 @@ Brier score | mean of (probability − outcome)² | not used in this study
 Scores for money (section 6)
 Order cost / stock result | what the order cost, or how much stock and service it gave (section 6) | not used in this study
 What this means for the guide Pinball loss is the range score of section 4. The competition reports gains over a benchmark, not the pinball values themselves.
-Staffing nurses in a hospital emergency room [ref. 23]
+Staffing nurses in a hospital emergency room [ref. 26]
 Use case. Patient counts every two hours in the emergency room of a UK teaching hospital (July 2008 to June 2009); the decision is how many nurses to staff, up to six hours ahead (three two-hour steps). Too few means expensive agency nurses (2.5 times the pay); too many means idle regular nurses.
 Main conclusion. Learning the staffing level directly from the cost (a kernel method) cut the cost by 24% against the best practice, the average by day of the week.
 The paper reports no forecast-error score, only the cost of the decision.
@@ -888,7 +888,40 @@ The study's own score
 Order cost / stock result | made for this study | Best practice, the sample average by day of the week (SAA-day): 1.523 (plus or minus 0.109) | Kernel method with extra features (Ker-OS): 1.156 (plus or minus 0.140), a 24.1% saving | Out-of-sample newsvendor cost in normalised units, mean with a 95% interval, on 672 unseen observations. Lower is better. | "a cost improvement of 24% ... relative to the best practice benchmark ('SAA-day') with statistical significance at the 5% level"; regress-then-optimise (SEO-0) saved 16.0%
 Where: Table 3, p.28; p.27 (accepted manuscript)
 What this means for the guide This is the cost-level idea of section 6 on real data: the order (here, the staffing level) is chosen for the two prices, not for the middle forecast.
-Forecasting intermittent demand of electronics spare parts [ref. 24]
+Forecasting arrivals at a hospital emergency department [ref. 27]
+Use case. Patient arrivals per hour at the emergency department of a Norwegian university hospital (191,939 arrivals, 2010 to 2018); the forecast looks 1, 2 and 3 hours ahead and is tested on the last full year, which was not used for training.
+Main conclusion. Adding the time at which an ambulance first announced a patient made the forecast clearly better, mostly on the one-hour horizon; the authors also warn that the percentage error is still over 50% and is sensitive to periods of small inflow.
+The baseline is a Poisson regression on month, day and hour of arrival, built as the authors say is common in the literature.
+Metric | Formula | Baseline in this study | Reported value | What the value means | Conclusion of the authors
+Scores for a number (section 3)
+MAE | mean of |F − A| | not used in this study
+RMSE | √(mean of (F − A)²) | not used in this study
+Bias | Σ(F − A) ÷ ΣA | not used in this study
+WAPE | Σ|F − A| ÷ ΣA | not used in this study
+MAPE | mean of (|F − A| ÷ A) | Baseline Poisson regression without the notifications: 57% (1 hour), 43% (2 hours), 36% (3 hours) | Full model with the notifications: 52%, 38%, 31% | The average of the miss divided by the actual number of arrivals, over the hours of the test year. Lower is better. | "a substantial improvement in forecasting accuracy, especially on a one-hour horizon"; yet "the MAPE is still over 50%" and "sensitive to periods of small inflow"
+Where: Results (the paragraph after Fig. 2) and Discussion (last paragraphs); article 42 in BMC Emergency Medicine, full text in PubMed Central
+RMSLE | √(mean of (log(1 + F) − log(1 + A))²) | not used in this study
+R² | 1 − Σ(F − A)² ÷ Σ(A − mean A)² | not used in this study
+MASE | MAE divided by the MAE of a naive forecast on the training days | not used in this study
+sMAPE | mean of 2 · |F − A| ÷ (|F| + |A|) | not used in this study
+Scores for a range (section 4)
+Coverage | rows inside the range ÷ all rows | not used in this study
+Pinball loss | mean of q·(A − F) if too low, (1 − q)·(F − A) if too high | not used in this study
+Interval score | width of the range plus a penalty for every miss | not used in this study
+Scores for yes or no (section 5)
+Accuracy | (TP + TN) ÷ all | not used in this study
+Precision | TP ÷ (TP + FP) | not used in this study
+Recall | TP ÷ (TP + FN) | not used in this study
+F1 | 2 · precision · recall ÷ (precision + recall) | not used in this study
+Net gain | TP × gain − FP × cost | not used in this study
+AUC | area under the ROC curve | not used in this study
+MCC | uses all four boxes; 0 is guessing, 1 is perfect | not used in this study
+PR-AUC | area under the curve of precision against recall | not used in this study
+Brier score | mean of (probability − outcome)² | not used in this study
+Scores for money (section 6)
+Order cost / stock result | what the order cost, or how much stock and service it gave (section 6) | not used in this study
+What this means for the guide This is the guide's section 3.5 on real data: a percentage error that is large when the counts are small. The authors themselves suggest judging the error against the size of the inflow, not by one number.
+Forecasting intermittent demand of electronics spare parts [ref. 28]
 Use case. Two data sets of low, irregular demand: 4,076 costume-jewellery items (52 weeks) and 3,055 electronics spare parts (48 months); the question is which method gives the best customer service for a given stock investment.
 Main conclusion. The simplest method, simple exponential smoothing, performed well; on the electronics parts it gave fewer backorders than the more complex bootstrapping method at every level of stock investment.
 Forecast-accuracy scores were deliberately not used; the paper judges the methods by service level, stock investment and backorders.
@@ -929,18 +962,20 @@ What this means for the guide A cost and stock result without an error score: th
 There is no good value in general. The table shows real numbers from the studies above, next to this study's own result. The rows use different scores, horizons and levels of detail, so they are not sorted, and one row cannot be set against another.
 🔬 Show the tablereal numbers from the papers
 Use case and data | Score (level, horizon) | Reported numbers | What the authors say it is for | Source
-Daily grocery sales, Walmart (42,840 series) | WRMSSE, 28 days, 12 levels | Winner 0.520; best statistical benchmark 0.671 | To pick the best forecasting method in a competition | [ref. 21]
-Daily grocery sales, Favorita | Quantile loss at 50% and 90%, 30 days, log sales | 0.354 and 0.147; best neural rival 0.379 and 0.152 | To compare forecasting models for planning | [ref. 22]
-Electric load, price, wind and solar power | Pinball loss, hourly quantiles | Winners beat the benchmark by 50.8% (load), 71.7% (price), 56.6% (wind), 68.1% (solar) | To judge probabilistic forecasts in a competition | [ref. 11]
-Hospital emergency room staffing | Newsvendor cost, up to six hours ahead (three two-hour steps) | 1.156 against 1.523 for the best practice (24.1% saving) | To staff for the two costs of a short or a long shift | [ref. 23]
-Spare parts, electronics (3,055 items) | Backorders at a stock investment; service level | At 35 million euros: 1.4 against 2.2 million euros; 95% service reached at a 99% target | To get customer service for the stock held | [ref. 24]
+Daily grocery sales, Walmart (42,840 series) | WRMSSE, 28 days, 12 levels | Winner 0.520; best statistical benchmark 0.671 | To pick the best forecasting method in a competition | [ref. 24]
+Daily grocery sales, Favorita | Quantile loss at 50% and 90%, 30 days, log sales | 0.354 and 0.147; best neural rival 0.379 and 0.152 | To compare forecasting models for planning | [ref. 25]
+Electric load, price, wind and solar power | Pinball loss, hourly quantiles | Winners beat the benchmark by 50.8% (load), 71.7% (price), 56.6% (wind), 68.1% (solar) | To judge probabilistic forecasts in a competition | [ref. 12]
+Hospital emergency department arrivals, hourly (191,939 arrivals) | MAPE, 1, 2 and 3 hours ahead | Baseline 57%, 43%, 36%; model with notifications 52%, 38%, 31% | To plan the staff and beds of the next hours | [ref. 27]
+Hospital emergency room staffing | Newsvendor cost, up to six hours ahead (three two-hour steps) | 1.156 against 1.523 for the best practice (24.1% saving) | To staff for the two costs of a short or a long shift | [ref. 26]
+Spare parts, electronics (3,055 items) | Backorders at a stock investment; service level | At 35 million euros: 1.4 against 2.2 million euros; 95% service reached at a 99% target | To get customer service for the stock held | [ref. 28]
 This study: grocery sales, 13 periods | WAPE of tuned gradient boosting, 28 days | 14.9% on average over the 13 periods; 12.2% in the final test | The guide's own result; the prices behind its euro figures are invented | sections 2 and 3
 🔬 11.3 The competitions: judged by which metric, and what did the winners reach?
 Forecasting competitions show which score decides who wins. The table covers the competitions whose journal paper could be read in full; M4 and the M5 uncertainty competition are left out because their papers could not be read in full. None of the judging scores says what a miss costs a business, which is what section 6 adds.
 🔬 Show the tablethe competitions and their winners
 Competition and size | Task | Judged on | How it was won | Winner against the benchmark | Source
-M5 accuracy: 42,840 daily Walmart series | Point forecast, 28 days | WRMSSE: error scaled by a naive forecast, weighted by dollar sales | An average of 220 LightGBM models, one set per store, store and category, store and department | 0.520 against 0.671 for the best statistical benchmark (22.4% better) | [ref. 21]
-GEFCom2014: 581 participants, four energy tracks | Hourly quantiles 1% to 99% | Pinball loss, shown as the percentage gain over a naive benchmark | Different winners per track: Tololo (load, price), kPower (wind), Gang-gang (solar) | Gain of 50.8% (load), 71.7% (price), 56.6% (wind), 68.1% (solar) | [ref. 11]
+M4: 100,000 series from yearly to hourly | Point forecasts and prediction intervals | OWA, an overall weighted average of the errors (this review does not spell out its parts) | The two best entries used neural networks and machine learning that learn across series; five of the top six combined several forecasts | A simple combination of exponential smoothing methods cut the OWA error by 17.9% against naive; the top six methods cut it by over 5% more (as reported in a review, not in the M4 paper) | [ref. 29]
+M5 accuracy: 42,840 daily Walmart series | Point forecast, 28 days | WRMSSE: error scaled by a naive forecast, weighted by dollar sales | An average of 220 LightGBM models, one set per store, store and category, store and department | 0.520 against 0.671 for the best statistical benchmark (22.4% better) | [ref. 24]
+GEFCom2014: 581 participants, four energy tracks | Hourly quantiles 1% to 99% | Pinball loss, shown as the percentage gain over a naive benchmark | Different winners per track: Tololo (load, price), kPower (wind), Gang-gang (solar) | Gain of 50.8% (load), 71.7% (price), 56.6% (wind), 68.1% (solar) | [ref. 12]
 References
 Gneiting, T. (2011). Making and evaluating point forecasts. Journal of the American Statistical Association, 106(494), 746–762.
 Tashman, L. J. (2000). Out-of-sample tests of forecasting accuracy: an analysis and review. International Journal of Forecasting, 16(4), 437–450.
@@ -951,12 +986,15 @@ Hewamalage, H., Ackermann, K., and Bergmeir, C. (2023). Forecast evaluation for 
 Harvey, D., Leybourne, S., and Newbold, P. (1997). Testing the equality of prediction mean squared errors. International Journal of Forecasting, 13(2), 281–291.
 Lakens, D. (2017). Equivalence tests: a practical primer for t tests, correlations, and meta-analyses. Social Psychological and Personality Science, 8(4), 355–362.
 Hyndman, R. J., and Koehler, A. B. (2006). Another look at measures of forecast accuracy. International Journal of Forecasting, 22(4), 679–688.
+Tofallis, C. (2015). A better measure of relative prediction accuracy for model selection and model estimation. Journal of the Operational Research Society, 66(8), 1352–1362.
 Gneiting, T., Balabdaoui, F., and Raftery, A. E. (2007). Probabilistic forecasts, calibration and sharpness. Journal of the Royal Statistical Society: Series B, 69(2), 243–268.
 Hong, T., Pinson, P., Fan, S., Zareipour, H., Troccoli, A., and Hyndman, R. J. (2016). Probabilistic energy forecasting: Global Energy Forecasting Competition 2014 and beyond. International Journal of Forecasting, 32(3), 896–913.
+Gneiting, T., and Raftery, A. E. (2007). Strictly proper scoring rules, prediction, and estimation. Journal of the American Statistical Association, 102(477), 359–378.
 Hand, D. J. (2009). Measuring classifier performance: a coherent alternative to the area under the ROC curve. Machine Learning, 77(1), 103–123.
 Chicco, D., and Jurman, G. (2020). The advantages of the Matthews correlation coefficient (MCC) over F1 score and accuracy in binary classification evaluation. BMC Genomics, 21, 6.
 Saito, T., and Rehmsmeier, M. (2015). The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets. PLoS ONE, 10(3), e0118432.
 Van Calster, B., McLernon, D. J., van Smeden, M., Wynants, L., and Steyerberg, E. W. (2019). Calibration: the Achilles heel of predictive analytics. BMC Medicine, 17, 230.
+Brier, G. W. (1950). Verification of forecasts expressed in terms of probability. Monthly Weather Review, 78(1), 1–3.
 Arrow, K. J., Harris, T., and Marschak, J. (1951). Optimal inventory policy. Econometrica, 19(3), 250–272.
 Qin, Y., Wang, R., Vakharia, A. J., Chen, Y., and Seref, M. M. H. (2011). The newsvendor problem: review and directions for future research. European Journal of Operational Research, 213(2), 361–374.
 Kourentzes, N., Trapero, J. R., and Barrow, D. K. (2020). Optimising forecasting models for inventory planning. International Journal of Production Economics, 225, 107597.
@@ -965,7 +1003,9 @@ Fildes, R., Ma, S., and Kolassa, S. (2022). Retail forecasting: research and pra
 Makridakis, S., Spiliotis, E., and Assimakopoulos, V. (2022). M5 accuracy competition: results, findings, and conclusions. International Journal of Forecasting, 38(4), 1346–1364.
 Lim, B., Arık, S. Ö., Loeff, N., and Pfister, T. (2021). Temporal Fusion Transformers for interpretable multi-horizon time series forecasting. International Journal of Forecasting, 37(4), 1748–1764.
 Ban, G.-Y., and Rudin, C. (2019). The big data newsvendor: practical insights from machine learning. Operations Research, 67(1), 90–108.
+Asheim, A., Bache-Wiig Bjørnsen, L. P., Næss-Pleym, L. E., Uleberg, O., Dale, J., and Nilsen, S. M. (2019). Real-time forecasting of emergency department arrivals using prehospital data. BMC Emergency Medicine, 19, 42.
 Syntetos, A. A., Babai, M. Z., and Gardner, E. S. (2015). Forecasting intermittent inventory demands: simple parametric methods vs. bootstrapping. Journal of Business Research, 68(8), 1746–1752.
+Petropoulos, F., Apiletti, D., Assimakopoulos, V., et al. (2022). Forecasting: theory and practice. International Journal of Forecasting, 38(3), 705–871.
 🔬 12. For data scientists and analysts: full tables, more checks, all limits
 click to open
 This part is for readers who want to check the work. It adds nothing new to the story.

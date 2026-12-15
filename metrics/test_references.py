@@ -150,7 +150,7 @@ def test_the_parser_stops_on_a_value_without_a_place_and_on_an_unknown_metric():
     import studies
     names = {"MAE"}
     study = lambda i, row: f"=== study s{i} ===\ntitle: t\nfield: retail\ncite: c\nuse case: u\nconclusion: k\nguide: g\n{row}\n"
-    tables = "=== good ===\n" + "\n".join(["a | b | c | d | e"] * 6) + "\n=== comps ===\n" + "\n".join(["a | b | c | d | e"] * 3) + "\n"
+    tables = "=== good ===\n" + "\n".join(["a | b | c | d | e"] * 6) + "\n=== comps ===\n" + "\n".join(["a | b | c | d | e"] * 4) + "\n"
     row = "MAE | b | v | m | c | Table 1"
     ok = "".join(study(i, row) for i in range(5)) + tables
     assert len(studies.parse(ok, names)[0]) == 5
