@@ -1,0 +1,533 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Temporal Fusion Transformer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #f4f3ef; --surface: #fcfcfb; --ink: #0b0b0b; --ink-2: #52514e; --muted: #8a8882; --line: #e3e1da;
+  --tft: #7b5cd6; --prophet: #2a78d6; --gbm: #1baf7a; --base-1: #b9b7b0; --base-2: #75736d;
+  --warm: #eb6834; --cool: #2a78d6; --accent: #7b5cd6; --chip: #f0ecfb;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #121211; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7; --muted: #8f8d86; --line: #2e2d2a;
+    --tft: #9479e6; --prophet: #3987e5; --gbm: #199e70; --base-1: #5c5b57; --base-2: #9a9893;
+    --warm: #d95926; --cool: #3987e5; --accent: #9479e6; --chip: #2a2340;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121211; --surface: #1a1a19; --ink: #ffffff; --ink-2: #c3c2b7; --muted: #8f8d86; --line: #2e2d2a;
+  --tft: #9479e6; --prophet: #3987e5; --gbm: #199e70; --base-1: #5c5b57; --base-2: #9a9893;
+  --warm: #d95926; --cool: #3987e5; --accent: #9479e6; --chip: #2a2340;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 16px/1.5 Inter, system-ui, sans-serif; overflow: hidden; }
+.deck { height: 100vh; display: flex; flex-direction: column; }
+.slide { display: none; flex: 1; overflow-y: auto; overflow-x: hidden; padding: 40px max(16px, 6vw) 96px; }
+.slide.active { display: block; animation: in .25s ease; }
+@keyframes in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.kicker { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+h1 { font-size: clamp(30px, 4.6vw, 52px); line-height: 1.1; margin: 8px 0 16px; letter-spacing: -.02em; }
+h2 { font-size: clamp(22px, 2.8vw, 34px); line-height: 1.2; margin: 6px 0 6px; letter-spacing: -.01em; }
+.lead { color: var(--ink-2); font-size: clamp(16px, 1.5vw, 19px); max-width: 74ch; margin: 0 0 22px; }
+.grid { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); align-items: start; }
+.grid.three { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-width: 0; }
+.card h3 { margin: 0 0 4px; font-size: 15px; }
+.card .sub { color: var(--muted); font-size: 13px; margin-bottom: 10px; }
+.chart { position: relative; height: 320px; }
+.chart.tall { height: 420px; }
+.tiles { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); margin-bottom: 20px; }
+.tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; }
+.tile .num { font-size: 32px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; }
+.tile .lbl { color: var(--ink-2); font-size: 13px; margin-top: 4px; }
+ul.points { margin: 0; padding-left: 18px; color: var(--ink-2); }
+ul.points li { margin: 6px 0; }
+ul.points b { color: var(--ink); }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin-bottom: 10px; background: var(--bg); flex-wrap: wrap; }
+.seg button { border: 0; background: transparent; color: var(--ink-2); padding: 5px 12px; border-radius: 999px; font: 500 13px Inter, sans-serif; cursor: pointer; }
+.seg button.on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+td.best { color: var(--accent); font-weight: 700; }
+.tag { display: inline-block; background: var(--chip); color: var(--accent); border-radius: 6px; padding: 2px 8px; font-size: 12px; font-weight: 600; margin: 2px 4px 2px 0; }
+.legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin-bottom: 8px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.steps { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); counter-reset: step; }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; position: relative; }
+.step::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--chip); color: var(--accent); font-weight: 700; font-size: 13px; margin-bottom: 8px; }
+.step h3 { margin: 0 0 4px; font-size: 15px; }
+.step p { margin: 0; color: var(--ink-2); font-size: 14px; }
+.timeline { display: grid; gap: 8px; margin-top: 8px; }
+.tl-row { display: grid; grid-template-columns: 110px 1fr; align-items: center; gap: 10px; font-size: 13px; color: var(--ink-2); }
+.tl-bar { position: relative; height: 18px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.tl-bar span { position: absolute; top: 0; bottom: 0; border-radius: 4px; }
+.nav { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 12px; padding: 12px max(16px, 6vw); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(6px); border-top: 1px solid var(--line); }
+.nav button { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: 10px; padding: 8px 14px; font: 500 14px Inter, sans-serif; cursor: pointer; }
+.nav button:disabled { opacity: .4; cursor: default; }
+.dots { display: flex; gap: 6px; flex: 1; justify-content: center; flex-wrap: wrap; }
+.dots b { width: 8px; height: 8px; border-radius: 50%; background: var(--line); cursor: pointer; }
+.dots b.on { background: var(--accent); }
+.count { color: var(--muted); font-size: 13px; min-width: 52px; text-align: right; }
+.note { color: var(--muted); font-size: 13px; margin-top: 8px; }
+.pnav{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding:8px 14px;background:#22304a;font:600 13px/1.3 Inter, -apple-system, "Helvetica Neue", Arial, sans-serif;position:relative;z-index:50}.pnav a{color:#dfe6f1;text-decoration:none;padding:4px 10px;border-radius:999px;white-space:nowrap}.pnav a:hover{background:#34466a;color:#fff}.pnav a.on{background:#eb6834;color:#fff}.pnav .pn-t{color:#8fa1bd;margin-right:6px;font-weight:500}.pnav .pn-s{flex:none;width:1px;height:16px;background:#4a5d80;margin:0 4px}@media (max-width:720px){.pnav{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}.pnav .pn-t{display:none}}@media print{.pnav,.pdock{display:none}}.pdock{position:fixed;right:var(--dock-right,18px);bottom:var(--dock-bottom,18px);z-index:55;display:flex;align-items:center;gap:8px;font:13px/1.25 system-ui,-apple-system,'Segoe UI',sans-serif;text-align:left}.pdock a,.pdock button{box-sizing:border-box;display:flex;align-items:center;gap:10px;height:44px;min-height:0;margin:0;border-radius:999px;border:1px solid rgba(128,128,128,.4);background:color-mix(in srgb,var(--surface,#fcfcfb) 84%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--ink,#0b0b0b);text-decoration:none;font:inherit;box-shadow:0 4px 14px -6px rgba(0,0,0,.35)}.pdock a{padding:0 14px 0 5px}.pdock img{width:34px;height:34px;max-width:none;margin:0;border-radius:50%;object-fit:cover;background:none}.pdock b{font-weight:600}.pdock a span span{opacity:.75}.pdock a:hover{border-color:#0a66c2}.pdock button{width:44px;min-width:0;justify-content:center;padding:0;font-size:18px;line-height:1;cursor:pointer}.pdock button:hover{border-color:var(--warm,#eb6834)}@media (max-width:900px){.pdock a>span{display:none}.pdock a{padding:0 4px}}.pnav{flex-wrap:nowrap;overflow-x:auto;flex:none;scrollbar-width:thin}.pdock{--dock-right:24px;--dock-bottom:76px}.later{margin:14px 0 0;padding:8px 14px;border:1px solid var(--line,#e3e1da);border-left:4px solid var(--warm,#eb6834);border-radius:10px;background:var(--surface,#fcfcfb);color:var(--ink-2,#52514e);font-size:13px;line-height:1.45;max-width:110ch}.later b{color:var(--ink,#0b0b0b)}.later a{color:var(--warm,#eb6834);font-weight:600}@media print{.later{font-size:12px;padding:6px 12px;margin-top:8px}}
+</style>
+</head>
+<body>
+<div class="deck">
+<nav class="pnav" aria-label="Project pages"><span class="pn-t">Forecast evaluation field guide</span><a href="field_guide.html" data-nav="guide">Guide</a><a href="metrics_slides.html" data-nav="slides">Guide slides</a><a href="forecast_explorer.html" data-nav="explorer13">Test exploration</a><a href="series_explorer.html" data-nav="series">Model exploration</a><span class="pn-s" aria-hidden="true"></span><a class="on" href="index.html" data-nav="case">Case study</a></nav><div class="pdock"><script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script><a href="https://www.linkedin.com/in/moha-kashani/" target="_blank" rel="noopener" title="Questions? Ask me on LinkedIn"><img src="data:image/jpeg;base64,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" alt="Dr. Moha Kashani"><span><span>Questions? Ask me on LinkedIn</span><br><b>Dr. Moha Kashani</b></span></a><button type="button" id="theme-switch"></button><script>(function(){var r=document.documentElement,b=document.getElementById("theme-switch"),mq=matchMedia("(prefers-color-scheme: dark)");function dark(){return(r.dataset.theme||(mq.matches?"dark":"light"))==="dark"}function paint(){var d=dark();b.textContent=d?"☀":"☾";b.title=d?"Switch to the light theme":"Switch to the dark theme";b.setAttribute("aria-label",b.title)}function changed(){paint();if(window.onThemeChange)window.onThemeChange();else if(document.querySelector("canvas"))location.reload()}b.onclick=function(){var t=dark()?"light":"dark";r.dataset.theme=t;try{localStorage.setItem("theme",t)}catch(e){}changed()};window.addEventListener("storage",function(e){if(e.key==="theme"&&(e.newValue==="dark"||e.newValue==="light")&&e.newValue!==r.dataset.theme){r.dataset.theme=e.newValue;changed()}});mq.addEventListener("change",function(){if(!r.dataset.theme)changed()});paint()})();</script></div><!--/pdock-->
+
+<section class="slide">
+  <div class="kicker">Independent analysis by Moha Kashani · Temporal Fusion Transformer</div>
+  <h1>Give a neural network every factor, and see what it learns</h1>
+  <p class="lead">How many units will each store sell of each product family on each of the next 28 days? A Temporal Fusion Transformer (TFT) reads all the data Kaggle provides, picks the factors it needs, and gives a low, middle and high forecast. Scored on the last 28 days (19 Jul – 15 Aug 2017), which it never saw.</p>
+  <div class="tiles" id="title-tiles"></div>
+  <p class="note"><b>Dated record:</b> the numbers on these slides come from the first single-window run (19 Jul – 15 Aug 2017). The 13-period result is on the next slide.</p>
+  <p class="note">Use ← → or the buttons below. Hover any chart for exact values. The notebook next to this deck (<code>forecast_temporal_fusion_transformer.ipynb</code>) has every step and number.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">Update · 13 periods</div>
+  <h2>Over a full year the TFT and tuned gradient boosting cannot be told apart</h2>
+  <p class="lead"><b>13-period result.</b> Over 13 rolling 28-day periods and a final test, the guide's winner rule gives no single winner: it cannot separate tuned gradient boosting from the TFT. The TFT was not tuned (a tuned TFT is future work), its 80% range is too narrow, and training it for the 13 periods takes hours on a computer processor (CPU). It was not run with the history from June 2015. The final test score here (13.55%) differs from the first single-window run (13.74%) because the TFT was fitted again inside the 13-period pipeline, and the closed-day flag is set to open after the cutoff. The numbers on the other slides are the dated record of the first single-window run.</p>
+  <div class="card"><table><tr><th></th><th>TFT (default settings, not tuned)</th><th>Gradient boosting tuned</th></tr><tr><td>Mean error over the 13 periods (WAPE), plus or minus the spread between periods</td><td>15.2% ± 4.2%</td><td>14.9% ± 4.2%</td></tr><tr><td>Bias over the 13 periods (units over or under, per 100 sold)</td><td>-2.3%</td><td>-1.9%</td></tr><tr><td>Mean rank over the 13 periods (1 is best of 8)</td><td>2.54</td><td>1.38</td></tr><tr><td>Coverage of the 80% range (target 80%)</td><td>74.0%</td><td>85.1%</td></tr><tr><td>Final test error (WAPE)</td><td>13.55%</td><td>12.21%</td></tr></table></div>
+  <p class="note">Read the full study in <a href="field_guide.html">the guide</a>. Sources: evaluation13.json, winner.json and metrics.json of the guide.</p>
+  <p class="later"><b>Later check on a full year (December 2026):</b> over 13 periods of 28 days, the two models shared across series, tuned gradient boosting (14.9% ± 4.2% WAPE) and the TFT (15.2% ± 4.2%), cannot be separated: the winner rule names no single winner. On the one test month (19 Jul – 15 Aug 2017) they score 12.2% and 13.6% (Prophet 13.8%, gradient boosting 14.3%). With the history from June 2015, Prophet (16.1%) and gradient boosting (15.7%) cannot be separated either; the TFT was not run there. One month is not enough to pick a model.<br><b>Go further:</b> <a href="field_guide.html">the guide</a> · <a href="series_explorer.html">Model exploration</a> · <a href="forecast_explorer.html">Test exploration</a> · <a href="index.html">Case study deck</a> · <a href="gradient_boosting_slides.html">Gradient boosting deck</a>.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">The inputs</div>
+  <h2>Every factor in the data, sorted by when it is known</h2>
+  <p class="lead">A forecast can only use what is known when it is made. Next month's promotion plan and holidays are known today; next month's oil price and store traffic are not. The model gets all of them and decides itself what to use.</p>
+  <div class="grid three">
+    <div class="card"><h3>Fixed facts about the series</h3><div class="sub">the same every day · stores.csv</div><div id="f-fixed"></div></div>
+    <div class="card"><h3>Known in advance</h3><div class="sub">past and the 28 days ahead · train, test, holidays</div><div id="f-known"></div></div>
+    <div class="card"><h3>Known only up to today</h3><div class="sub">the 56 days of history · train, transactions, oil</div><div id="f-past"></div></div>
+  </div>
+  <p class="note">Unlike the Prophet and gradient boosting models, nothing is cut out: closed days and the 2016 earthquake weeks stay in, flagged, and the model learns what they do. Oil and transactions, left out of the other models, go in here.</p>
+</section>
+
+<section class="slide">
+  <div class="kicker">The model</div>
+  <h2>How a Temporal Fusion Transformer forecasts, in four steps</h2>
+  <p class="lead">One neural network for all 1,782 store × family series (Lim et al., 2021, Google). Each series is first divided by its own typical size, so a store selling 5 units and one selling 5,000 share one model.</p>
+  <div class="steps">
+    <div class="step"><h3>Pick the inputs</h3><p>For every day, a small network weighs each factor. The weights are kept, so we can read which factors mattered.</p></div>
+    <div class="step"><h3>Read the recent past</h3><p>A memory network (LSTM) walks through the last 56 days, then the 28 days ahead, where only the known-in-advance factors exist.</p></div>
+    <div class="step"><h3>Look back at the days that matter</h3><p>Attention lets each forecast day point at the past days most like it, often the same weekday a week or more earlier.</p></div>
+    <div class="step"><h3>Give a range, not one number</h3><p>It predicts the 10th, 50th and 90th percentile of each day directly, so the 80% range comes straight out of the model.</p></div>
+  </div>
+  <div class="grid" style="margin-top:20px">
+    <div class="card"><h3>Kept small on purpose</h3><ul class="points" id="size-points"></ul></div>
+    <div class="card"><h3>Baselines to beat</h3><ul class="points">
+      <li><b>Last week</b>, repeated four times: the simplest honest forecast.</li>
+      <li><b>4-week weekday mean</b>: what a careful store manager does by hand.</li>
+      <li>And the two other models on the same test rows: <b>Prophet</b> (the submission) and <b>gradient boosting</b>.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">How it is tested</div>
+  <h2>Trained once, stopped by validation, judged on the test</h2>
+  <p class="lead">Kaggle's test file has no actual sales, so the last 28 days serve as the test, the same window as the other models. Training takes minutes, not seconds, so there is one validation window instead of three backtests.</p>
+  <div class="grid">
+    <div class="card"><h3>Three windows</h3><div class="sub">each forecast from the 56 days before it</div><div class="timeline" id="timeline"></div>
+      <table style="margin-top:14px">
+        <tr><th>Level</th><th>Question</th></tr>
+        <tr><td><b>Goodness of fit</b></td><td>Can it describe the past it trained on?</td></tr>
+        <tr><td><b>Validation</b></td><td>Does it hold on unseen weeks? Also picks when training stops, so it is mildly optimistic.</td></tr>
+        <tr><td><b>Test</b></td><td>What error to expect next month? Never used for any choice.</td></tr>
+      </table></div>
+    <div class="card"><h3>Training: loss per epoch</h3><div class="sub" id="curve-sub"></div><div class="chart"><canvas id="c-curve"></canvas></div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Results</div>
+  <h2 id="results-title"></h2>
+  <p class="lead" id="results-lead"></p>
+  <div class="card">
+    <div class="seg" data-target="metric" id="metric-seg"></div>
+    <div class="legend" id="results-legend"></div>
+    <div class="chart"><canvas id="c-results"></canvas></div>
+    <p class="note" id="metric-note"></p>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Head to head</div>
+  <h2>Three models on the same 49,896 test rows</h2>
+  <p class="lead" id="versus-lead"></p>
+  <div class="grid">
+    <div class="card" style="overflow-x:auto"><table id="versus"></table><p class="note">Lowest error in each row in colour. Range coverage: share of days with sales whose actual fell in the 80% range (target 80%).</p></div>
+    <div class="card"><h3>WAPE where it counts</h3><div class="sub">lower is better</div><div class="legend" id="vs-legend"></div><div class="chart"><canvas id="c-versus"></canvas></div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">What it learned</div>
+  <h2>Which factors the model actually used</h2>
+  <p class="lead" id="imp-lead"></p>
+  <div class="grid">
+    <div class="card">
+      <div class="seg" data-target="imp"><button class="on" data-v="history (56 days)">History</button><button data-v="days ahead (28 days)">Days ahead</button><button data-v="fixed facts">Fixed facts</button></div>
+      <div class="chart tall"><canvas id="c-imp"></canvas></div>
+      <p class="note">Share of the input weights, summed over all 1,782 test forecasts. "sales center / scale" are each series' typical level, added by the model; "relative time" is the position in the window.</p>
+    </div>
+    <div class="card"><h3>Attention: which past days the forecast looks back at</h3><div class="sub">share of attention on each of the 56 days before the forecast starts; ticks every 7 days</div><div class="chart tall"><canvas id="c-att"></canvas></div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Where the error sits</div>
+  <h2>Big series are forecast well; tiny ones are noise</h2>
+  <p class="lead" id="cuts-lead"></p>
+  <div class="grid">
+    <div class="card"><h3>Test WAPE by series volume</h3><div class="sub">average units per day before the window (share of all units)</div><div class="legend" id="vol-legend"></div><div class="chart"><canvas id="c-volume"></canvas></div></div>
+    <div class="card"><h3>Test WAPE by forecast week</h3><div class="sub">week 4 holds the 10–11 August national holiday</div><div class="chart"><canvas id="c-week"></canvas></div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">By product family</div>
+  <h2>The 15 largest families, against Prophet and the hand method</h2>
+  <p class="lead" id="fam-lead"></p>
+  <div class="card"><div class="legend" id="fam-legend"></div><div class="chart tall"><canvas id="c-fam"></canvas></div></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Ranges</div>
+  <h2>Can the model's own 80% range be trusted for safety stock?</h2>
+  <p class="lead" id="cov-lead"></p>
+  <div class="grid">
+    <div class="card"><h3>Actual inside the 80% range, days with sales</h3><div class="sub">dashed line = 80% target</div><div class="chart"><canvas id="c-cov"></canvas></div></div>
+    <div class="card"><h3>Store 44, produce (units, mostly kg)</h3><div class="sub">the 56 days the model reads, then the test with TFT range and Prophet's forecast</div><div class="chart"><canvas id="c-ex"></canvas></div></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">In business terms</div>
+  <h2>What the error means when a store orders fresh food</h2>
+  <p class="lead">Order each fresh family daily at a chosen point of the forecast. Units above the actual are left over (waste or markdown); units below are short (an empty shelf).</p>
+  <div class="grid">
+    <div class="card">
+      <div class="legend"><span><i style="background:var(--warm)"></i>Left over (waste risk)</span><span><i style="background:var(--cool)"></i>Short (lost sales)</span></div>
+      <div class="chart"><canvas id="c-ord"></canvas></div>
+    </div>
+    <div class="card"><ul class="points" id="ord-points"></ul></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Every store × family</div>
+  <h2 id="series-title"></h2>
+  <p class="lead" id="series-lead"></p>
+  <div class="grid">
+    <div class="card"><h3>Test WAPE per series</h3><div class="sub">number of series; capped at 150%</div><div class="chart"><canvas id="c-shist"></canvas></div></div>
+    <div class="card"><h3>Median over series</h3><div class="sub">fit → validation → test</div><table id="typical"></table></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Verdict and limits</div>
+  <h2>What the TFT adds, and where it stops</h2>
+  <p class="note">Dated record of the first single-window run. After 13 periods the guide names no single winner and no new recommended model.</p>
+  <div class="grid">
+    <div class="card"><h3>Verdict</h3><ul class="points" id="verdict"></ul></div>
+    <div class="card"><h3>Limits</h3><ul class="points">
+      <li><b>Sales are not demand.</b> Without stock data, an empty shelf looks like low demand.</li>
+      <li><b>One run, one seed, not tuned.</b> Another seed or window can move WAPE by a few tenths of a point; tuning costs hours per try.</li>
+      <li><b>Readable only in part.</b> The weights say <i>what</i> was used, not in which direction. Prophet's pieces say "+20% on Saturday".</li>
+      <li><b>Cost.</b> Minutes of training and a separate deep-learning setup, against seconds for gradient boosting.</li>
+      <li><b>Spring and summer only.</b> Christmas and yearly peaks are untested.</li>
+    </ul></div>
+  </div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Next 4 weeks</div>
+  <h2>The forecast for 16 Aug – 12 Sep 2017</h2>
+  <p class="lead">The same trained model reads the 56 days up to 15 August and the known calendar and promotion plan ahead. No refit: a TFT reads its recent history when it predicts, so it follows the latest weeks without retraining.</p>
+  <div class="card"><h3>Total units per day: last 8 weeks and next 4</h3><div class="sub">sum over all 1,782 series; band = sum of the P10 and P90 (wider than a true total range). Per series in <code>outputs/forecast_next_4_weeks_tft.csv</code>.</div><div class="chart tall"><canvas id="c-fwd"></canvas></div></div>
+</section>
+
+<section class="slide">
+  <div class="kicker">Appendix</div>
+  <h2>RMSE and R²: common, but not for ordering decisions</h2>
+  <p class="lead">RMSE is driven by the largest series and spikes. Pooled R² mostly says big stores sell more than small ones; per series it shows whether the day-to-day pattern is caught.</p>
+  <div class="card" style="overflow-x:auto"><table id="appendix"></table></div>
+</section>
+
+</div>
+<nav class="nav"><button id="prev">← Back</button><div class="dots" id="dots"></div><span class="count" id="count"></span><button id="next">Next →</button></nav>
+
+<script>
+const DATA = {"training": {"epochs": [{"epoch": 1, "train": 62.66458511352539, "validation": 71.86550903320312}, {"epoch": 2, "train": 48.50795364379883, "validation": 57.91999435424805}, {"epoch": 3, "train": 42.438446044921875, "validation": 53.43779754638672}, {"epoch": 4, "train": 42.037078857421875, "validation": 51.420047760009766}, {"epoch": 5, "train": 38.42332077026367, "validation": 46.625038146972656}, {"epoch": 6, "train": 37.330135345458984, "validation": 46.556339263916016}, {"epoch": 7, "train": 36.18950271606445, "validation": 40.35554504394531}, {"epoch": 8, "train": 35.326744079589844, "validation": 40.41461944580078}, {"epoch": 9, "train": 34.750118255615234, "validation": 37.59471130371094}, {"epoch": 10, "train": 33.79275131225586, "validation": 36.096012115478516}, {"epoch": 11, "train": 33.34718322753906, "validation": 39.70985412597656}, {"epoch": 12, "train": 33.58439636230469, "validation": 38.354949951171875}], "minutes": 23.90878111521403, "parameters": 119120, "windows": 1459458, "best_epoch": 10, "rows": 1757052, "series": 1782, "factors": {"fixed": ["store_nbr", "family", "city", "state", "store_type", "cluster"], "known": ["weekday", "month", "time_idx", "day_of_month", "payday", "onpromotion", "national_holiday", "local_holiday", "event_day", "work_day", "closed", "earthquake"], "past": ["sales", "transactions", "store_units", "family_units", "oil"]}}, "results": [{"split": "Goodness of fit", "model": "TFT", "WAPE": 0.128496, "MAE": 63.376365, "RMSE": 252.814449, "RMSLE": 0.468871, "MAPE": 0.362708, "R\u00b2": 0.966852, "Bias": -0.058906}, {"split": "Validation", "model": "Last week", "WAPE": 0.17316, "MAE": 82.607951, "RMSE": 323.589052, "RMSLE": 0.529393, "MAPE": 0.483871, "R\u00b2": 0.940348, "Bias": -0.005059, "WAPE weekly": 0.094675}, {"split": "Validation", "model": "4-week weekday mean", "WAPE": 0.141561, "MAE": 67.533213, "RMSE": 253.872176, "RMSLE": 0.434447, "MAPE": 0.396195, "R\u00b2": 0.963283, "Bias": 0.033865, "WAPE weekly": 0.093057}, {"split": "Validation", "model": "TFT", "WAPE": 0.112843, "MAE": 53.832876, "RMSE": 213.938248, "RMSLE": 0.451694, "MAPE": 0.340343, "R\u00b2": 0.973926, "Bias": -0.027221, "WAPE weekly": 0.074632}, {"split": "Test", "model": "Last week", "WAPE": 0.172382, "MAE": 80.970154, "RMSE": 307.091241, "RMSLE": 0.587394, "MAPE": 0.457417, "R\u00b2": 0.94158, "Bias": -0.016544, "WAPE weekly": 0.10381}, {"split": "Test", "model": "4-week weekday mean", "WAPE": 0.165072, "MAE": 77.536549, "RMSE": 278.637089, "RMSLE": 0.510067, "MAPE": 0.404483, "R\u00b2": 0.951905, "Bias": 0.015642, "WAPE weekly": 0.106162}, {"split": "Test", "model": "TFT", "WAPE": 0.137415, "MAE": 64.545726, "RMSE": 230.310888, "RMSLE": 0.509617, "MAPE": 0.349586, "R\u00b2": 0.967141, "Bias": -0.036878, "WAPE weekly": 0.094109}], "typical": [{"metric": "WAPE", "fit": 0.281511, "validation": 0.275965, "test": 0.284596}, {"metric": "MAE", "fit": 11.988383, "validation": 10.890602, "test": 11.435785}, {"metric": "RMSE", "fit": 16.671435, "validation": 13.745819, "test": 15.169081}, {"metric": "RMSLE", "fit": 0.358825, "validation": 0.347739, "test": 0.359123}, {"metric": "MAPE", "fit": 0.28388, "validation": 0.274322, "test": 0.290026}, {"metric": "R\u00b2", "fit": 0.224271, "validation": 0.222501, "test": 0.114857}, {"metric": "Bias", "fit": -0.021447, "validation": -0.00272, "test": -0.004777}], "series": {"active": 1668, "total": 1782, "good_share": 0.37050359712230213, "good_units": 0.8439597165185153, "wape_hist": [2, 154, 268, 194, 124, 131, 118, 104, 87, 70, 44, 52, 36, 34, 27, 12, 16, 13, 7, 18, 7, 10, 6, 1, 6, 5, 2, 1, 3, 116]}, "versus": [{"model": "Prophet", "WAPE": 0.137919, "MAE": 64.782706, "RMSE": 232.426828, "RMSLE": 0.466906, "MAPE": 0.370144, "R\u00b2": 0.966535, "Bias": -0.009017, "WAPE weekly": 0.09158, "WAPE fresh families": 0.104832, "WAPE series >100 / day": 0.130559, "80% range holds actual": 0.7496}, {"model": "Gradient boosting", "WAPE": 0.143088, "MAE": 67.210694, "RMSE": 237.76829, "RMSLE": 0.41605, "MAPE": 0.353995, "R\u00b2": 0.964979, "Bias": -0.005961, "WAPE weekly": 0.101281, "WAPE fresh families": 0.120653, "WAPE series >100 / day": 0.137269, "80% range holds actual": 0.801928}, {"model": "TFT", "WAPE": 0.137415, "MAE": 64.545726, "RMSE": 230.310888, "RMSLE": 0.509617, "MAPE": 0.349586, "R\u00b2": 0.967141, "Bias": -0.036878, "WAPE weekly": 0.094109, "WAPE fresh families": 0.117314, "WAPE series >100 / day": 0.131002, "80% range holds actual": 0.717654}], "by_week": [{"week": "1", "unit share": 0.244317, "Last week": 0.135037, "4-week weekday mean": 0.135075, "TFT": 0.121491}, {"week": "2", "unit share": 0.267359, "Last week": 0.167655, "4-week weekday mean": 0.152034, "TFT": 0.143476}, {"week": "3", "unit share": 0.258185, "Last week": 0.175218, "4-week weekday mean": 0.154995, "TFT": 0.133912}, {"week": "4", "unit share": 0.23014, "Last week": 0.214336, "4-week weekday mean": 0.223368, "TFT": 0.151207}], "by_volume": [{"volume": "<1 / day", "unit share": 0.000136, "Last week": 1.198243, "4-week weekday mean": 1.166876, "TFT": 2.28551}, {"volume": "1\u201310", "unit share": 0.004491, "Last week": 0.830658, "4-week weekday mean": 0.781027, "TFT": 0.757622}, {"volume": "10\u2013100", "unit share": 0.020354, "Last week": 0.367493, "4-week weekday mean": 0.320384, "TFT": 0.293414}, {"volume": ">100", "unit share": 0.975019, "Last week": 0.165133, "4-week weekday mean": 0.158853, "TFT": 0.131002}], "by_family": [{"family": "GROCERY I", "unit share": 0.294657, "Last week": 0.145504, "4-week weekday mean": 0.140595, "TFT": 0.106073, "fresh": false, "Prophet": 0.110006}, {"family": "BEVERAGES", "unit share": 0.228352, "Last week": 0.20261, "4-week weekday mean": 0.172256, "TFT": 0.147949, "fresh": false, "Prophet": 0.1503}, {"family": "PRODUCE", "unit share": 0.148163, "Last week": 0.105916, "4-week weekday mean": 0.111551, "TFT": 0.097592, "fresh": true, "Prophet": 0.080816}, {"family": "CLEANING", "unit share": 0.08268, "Last week": 0.251666, "4-week weekday mean": 0.271811, "TFT": 0.209438, "fresh": false, "Prophet": 0.214253}, {"family": "DAIRY", "unit share": 0.054255, "Last week": 0.119197, "4-week weekday mean": 0.14209, "TFT": 0.114068, "fresh": true, "Prophet": 0.100161}, {"family": "BREAD/BAKERY", "unit share": 0.034446, "Last week": 0.132612, "4-week weekday mean": 0.140125, "TFT": 0.129815, "fresh": true, "Prophet": 0.115513}, {"family": "POULTRY", "unit share": 0.024602, "Last week": 0.15009, "4-week weekday mean": 0.142025, "TFT": 0.13091, "fresh": true, "Prophet": 0.130226}, {"family": "MEATS", "unit share": 0.024315, "Last week": 0.157139, "4-week weekday mean": 0.142272, "TFT": 0.146898, "fresh": true, "Prophet": 0.13027}, {"family": "PERSONAL CARE", "unit share": 0.020412, "Last week": 0.224634, "4-week weekday mean": 0.200657, "TFT": 0.154927, "fresh": false, "Prophet": 0.164291}, {"family": "HOME CARE", "unit share": 0.019721, "Last week": 0.216685, "4-week weekday mean": 0.209149, "TFT": 0.17041, "fresh": false, "Prophet": 0.181063}, {"family": "DELI", "unit share": 0.019589, "Last week": 0.163838, "4-week weekday mean": 0.156076, "TFT": 0.130235, "fresh": true, "Prophet": 0.134903}, {"family": "EGGS", "unit share": 0.012686, "Last week": 0.20869, "4-week weekday mean": 0.187167, "TFT": 0.182453, "fresh": true, "Prophet": 0.185986}, {"family": "FROZEN FOODS", "unit share": 0.008367, "Last week": 0.226976, "4-week weekday mean": 0.197001, "TFT": 0.196719, "fresh": false, "Prophet": 0.16678}, {"family": "LIQUOR,WINE,BEER", "unit share": 0.006468, "Last week": 0.335128, "4-week weekday mean": 0.305044, "TFT": 0.284782, "fresh": false, "Prophet": 0.614173}, {"family": "PREPARED FOODS", "unit share": 0.005685, "Last week": 0.204326, "4-week weekday mean": 0.182686, "TFT": 0.186288, "fresh": true, "Prophet": 0.17989}], "importance": {"fixed facts": [{"factor": "family", "share": 0.2438}, {"factor": "sales_scale", "share": 0.1971}, {"factor": "sales_center", "share": 0.1374}, {"factor": "store_type", "share": 0.1057}, {"factor": "state", "share": 0.1001}, {"factor": "store_nbr", "share": 0.0984}, {"factor": "cluster", "share": 0.0797}, {"factor": "city", "share": 0.038}], "history (56 days)": [{"factor": "sales", "share": 0.3729}, {"factor": "weekday", "share": 0.2472}, {"factor": "day_of_month", "share": 0.0439}, {"factor": "family_units", "share": 0.038}, {"factor": "month", "share": 0.0376}, {"factor": "relative_time_idx", "share": 0.0334}, {"factor": "oil", "share": 0.0326}, {"factor": "onpromotion", "share": 0.0308}, {"factor": "closed", "share": 0.0273}, {"factor": "national_holiday", "share": 0.026}, {"factor": "earthquake", "share": 0.0217}, {"factor": "event_day", "share": 0.0199}, {"factor": "store_units", "share": 0.0181}, {"factor": "transactions", "share": 0.0162}, {"factor": "local_holiday", "share": 0.0122}, {"factor": "work_day", "share": 0.0114}, {"factor": "time_idx", "share": 0.0078}, {"factor": "payday", "share": 0.0031}], "days ahead (28 days)": [{"factor": "weekday", "share": 0.2024}, {"factor": "earthquake", "share": 0.1528}, {"factor": "national_holiday", "share": 0.1243}, {"factor": "onpromotion", "share": 0.1162}, {"factor": "payday", "share": 0.0862}, {"factor": "day_of_month", "share": 0.0698}, {"factor": "work_day", "share": 0.0622}, {"factor": "relative_time_idx", "share": 0.0448}, {"factor": "month", "share": 0.0431}, {"factor": "time_idx", "share": 0.03}, {"factor": "event_day", "share": 0.0269}, {"factor": "local_holiday", "share": 0.0247}, {"factor": "closed", "share": 0.0167}]}, "attention": [0.01174, 0.00946, 0.002, 0.00822, 0.0035, 0.01647, 0.01065, 0.009, 0.01, 0.02188, 0.00818, 0.00481, 0.02631, 0.01954, 0.018, 0.01378, 0.0317, 0.0101, 0.00508, 0.02485, 0.01691, 0.01576, 0.01266, 0.02713, 0.00952, 0.00546, 0.02383, 0.01641, 0.0163, 0.01299, 0.02856, 0.01002, 0.00557, 0.02522, 0.01735, 0.01728, 0.01335, 0.02821, 0.0099, 0.00551, 0.03481, 0.02468, 0.02457, 0.01905, 0.04879, 0.01579, 0.00694, 0.04761, 0.02651, 0.02412, 0.01671, 0.03955, 0.01423, 0.00636, 0.04262, 0.02449], "coverage": [{"volume": "<1 / day", "all days": 0.095378, "days with sales": 0.626495, "below P10": 0.016559, "above P90": 0.356946, "range width \u00f7 P50": 1.132715}, {"volume": "1\u201310", "all days": 0.616118, "days with sales": 0.699622, "below P10": 0.144148, "above P90": 0.15623, "range width \u00f7 P50": 1.398103}, {"volume": "10\u2013100", "all days": 0.726087, "days with sales": 0.726821, "below P10": 0.131033, "above P90": 0.142147, "range width \u00f7 P50": 0.897207}, {"volume": ">100", "all days": 0.725666, "days with sales": 0.725666, "below P10": 0.133155, "above P90": 0.141179, "range width \u00f7 P50": 0.365677}, {"volume": "all series", "all days": 0.611853, "days with sales": 0.717654, "below P10": 0.131993, "above P90": 0.150353, "range width \u00f7 P50": 0.714091}], "orders": [{"policy": "4-week weekday mean", "left over (waste risk)": 0.089849, "short (lost sales)": 0.041875}, {"policy": "Prophet P50", "left over (waste risk)": 0.054915, "short (lost sales)": 0.049917}, {"policy": "TFT P10", "left over (waste risk)": 0.008357, "short (lost sales)": 0.186174}, {"policy": "TFT P50", "left over (waste risk)": 0.053345, "short (lost sales)": 0.063968}, {"policy": "TFT P90", "left over (waste risk)": 0.204486, "short (lost sales)": 0.010103}], "example": {"date": ["2017-05-24", "2017-05-25", "2017-05-26", "2017-05-27", "2017-05-28", "2017-05-29", "2017-05-30", "2017-05-31", "2017-06-01", "2017-06-02", "2017-06-03", "2017-06-04", "2017-06-05", "2017-06-06", "2017-06-07", "2017-06-08", "2017-06-09", "2017-06-10", "2017-06-11", "2017-06-12", "2017-06-13", "2017-06-14", "2017-06-15", "2017-06-16", "2017-06-17", "2017-06-18", "2017-06-19", "2017-06-20", "2017-06-21", "2017-06-22", "2017-06-23", "2017-06-24", "2017-06-25", "2017-06-26", "2017-06-27", "2017-06-28", "2017-06-29", "2017-06-30", "2017-07-01", "2017-07-02", "2017-07-03", "2017-07-04", "2017-07-05", "2017-07-06", "2017-07-07", "2017-07-08", "2017-07-09", "2017-07-10", "2017-07-11", "2017-07-12", "2017-07-13", "2017-07-14", "2017-07-15", "2017-07-16", "2017-07-17", "2017-07-18", "2017-07-19", "2017-07-20", "2017-07-21", "2017-07-22", "2017-07-23", "2017-07-24", "2017-07-25", "2017-07-26", "2017-07-27", "2017-07-28", "2017-07-29", "2017-07-30", "2017-07-31", "2017-08-01", "2017-08-02", "2017-08-03", "2017-08-04", "2017-08-05", "2017-08-06", "2017-08-07", "2017-08-08", "2017-08-09", "2017-08-10", "2017-08-11", "2017-08-12", "2017-08-13", "2017-08-14", "2017-08-15"], "sales": [12630.2, 6523.2, 10917.5, 10246.8, 12413.3, 8580.4, 7620.8, 13050.5, 8069.8, 9086.2, 12710.3, 13958.7, 9131.4, 7045.9, 14155.0, 6668.4, 8422.3, 11540.7, 14717.9, 8154.2, 7818.7, 12725.1, 7135.1, 9952.4, 14135.1, 11248.4, 9003.1, 7949.4, 12594.2, 6547.0, 8548.3, 11121.4, 13190.7, 8490.4, 7622.0, 12995.5, 7021.3, 9282.3, 13668.0, 15159.4, 9810.3, 7531.4, 13288.1, 6655.3, 9104.3, 11992.0, 13903.6, 8837.9, 7025.8, 12801.5, 6407.5, 8117.4, 11570.6, 13383.6, 9125.7, 6988.0, 12558.2, 7242.1, 8445.6, 11227.4, 13070.1, 8716.8, 6774.9, 11827.3, 6695.3, 8225.9, 11811.6, 12653.7, 8991.7, 8505.2, 14145.9, 7084.9, 8396.1, 10463.0, 12913.6, 8041.4, 6944.1, 11384.7, 6172.1, 9311.5, 9153.4, 11201.8, 8735.7, 7239.6], "p10": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 10870.7001953125, 5279.7998046875, 6912.39990234375, 10095.7998046875, 10657.599609375, 7165.39990234375, 5671.2998046875, 10191.2998046875, 5236.7998046875, 6773.2998046875, 9541.900390625, 10395.400390625, 6875.60009765625, 6903.10009765625, 11028.2998046875, 5560.10009765625, 7115.2001953125, 10235.0, 12028.5, 6864.2001953125, 5643.89990234375, 9842.400390625, 5348.5, 6717.2001953125, 8699.900390625, 10168.2001953125, 7280.0, 6238.89990234375], "p50": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 12534.099609375, 6366.7001953125, 8170.5, 11484.2001953125, 12399.7998046875, 8471.599609375, 6920.60009765625, 11908.2998046875, 6190.2001953125, 7990.2998046875, 10914.7001953125, 12073.2998046875, 8468.7998046875, 8491.900390625, 12856.2998046875, 6428.89990234375, 8197.099609375, 11206.2998046875, 13024.2998046875, 8033.7998046875, 6684.60009765625, 11404.099609375, 6184.5, 8366.2998046875, 9769.900390625, 11441.7001953125, 8427.5, 7501.60009765625], "p90": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 14542.099609375, 7503.7998046875, 9445.099609375, 13205.5, 15051.2998046875, 9583.2998046875, 8105.2998046875, 13791.0, 7172.39990234375, 9208.2001953125, 12557.099609375, 14547.2998046875, 10149.7998046875, 10170.0, 14702.5, 7461.10009765625, 9223.099609375, 12583.900390625, 15302.400390625, 9106.099609375, 7728.60009765625, 13124.2001953125, 7148.60009765625, 10117.0, 11109.7998046875, 13640.7001953125, 9484.5, 8899.0], "p50_prophet": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 12933.3, 6996.1, 8707.8, 11961.5, 12798.3, 8688.2, 7528.2, 12938.5, 7017.3, 8709.5, 11930.7, 12715.8, 8603.6, 8131.4, 13884.0, 7519.1, 9325.6, 11643.1, 12377.8, 8404.1, 7278.5, 12548.1, 6778.5, 9834.7, 11592.7, 12392.3, 8448.4, 7349.4]}, "forward": {"date": ["2017-06-21", "2017-06-22", "2017-06-23", "2017-06-24", "2017-06-25", "2017-06-26", "2017-06-27", "2017-06-28", "2017-06-29", "2017-06-30", "2017-07-01", "2017-07-02", "2017-07-03", "2017-07-04", "2017-07-05", "2017-07-06", "2017-07-07", "2017-07-08", "2017-07-09", "2017-07-10", "2017-07-11", "2017-07-12", "2017-07-13", "2017-07-14", "2017-07-15", "2017-07-16", "2017-07-17", "2017-07-18", "2017-07-19", "2017-07-20", "2017-07-21", "2017-07-22", "2017-07-23", "2017-07-24", "2017-07-25", "2017-07-26", "2017-07-27", "2017-07-28", "2017-07-29", "2017-07-30", "2017-07-31", "2017-08-01", "2017-08-02", "2017-08-03", "2017-08-04", "2017-08-05", "2017-08-06", "2017-08-07", "2017-08-08", "2017-08-09", "2017-08-10", "2017-08-11", "2017-08-12", "2017-08-13", "2017-08-14", "2017-08-15", "2017-08-16", "2017-08-17", "2017-08-18", "2017-08-19", "2017-08-20", "2017-08-21", "2017-08-22", "2017-08-23", "2017-08-24", "2017-08-25", "2017-08-26", "2017-08-27", "2017-08-28", "2017-08-29", "2017-08-30", "2017-08-31", "2017-09-01", "2017-09-02", "2017-09-03", "2017-09-04", "2017-09-05", "2017-09-06", "2017-09-07", "2017-09-08", "2017-09-09", "2017-09-10", "2017-09-11", "2017-09-12"], "actual": [766159.0, 609869.0, 761050.0, 963268.0, 1092611.0, 755368.0, 682218.0, 731897.0, 630812.0, 802273.0, 1207530.0, 1296379.0, 925143.0, 832359.0, 844302.0, 700272.0, 805792.0, 998347.0, 1100833.0, 804159.0, 730535.0, 748800.0, 629651.0, 765490.0, 969077.0, 1100804.0, 818326.0, 730134.0, 767979.0, 688288.0, 782418.0, 932902.0, 1024289.0, 816564.0, 713582.0, 740653.0, 659850.0, 835100.0, 1032311.0, 1123752.0, 885857.0, 988528.0, 964712.0, 728068.0, 827776.0, 965694.0, 1049559.0, 797465.0, 717766.0, 734140.0, 651387.0, 826374.0, 792631.0, 865640.0, 760922.0, 762662.0, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null], "p10": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 657156.0, 518427.0, 604849.0, 761400.0, 848572.0, 635358.0, 573356.0, 600675.0, 515247.0, 604432.0, 744763.0, 832863.0, 599946.0, 550567.0, 590663.0, 557778.0, 772634.0, 998696.0, 1118345.0, 727624.0, 643965.0, 625094.0, 543416.0, 625766.0, 853453.0, 1004466.0, 632193.0, 548422.0], "p50": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 785545.0, 623794.0, 722798.0, 890427.0, 991486.0, 758201.0, 690618.0, 720484.0, 617587.0, 725050.0, 875811.0, 969149.0, 720818.0, 664282.0, 714814.0, 676060.0, 916273.0, 1159367.0, 1280007.0, 863754.0, 768446.0, 752964.0, 647296.0, 751478.0, 982440.0, 1128736.0, 756402.0, 661983.0], "p90": [null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, 955972.0, 756464.0, 860066.0, 1049290.0, 1197931.0, 893173.0, 826091.0, 870966.0, 746235.0, 866275.0, 1035968.0, 1164235.0, 856049.0, 799116.0, 868765.0, 831889.0, 1080778.0, 1354737.0, 1528844.0, 1005035.0, 916603.0, 901710.0, 780792.0, 893347.0, 1139123.0, 1341943.0, 889569.0, 796545.0]}, "verdict": ["<b>Every factor matches Prophet, it does not beat it:</b> 13.7% vs 13.8% WAPE, inside what another seed could change. Gradient boosting is at 14.3%.", "<b>Most factors add little.</b> Past sales and the weekday carry most of the history weight; oil, store traffic and store totals get 2\u20133% each.", "<b>Strongest far ahead:</b> week 4 at 15.1% against 22.3% by hand, because it reads the holiday and promotion plan.", "<b>Weaker where it matters for fresh food:</b> fresh families 11.7% vs 10.5% for Prophet, and a range that holds only 72% instead of 80%.", "<b>Use it when</b> one model must serve thousands of series and follow the latest weeks without refitting. <b>Here</b> Prophet stays the choice: as accurate, better on fresh, and explainable piece by piece."]};
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = { tft: css("--tft"), prophet: css("--prophet"), gbm: css("--gbm"), b1: css("--base-1"), b2: css("--base-2"), warm: css("--warm"), cool: css("--cool"),
+            ink: css("--ink"), ink2: css("--ink-2"), muted: css("--muted"), line: css("--line") };
+const FRESH = ["PRODUCE","BREAD/BAKERY","DAIRY","MEATS","POULTRY","SEAFOOD","EGGS","DELI","PREPARED FOODS"];
+const pct = (v, d = 1) => v == null || isNaN(v) ? "–" : (v * 100).toFixed(d) + "%";
+const fmt = v => v == null ? "–" : Math.round(v).toLocaleString("en-US");
+const $ = id => document.getElementById(id);
+const M = DATA;
+
+Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+Chart.defaults.color = C.ink2;
+Chart.defaults.borderColor = C.line;
+Chart.defaults.plugins.legend.display = false;
+Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: css("--surface"), titleColor: C.ink, bodyColor: C.ink2, borderColor: C.line, borderWidth: 1 });
+Chart.defaults.maintainAspectRatio = false;
+const bar = { borderRadius: 4, borderSkipped: "start", maxBarThickness: 36 };
+const pctAxis = (extra = {}) => ({ ticks: { callback: v => (v * 100).toFixed(0) + "%" }, grid: { color: C.line }, ...extra });
+const builders = {}, charts = {};
+const tiles = (id, items) => $(id).innerHTML = items.map(([n, l]) => `<div class="tile"><div class="num">${n}</div><div class="lbl">${l}</div></div>`).join("");
+const legend = (id, items) => $(id).innerHTML = items.map(([n, c]) => `<span><i style="background:${c}"></i>${n}</span>`).join("");
+function segment(name, onChange) {
+  const box = document.querySelector(`.seg[data-target="${name}"]`);
+  box.querySelectorAll("button").forEach(b => b.onclick = () => {
+    box.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); onChange(b.dataset.v); });
+}
+
+const row = (split, model) => M.results.find(r => r.split === split && r.model === model);
+const test = row("Test", "TFT"), val = row("Validation", "TFT"), fit = row("Goodness of fit", "TFT"), hand = row("Test", "4-week weekday mean");
+const vs = name => M.versus.find(r => r.model === name) || {};
+const P = vs("Prophet"), G = vs("Gradient boosting"), T = vs("TFT");
+const allCov = M.coverage.at(-1), ord = p => M.orders.find(r => r.policy === p);
+const fam = f => M.by_family.find(r => r.family === f);
+const BASE = [["Last week", C.b1], ["4-week weekday mean", C.b2], ["TFT", C.tft]];
+const LABEL = { store_nbr: "store", family: "family", city: "city", state: "state", store_type: "store type", cluster: "store cluster",
+  weekday: "weekday", month: "month", time_idx: "time", day_of_month: "day of month", payday: "payday", onpromotion: "items on promotion",
+  national_holiday: "national holiday", local_holiday: "local / regional holiday", event_day: "national event", work_day: "extra work day",
+  closed: "store closed", earthquake: "earthquake weeks", sales: "units sold", transactions: "store traffic (transactions)",
+  store_units: "units of the whole store", family_units: "units of the family, all stores", oil: "oil price",
+  relative_time_idx: "relative time", sales_center: "sales center (series level)", sales_scale: "sales scale (series spread)" };
+const name = k => LABEL[k] || k;
+const topFactors = (group, n) => M.importance[group].slice(0, n).map(r => `${name(r.factor)} (${pct(r.share, 0)})`).join(", ");
+
+// ---------- title ----------
+tiles("title-tiles", [[pct(test.WAPE), "TFT test error (WAPE)"], [pct(P.WAPE), "Prophet, same rows"], [pct(G.WAPE), "gradient boosting, same rows"],
+  [pct(hand.WAPE), "hand method (4-week weekday average)"], [pct(allCov["days with sales"], 0), "of days inside the TFT's 80% range"]]);
+
+// ---------- inputs ----------
+const chips = list => list.map(k => `<span class="tag">${name(k)}</span>`).join("");
+$("f-fixed").innerHTML = chips(M.training.factors.fixed);
+$("f-known").innerHTML = chips(M.training.factors.known);
+$("f-past").innerHTML = chips(M.training.factors.past);
+$("size-points").innerHTML = [
+  `<b>${fmt(M.training.parameters)} weights</b>: 32 hidden units, 4 attention heads, dropout 0.1.`,
+  `<b>${fmt(M.training.windows)} possible training windows</b> of 56 + 28 days, from Jan 2015; each epoch draws 300 batches of 256.`,
+  `<b>Not tuned</b>: set once to train on a laptop CPU. The result is a floor, not a ceiling.`,
+].map(s => `<li>${s}</li>`).join("");
+
+// ---------- testing ----------
+(() => {
+  const span = [new Date("2017-04-01"), new Date("2017-08-16")], w = d => (new Date(d) - span[0]) / (span[1] - span[0]) * 100;
+  const rows = [["Fit", "2017-05-24", "2017-06-21", C.b2], ["Validation", "2017-06-21", "2017-07-19", C.prophet], ["Test", "2017-07-19", "2017-08-16", C.tft]];
+  $("timeline").innerHTML = rows.map(([n, a, b, c]) => {
+    const enc = new Date(new Date(a) - 56 * 864e5);
+    return `<div class="tl-row"><span>${n}</span><div class="tl-bar"><span style="left:${Math.max(0, w(enc))}%;width:${w(a) - Math.max(0, w(enc))}%;background:${C.line}"></span><span style="left:${w(a)}%;width:${w(b) - w(a)}%;background:${c}"></span></div></div>`;
+  }).join("") + `<div class="tl-row"><span></span><span style="font-size:12px">grey = the 56 days the model reads · colour = the 28 days it forecasts · Apr → mid Aug 2017</span></div>`;
+  $("curve-sub").textContent = `${M.training.epochs.length} epochs in ${Math.round(M.training.minutes)} minutes on a laptop CPU; the best validation epoch (${M.training.best_epoch}) is kept`;
+})();
+builders["c-curve"] = () => new Chart($("c-curve"), { type: "line",
+  data: { labels: M.training.epochs.map(r => r.epoch), datasets: [
+    { label: "Training", data: M.training.epochs.map(r => r.train), borderColor: C.b2, borderWidth: 2, pointRadius: 3 },
+    { label: "Validation", data: M.training.epochs.map(r => r.validation), borderColor: C.tft, borderWidth: 2, pointRadius: 3 }] },
+  options: { interaction: { mode: "index", intersect: false }, scales: { x: { title: { display: true, text: "epoch" }, grid: { display: false } }, y: { title: { display: true, text: "quantile loss" } } },
+    plugins: { legend: { display: true, position: "bottom", labels: { boxWidth: 10 } }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${c.raw.toFixed(1)}` } } } } });
+
+// ---------- results ----------
+const METRICS = { WAPE: "units off per 100 sold", Bias: "lean of the forecast: + over, − under", MAE: "average miss in units per store-family-day",
+  MAPE: "average % miss per row, days with sales", RMSLE: "Kaggle's metric: relative error, every series counts equally" };
+$("results-title").textContent = test.WAPE < hand.WAPE ? `${pct(test.WAPE)} error on the test, against ${pct(hand.WAPE)} by hand` : `${pct(test.WAPE)} error on the test: not better than the hand method (${pct(hand.WAPE)})`;
+$("results-lead").textContent = `Fit ${pct(fit.WAPE)} → validation ${pct(val.WAPE)} → test ${pct(test.WAPE)} WAPE. Per week the test error is ${pct(test["WAPE weekly"])}, against ${pct(hand["WAPE weekly"])} for the hand method. Bias on the test: ${pct(test.Bias)}.`;
+$("metric-seg").innerHTML = Object.keys(METRICS).map((m, i) => `<button class="${i ? "" : "on"}" data-v="${m}">${m}</button>`).join("");
+legend("results-legend", BASE);
+builders["c-results"] = () => {
+  const splits = ["Validation", "Test"];
+  const data = m => BASE.map(([n]) => splits.map(s => (row(s, n) || {})[m]));
+  const isPct = m => !["MAE", "RMSLE"].includes(m);
+  const ch = new Chart($("c-results"), { type: "bar",
+    data: { labels: splits, datasets: BASE.map(([n, c], i) => ({ label: n, data: data("WAPE")[i], backgroundColor: c, ...bar, maxBarThickness: 60 })) },
+    options: { scales: { y: pctAxis({ beginAtZero: true }), x: { grid: { display: false } } },
+      plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${ch.$pct ? pct(c.raw) : c.raw.toFixed(3)}` } } } } });
+  ch.$pct = true;
+  const set = m => { ch.$pct = isPct(m); data(m).forEach((d, i) => ch.data.datasets[i].data = d);
+    ch.options.scales.y = isPct(m) ? pctAxis({ beginAtZero: m !== "Bias" }) : { beginAtZero: true, grid: { color: C.line } };
+    ch.update(); $("metric-note").textContent = `${m}: ${METRICS[m]}.`; };
+  segment("metric", set); set("WAPE"); return ch;
+};
+
+// ---------- versus ----------
+(() => {
+  const models = [["Prophet", P, C.prophet], ["Gradient boosting", G, C.gbm], ["TFT", T, C.tft]].filter(([, r]) => r.model);
+  const rows = [["WAPE", "WAPE, daily", false], ["WAPE weekly", "WAPE, weekly totals", false], ["WAPE fresh families", "WAPE, fresh families", false],
+    ["WAPE series >100 / day", "WAPE, series >100 / day", false], ["Bias", "Bias", "abs"], ["MAPE", "MAPE", false], ["RMSLE", "RMSLE", "raw"],
+    ["80% range holds actual", "80% range coverage", "cov"]];
+  const best = (key, kind) => { const v = models.map(([, r]) => r[key]); const score = x => kind === "abs" ? Math.abs(x) : kind === "cov" ? Math.abs(x - 0.8) : x;
+    return v.indexOf(v.reduce((a, b) => score(b) < score(a) ? b : a)); };
+  $("versus").innerHTML = `<tr><th></th>${models.map(([n]) => `<th class="num">${n}</th>`).join("")}</tr>` + rows.map(([k, label, kind]) => {
+    const b = best(k, kind);
+    return `<tr><td>${label}</td>${models.map(([, r], i) => `<td class="num${i === b ? " best" : ""}">${kind === "raw" ? r[k].toFixed(3) : pct(r[k])}</td>`).join("")}</tr>`;
+  }).join("");
+  legend("vs-legend", models.map(([n, , c]) => [n, c]));
+  const order = [...models].sort((a, b) => a[1].WAPE - b[1].WAPE).map(m => m[0]);
+  $("versus-lead").textContent = `Daily WAPE ranks ${order.join(" < ")}. Fresh families: TFT ${pct(T["WAPE fresh families"])}, Prophet ${pct(P["WAPE fresh families"])}${G.model ? `, gradient boosting ${pct(G["WAPE fresh families"])}` : ""}. Range coverage: TFT ${pct(T["80% range holds actual"], 0)}, Prophet ${pct(P["80% range holds actual"], 0)}.`;
+  builders["c-versus"] = () => new Chart($("c-versus"), { type: "bar",
+    data: { labels: ["Daily", "Weekly", "Fresh", "Series >100/day"], datasets: models.map(([n, r, c]) => ({ label: n,
+      data: ["WAPE", "WAPE weekly", "WAPE fresh families", "WAPE series >100 / day"].map(k => r[k]), backgroundColor: c, ...bar })) },
+    options: { scales: { y: pctAxis({ beginAtZero: true }), x: { grid: { display: false } } }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${pct(c.raw)}` } } } } });
+})();
+
+// ---------- importance ----------
+$("imp-lead").textContent = `History: ${topFactors("history (56 days)", 3)}. Days ahead: ${topFactors("days ahead (28 days)", 3)}. Fixed facts: ${topFactors("fixed facts", 2)}. Careful: "earthquake" is 0 on every test day and still gets weight. The weights show what the network routes through, not how much a factor changes the forecast.`;
+builders["c-imp"] = () => {
+  const rows = g => M.importance[g];
+  const ch = new Chart($("c-imp"), { type: "bar",
+    data: { labels: rows("history (56 days)").map(r => name(r.factor)), datasets: [{ data: rows("history (56 days)").map(r => r.share), backgroundColor: C.tft, ...bar, maxBarThickness: 22 }] },
+    options: { indexAxis: "y", scales: { x: pctAxis({ beginAtZero: true }), y: { ticks: { autoSkip: false, font: { size: 11 } }, grid: { display: false } } },
+      plugins: { tooltip: { callbacks: { label: c => " " + pct(c.raw) + " of the weight" } } } } });
+  segment("imp", g => { ch.data.labels = rows(g).map(r => name(r.factor)); ch.data.datasets[0].data = rows(g).map(r => r.share); ch.update(); });
+  return ch;
+};
+builders["c-att"] = () => {
+  const lags = M.attention.map((_, i) => i - M.attention.length);
+  return new Chart($("c-att"), { type: "bar",
+    data: { labels: lags, datasets: [{ data: M.attention, backgroundColor: C.tft, borderRadius: 2 }] },
+    options: { scales: { x: { title: { display: true, text: "days before the forecast starts" }, ticks: { callback: (v, i) => lags[i] % 7 === 0 ? lags[i] : "" , autoSkip: false, maxRotation: 0 }, grid: { display: false } },
+      y: { beginAtZero: true, ticks: { callback: v => (v * 100).toFixed(1) + "%" }, grid: { color: C.line } } },
+      plugins: { tooltip: { callbacks: { title: c => `${-c[0].label} days before`, label: c => " " + pct(c.raw, 2) + " of attention" } } } } });
+};
+
+// ---------- cuts ----------
+const big = M.by_volume.find(r => r.volume === ">100"), w1 = M.by_week[0], w4 = M.by_week.at(-1);
+$("cuts-lead").textContent = `Series above 100 units a day hold ${pct(big["unit share"])} of units at ${pct(big.TFT)} error. Week 1 ${pct(w1.TFT)} → week 4 ${pct(w4.TFT)}.`;
+legend("vol-legend", BASE);
+const groupBars = (id, rows, labels) => new Chart($(id), { type: "bar",
+  data: { labels, datasets: BASE.map(([n, c]) => ({ label: n, data: rows.map(r => r[n]), backgroundColor: c, ...bar })) },
+  options: { scales: { y: pctAxis({ beginAtZero: true }), x: { grid: { display: false } } }, plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${pct(c.raw)}` } } } } });
+builders["c-volume"] = () => groupBars("c-volume", M.by_volume, M.by_volume.map(r => [r.volume, pct(r["unit share"]) + " of units"]));
+builders["c-week"] = () => groupBars("c-week", M.by_week, M.by_week.map(r => "Week " + r.week));
+
+// ---------- family ----------
+(() => {
+  const rows = M.by_family, winsP = rows.filter(r => r.TFT < r.Prophet).length, winsH = rows.filter(r => r.TFT < r["4-week weekday mean"]).length;
+  $("fam-lead").textContent = `The TFT beats Prophet in ${winsP} and the hand method in ${winsH} of the 15 largest families. Produce: TFT ${pct(fam("PRODUCE").TFT)}, Prophet ${pct(fam("PRODUCE").Prophet)}.`;
+  legend("fam-legend", [["4-week weekday mean", C.b2], ["Prophet", C.prophet], ["TFT", C.tft]]);
+  builders["c-fam"] = () => new Chart($("c-fam"), { type: "bar",
+    data: { labels: rows.map(r => (FRESH.includes(r.family) ? "● " : "") + r.family), datasets: [
+      { label: "4-week weekday mean", data: rows.map(r => r["4-week weekday mean"]), backgroundColor: C.b2, ...bar, maxBarThickness: 10 },
+      { label: "Prophet", data: rows.map(r => r.Prophet), backgroundColor: C.prophet, ...bar, maxBarThickness: 10 },
+      { label: "TFT", data: rows.map(r => r.TFT), backgroundColor: C.tft, ...bar, maxBarThickness: 10 }] },
+    options: { indexAxis: "y", scales: { x: pctAxis({ beginAtZero: true }), y: { ticks: { autoSkip: false, font: { size: 11 } }, grid: { display: false } } },
+      plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${pct(c.raw)}` } } } } });
+})();
+
+// ---------- ranges ----------
+(() => {
+  const cov = M.coverage.filter(r => r.volume !== "all series");
+  $("cov-lead").textContent = `The TFT's own P10–P90 range holds the actual on ${pct(allCov["days with sales"], 0)} of days with sales (target 80%): ${pct(allCov["below P10"], 0)} fall below P10 and ${pct(allCov["above P90"], 0)} above P90. For series above 100 units a day it spans about ±${pct(M.coverage.find(r => r.volume === ">100")["range width ÷ P50"] / 2, 0)} around the forecast: as wide as Prophet's, but it needs widening to reach 80%.`;
+  builders["c-cov"] = () => new Chart($("c-cov"), { type: "bar",
+    data: { labels: cov.map(r => r.volume.includes("day") ? r.volume : r.volume + " / day"), datasets: [{ data: cov.map(r => r["days with sales"]), backgroundColor: C.tft, ...bar }] },
+    options: { scales: { y: pctAxis({ min: 0, max: 1 }), x: { grid: { display: false } } }, plugins: { tooltip: { callbacks: { label: c => " " + pct(c.raw) + " inside" } } } },
+    plugins: [{ id: "target", afterDraw: ch => { const y = ch.scales.y.getPixelForValue(0.8), { left, right } = ch.chartArea, x = ch.ctx;
+      x.save(); x.setLineDash([5, 4]); x.strokeStyle = C.ink2; x.beginPath(); x.moveTo(left, y); x.lineTo(right, y); x.stroke(); x.restore(); } }] });
+  const E = M.example;
+  builders["c-ex"] = () => new Chart($("c-ex"), { type: "line",
+    data: { labels: E.date.map(d => d.slice(5)), datasets: [
+      { label: "P90", data: E.p90, borderColor: "transparent", pointRadius: 0, fill: "+1", backgroundColor: C.tft + "33" },
+      { label: "P10", data: E.p10, borderColor: "transparent", pointRadius: 0 },
+      { label: "Actual", data: E.sales, borderColor: C.ink, borderWidth: 1, pointRadius: 2 },
+      { label: "TFT", data: E.p50, borderColor: C.tft, borderWidth: 2, pointRadius: 0 },
+      { label: "Prophet", data: E.p50_prophet, borderColor: C.prophet, borderWidth: 1.5, borderDash: [5, 4], pointRadius: 0 }] },
+    options: { interaction: { mode: "index", intersect: false }, scales: { x: { ticks: { maxTicksLimit: 8 }, grid: { display: false } } },
+      plugins: { legend: { display: true, position: "bottom", labels: { boxWidth: 10, filter: l => !["P10", "P90"].includes(l.text) } },
+        tooltip: { filter: c => c.raw != null, callbacks: { label: c => ` ${c.dataset.label}: ${fmt(c.raw)}` } } } } });
+})();
+
+// ---------- orders ----------
+(() => {
+  const rows = M.orders, p50 = ord("TFT P50"), pr = ord("Prophet P50"), p10 = ord("TFT P10"), p90 = ord("TFT P90");
+  builders["c-ord"] = () => new Chart($("c-ord"), { type: "bar",
+    data: { labels: rows.map(r => r.policy), datasets: [
+      { label: "Left over", data: rows.map(r => r["left over (waste risk)"]), backgroundColor: C.warm, ...bar },
+      { label: "Short", data: rows.map(r => -r["short (lost sales)"]), backgroundColor: C.cool, ...bar }] },
+    options: { scales: { x: { stacked: true, grid: { display: false } }, y: { stacked: true, ...pctAxis(), ticks: { callback: v => Math.abs(v * 100).toFixed(0) + "%" } } },
+      plugins: { tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${pct(Math.abs(c.raw))} of units sold` } } } } });
+  $("ord-points").innerHTML = [
+    `<b>Order at the TFT's P50:</b> ${pct(p50["left over (waste risk)"])} of fresh units left over, ${pct(p50["short (lost sales)"])} short. Prophet: ${pct(pr["left over (waste risk)"])} / ${pct(pr["short (lost sales)"])}.`,
+    `<b>At P90:</b> ${pct(p90["left over (waste risk)"])} left over, too much for perishables. <b>At P10:</b> ${pct(p10["short (lost sales)"])} short.`,
+    `<b>Choosing the point:</b> the newsvendor rule orders at quantile Cu ÷ (Cu + Co), from the margin lost per unit short (Cu) and the cost of a unit thrown away (Co).`,
+  ].map(s => `<li>${s}</li>`).join("");
+})();
+
+// ---------- series ----------
+(() => {
+  const S = M.series, typ = m => M.typical.find(r => r.metric === m);
+  $("series-title").textContent = `${pct(S.good_share, 0)} of series are under 20% error, and they hold ${pct(S.good_units, 0)} of units`;
+  $("series-lead").textContent = `${fmt(S.active)} of ${fmt(S.total)} series sold something in the test window. The median series is at ${pct(typ("WAPE").test, 0)} WAPE: most series are small and noisy, the units sit in the few large ones.`;
+  $("typical").innerHTML = `<tr><th>Metric</th><th class="num">Fit</th><th class="num">Validation</th><th class="num">Test</th></tr>` +
+    ["WAPE", "Bias", "MAE", "MAPE", "RMSLE"].map(m => { const r = typ(m), f = v => ["MAE", "RMSLE"].includes(m) ? v.toFixed(m === "MAE" ? 1 : 3) : pct(v);
+      return `<tr><td>${m}</td><td class="num">${f(r.fit)}</td><td class="num">${f(r.validation)}</td><td class="num">${f(r.test)}</td></tr>`; }).join("");
+  builders["c-shist"] = () => new Chart($("c-shist"), { type: "bar",
+    data: { labels: S.wape_hist.map((_, i) => (i * 5) + "%"), datasets: [{ data: S.wape_hist, backgroundColor: C.tft, borderRadius: 2 }] },
+    options: { scales: { x: { ticks: { maxTicksLimit: 8 }, grid: { display: false } } }, plugins: { tooltip: { callbacks: { title: c => `WAPE ${c[0].label}–${parseInt(c[0].label) + 5}%`, label: c => ` ${c.raw} series` } } } } });
+})();
+
+// ---------- verdict ----------
+$("verdict").innerHTML = (M.verdict || []).map(s => `<li>${s}</li>`).join("");
+
+// ---------- forward ----------
+builders["c-fwd"] = () => new Chart($("c-fwd"), { type: "line",
+  data: { labels: M.forward.date, datasets: [
+    { label: "P90", data: M.forward.p90, borderColor: "transparent", pointRadius: 0, fill: "+1", backgroundColor: C.tft + "26" },
+    { label: "P10", data: M.forward.p10, borderColor: "transparent", pointRadius: 0 },
+    { label: "Actual", data: M.forward.actual, borderColor: C.ink, borderWidth: 1.5, pointRadius: 0 },
+    { label: "TFT forecast", data: M.forward.p50, borderColor: C.tft, borderWidth: 2, pointRadius: 0 }] },
+  options: { interaction: { mode: "index", intersect: false }, scales: { x: { ticks: { maxTicksLimit: 8 }, grid: { display: false } }, y: { ticks: { callback: v => (v / 1e3) + "k" } } },
+    plugins: { legend: { display: true, position: "bottom", labels: { boxWidth: 10, filter: l => !["P10", "P90"].includes(l.text) } },
+      tooltip: { filter: c => c.raw != null, callbacks: { label: c => ` ${c.dataset.label}: ${fmt(c.raw)}` } } } } });
+
+// ---------- appendix ----------
+$("appendix").innerHTML = `<tr><th>Split</th><th>Model</th><th class="num">MAE</th><th class="num">RMSE</th><th class="num">R²</th></tr>` +
+  M.results.map(r => `<tr><td>${r.split}</td><td>${r.model}</td><td class="num">${r.MAE.toFixed(1)}</td><td class="num">${r.RMSE.toFixed(1)}</td><td class="num">${r["R²"].toFixed(3)}</td></tr>`).join("") +
+  M.versus.filter(r => r.model !== "TFT").map(r => `<tr><td>Test</td><td>${r.model}</td><td class="num">${r.MAE.toFixed(1)}</td><td class="num">${r.RMSE.toFixed(1)}</td><td class="num">${r["R²"].toFixed(3)}</td></tr>`).join("");
+
+// ================= navigation =================
+const slides = [...document.querySelectorAll(".slide")];
+const dots = $("dots");
+slides.forEach((_, i) => { const d = document.createElement("b"); d.onclick = () => go(i); dots.appendChild(d); });
+let current = 0;
+function go(i) {
+  current = Math.max(0, Math.min(slides.length - 1, i));
+  slides.forEach((s, k) => s.classList.toggle("active", k === current));
+  [...dots.children].forEach((d, k) => d.classList.toggle("on", k === current));
+  $("count").textContent = `${current + 1} / ${slides.length}`;
+  $("prev").disabled = current === 0;
+  $("next").disabled = current === slides.length - 1;
+  slides[current].querySelectorAll("canvas").forEach(cv => { if (!charts[cv.id] && builders[cv.id]) charts[cv.id] = builders[cv.id]() || true; });
+  try { history.replaceState(null, "", "#" + (current + 1)); } catch (e) {}
+}
+$("prev").onclick = () => go(current - 1);
+$("next").onclick = () => go(current + 1);
+document.addEventListener("keydown", e => { if (["ArrowRight", "PageDown", " "].includes(e.key)) go(current + 1); if (["ArrowLeft", "PageUp"].includes(e.key)) go(current - 1); });
+let touchX = null;
+document.addEventListener("touchstart", e => touchX = e.touches[0].clientX);
+document.addEventListener("touchend", e => { if (touchX == null) return; const dx = e.changedTouches[0].clientX - touchX; if (Math.abs(dx) > 60) go(current + (dx < 0 ? 1 : -1)); touchX = null; });
+go((parseInt(location.hash.slice(1)) || 1) - 1);
+</script>
+</body>
+</html>

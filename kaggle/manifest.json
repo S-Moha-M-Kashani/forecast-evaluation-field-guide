@@ -1,0 +1,18 @@
+{
+  "gbm": {
+    "rows": 28512,
+    "start": "2017-08-16",
+    "end": "2017-08-31",
+    "source_sha256": "f64c3393a3b17a99934da9b178b8417365266cd62a39063cf19b159d142c45a2",
+    "submission_sha256": "7e5d2d6c6f911f4399ef3a9d8cb8e9b291eb5f4078b567131e3995e12f6bdd13",
+    "status": "prepared locally; not submitted; no leaderboard score"
+  },
+  "prophet": {
+    "rows": 28512,
+    "start": "2017-08-16",
+    "end": "2017-08-31",
+    "source_sha256": "e5dc6b7f532e757affa17f746ca2db0a09a1269cc3ef14c7931eef403849d9df",
+    "submission_sha256": "fca6bbe20be4661332f0dd51cb00010a0f383aa8c148e3b0ecce8cdbf71a1032",
+    "status": "prepared locally; not submitted; no leaderboard score"
+  }
+}

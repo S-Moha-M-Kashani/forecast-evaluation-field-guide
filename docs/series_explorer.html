@@ -1,0 +1,1202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Model exploration: one series, model by model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<!-- drag and zoom on the main chart; without them the page still works, only the buttons move the view -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js"></script>
+<style>
+:root{--bg:#f4f3ef;--surface:#fcfcfb;--ink:#0b0b0b;--ink-2:#52514e;--muted:#8a8882;--line:#e3e1da;--warm:#eb6834;--link:#1a66bd;--biz-bg:#fbe7c2;--biz:#d08a1c;--biz-ink:#8a5a0c;--ds-bg:#d9e7f9;--ds:#2f6db5;--ds-ink:#1d4f8c;--th:#22304a;--th-ink:#22304a;--card:#ffffff;--zebra:#f7f6f2;--hover:#efeee8;--strong:#b93a26;--btn:#1a66bd;--best:#dff3e8;--ds-soft:#f5f9ff;--biz-soft:#fff8ea;--stu:#11906a;--stu-ink:#0a6e4d;--stu-line:#bfe3d4;--stu-bg:#f2faf6;--m-last-week:#b9b7b0;--m-weekday-mean:#75736d;--m-ets:#b7791f;--m-prophet:#2a78d6;--m-prophet-tuned:#7fb0ea;--m-gradient-boosting:#1baf7a;--m-gb-tuned:#0b7a55;--m-classifier:#c23d7a;--m-tft:#7b5cd6;--font:Inter, -apple-system, "Helvetica Neue", Arial, sans-serif;color-scheme:light}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121211;--surface:#1a1a19;--ink:#f4f3ef;--ink-2:#c3c2b7;--muted:#8f8d86;--line:#2e2d2a;--warm:#e2703f;--link:#7fb0ea;--biz-bg:#3b2f17;--biz-ink:#f0c36d;--ds-bg:#1e2c40;--ds:#6ea3e6;--ds-ink:#a9c8f0;--th:#2a3a58;--th-ink:#a9c8f0;--card:#212120;--zebra:#1e1e1d;--hover:#2a2927;--strong:#f08a75;--btn:#2a78d6;--best:#1d3a2c;--ds-soft:#172132;--biz-soft:#2a2213;--stu:#2fae85;--stu-ink:#7fd4b3;--stu-line:#2a4a3d;--stu-bg:#16261f;color-scheme:dark}}:root[data-theme="dark"]{--bg:#121211;--surface:#1a1a19;--ink:#f4f3ef;--ink-2:#c3c2b7;--muted:#8f8d86;--line:#2e2d2a;--warm:#e2703f;--link:#7fb0ea;--biz-bg:#3b2f17;--biz-ink:#f0c36d;--ds-bg:#1e2c40;--ds:#6ea3e6;--ds-ink:#a9c8f0;--th:#2a3a58;--th-ink:#a9c8f0;--card:#212120;--zebra:#1e1e1d;--hover:#2a2927;--strong:#f08a75;--btn:#2a78d6;--best:#1d3a2c;--ds-soft:#172132;--biz-soft:#2a2213;--stu:#2fae85;--stu-ink:#7fd4b3;--stu-line:#2a4a3d;--stu-bg:#16261f;color-scheme:dark}
+.pnav{display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;padding:8px 14px;background:#22304a;font:600 13px/1.3 Inter, -apple-system, "Helvetica Neue", Arial, sans-serif;position:relative;z-index:50}.pnav a{color:#dfe6f1;text-decoration:none;padding:4px 10px;border-radius:999px;white-space:nowrap}.pnav a:hover{background:#34466a;color:#fff}.pnav a.on{background:#eb6834;color:#fff}.pnav .pn-t{color:#8fa1bd;margin-right:6px;font-weight:500}.pnav .pn-s{flex:none;width:1px;height:16px;background:#4a5d80;margin:0 4px}@media (max-width:720px){.pnav{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}.pnav .pn-t{display:none}}@media print{.pnav,.pdock{display:none}}.pdock{position:fixed;right:var(--dock-right,18px);bottom:var(--dock-bottom,18px);z-index:55;display:flex;align-items:center;gap:8px;font:13px/1.25 system-ui,-apple-system,'Segoe UI',sans-serif;text-align:left}.pdock a,.pdock button{box-sizing:border-box;display:flex;align-items:center;gap:10px;height:44px;min-height:0;margin:0;border-radius:999px;border:1px solid rgba(128,128,128,.4);background:color-mix(in srgb,var(--surface,#fcfcfb) 84%,transparent);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);color:var(--ink,#0b0b0b);text-decoration:none;font:inherit;box-shadow:0 4px 14px -6px rgba(0,0,0,.35)}.pdock a{padding:0 14px 0 5px}.pdock img{width:34px;height:34px;max-width:none;margin:0;border-radius:50%;object-fit:cover;background:none}.pdock b{font-weight:600}.pdock a span span{opacity:.75}.pdock a:hover{border-color:#0a66c2}.pdock button{width:44px;min-width:0;justify-content:center;padding:0;font-size:18px;line-height:1;cursor:pointer}.pdock button:hover{border-color:var(--warm,#eb6834)}@media (max-width:900px){.pdock a>span{display:none}.pdock a{padding:0 4px}}
+details.fold{margin:14px 0;border:1px solid var(--line,#e3e1da);border-radius:12px;background:var(--surface,#fcfcfb)}details.fold>summary{cursor:pointer;list-style:none;padding:10px 14px;font-weight:600;border-radius:12px;display:flex;gap:8px;align-items:center}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::before{content:'＋';font-weight:700;color:#eb6834;width:1.1em}details.fold[open]>summary::before{content:'－'}details.fold>summary:hover{background:rgba(128,128,128,.1)}details.fold>summary .hint{font-weight:400;color:#8a8882;font-size:.85em;margin-left:auto}details.fold[open]>summary .hint{display:none}details.fold>.foldb{padding:2px 14px 12px}details.fold.ds{border-color:var(--ds,#2f6db5);background:var(--ds-soft,#f5f9ff)}details.fold.ds>summary{color:var(--ds-ink,#1d4f8c)}details.fold.biz{border-color:var(--biz,#d08a1c);background:var(--biz-soft,#fff8ea)}details.fold.biz>summary{color:var(--biz-ink,#8a5a0c)}body.lvl-simple details.fold.ds,body.lvl-quick details.fold.ds{display:none}@media print{details.fold>.foldb{display:block!important}details.fold:not([open])>*:not(summary){display:block}}
+
+.pick .fs-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--btn); border-radius: 10px;
+  background: var(--surface); color: var(--link); font: 600 14px var(--font); cursor: pointer; }
+.pick .fs-btn:hover { background: var(--ds-soft); }
+.fs-line { margin: -6px 0 14px; font-size: 13px; line-height: 1.5; color: var(--ink-2); }
+.fs-line b { color: var(--ink); font-weight: 600; }
+.fs-dot { color: var(--muted); margin: 0 3px; }
+html.fs-lock { overflow: hidden; }
+.fs-back { position: fixed; inset: 0; z-index: 100; display: flex; align-items: flex-start; justify-content: center; padding: 32px 16px;
+  overflow: auto; background: color-mix(in srgb, var(--th) 60%, transparent); }
+.fs-back[hidden] { display: none; }
+.fs-pop { width: min(1120px, 100%); box-sizing: border-box; display: flex; flex-direction: column; gap: 12px; padding: 20px 24px;
+  background: var(--card); color: var(--ink); border-radius: 16px; box-shadow: 0 24px 60px color-mix(in srgb, var(--th) 45%, transparent); font-family: var(--font); }
+.fs-pop:focus { outline: none; }
+.fs-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.fs-head h2 { margin: 0; font-size: 18px; color: var(--ink); }
+.fs-sub, .fs-hint, .fs-why { font-size: 13px; color: var(--ink-2); margin: 0; }
+.fs-why { min-height: 1.5em; }
+.fs-x { margin-left: auto; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 20px; cursor: pointer; }
+.fs-picks { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.fs-picks b { font-size: 13px; color: var(--biz-ink); margin-right: 2px; }
+.fs-pick { height: 34px; padding: 0 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); color: var(--ink); font: 500 13px var(--font); cursor: pointer; }
+.fs-pick:hover, .fs-pick:focus-visible { border-color: var(--btn); background: var(--ds-soft); }
+.fs-filters { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; padding: 12px 14px; background: var(--bg); border-radius: 10px; }
+.fs-filters label, .fs-by { display: flex; flex-direction: column; gap: 3px; font-size: 11px; font-weight: 600; color: var(--ink-2); }
+.fs-filters select, .fs-by select { height: 36px; min-width: 120px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font: 14px var(--font); }
+.fs-clear { height: 36px; padding: 0 6px; border: 0; background: none; color: var(--link); font: 600 13px var(--font); cursor: pointer; }
+.fs-count { margin-left: auto; align-self: center; font-size: 13px; color: var(--ink-2); }
+.fs-count b { color: var(--ink); }
+.fs-mapbox { overflow-x: auto; padding: 4px 2px 6px; }
+.fs-axis { font-size: 11px; color: var(--ink-2); margin-bottom: 4px; }
+.fs-map { display: grid; grid-template-columns: repeat(54, 14px) max-content; grid-auto-rows: 14px; gap: 2px; width: max-content; }
+.fs-sq { width: 14px; height: 14px; padding: 0; border: 0; border-radius: 2px; cursor: pointer; background: var(--line); }
+.fs-sq.q0, .fs-legend .q0 { background: color-mix(in srgb, var(--ds) 35%, var(--card)); }
+.fs-sq.q1, .fs-legend .q1 { background: var(--ds); }
+.fs-sq.q2, .fs-legend .q2 { background: var(--biz); }
+.fs-sq.q3, .fs-legend .q3 { background: var(--strong); }
+.fs-sq.none, .fs-legend .none { background: transparent; box-shadow: inset 0 0 0 1px var(--muted); }
+.fs-sq.out { opacity: .12; }
+.fs-sq.on { outline: 2px solid var(--ink); outline-offset: 1px; position: relative; z-index: 1; }
+.fs-sq:focus-visible { outline: 2px solid var(--link); outline-offset: 1px; position: relative; z-index: 2; }
+.fs-map.wait .fs-sq { background: var(--line); box-shadow: none; }
+.fs-fam { padding-left: 8px; font-size: 10px; line-height: 14px; white-space: nowrap; color: var(--muted); opacity: .55; }
+.fs-fam.on { color: var(--ink); opacity: 1; font-weight: 700; }
+.fs-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 16px; }
+.fs-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; font-size: 12px; color: var(--ink-2); }
+.fs-legend i { display: inline-block; width: 16px; height: 10px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.fs-info { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 20px; min-height: 64px; padding: 14px 18px;
+  background: var(--ds-soft); border: 1px solid var(--ds-bg); border-radius: 12px; font-size: 13px; color: var(--ink-2); }
+.fs-info .col { display: flex; flex-direction: column; gap: 3px; min-width: 220px; }
+.fs-info .k { font-size: 11px; font-weight: 700; letter-spacing: .06em; color: var(--ds-ink); }
+.fs-info .big { font-size: 16px; font-weight: 700; color: var(--ink); }
+.fs-info .m { color: var(--ds-ink); }
+.fs-go { margin-left: auto; height: 44px; padding: 0 18px; border: 0; border-radius: 8px; background: var(--link); color: var(--card); font: 600 14px var(--font); cursor: pointer; }
+@media (max-width: 600px) {
+  .fs-back { padding: 0; }
+  .fs-pop { min-height: 100%; border-radius: 0; padding: 16px; }
+  .fs-filters label { flex: 1 1 40%; }
+  .fs-filters select { min-width: 0; width: 100%; }
+  .fs-go { margin-left: 0; }
+}
+
+/* One colour per role in the main chart, the same for every model, so only the shape changes when the model changes:
+   sold and the model on its training days in ink (black), the test and the next 4 weeks in blue */
+:root { --c-actual: var(--ink); --c-fit: var(--ink); --c-model: var(--ds); --c-test: var(--ds-bg); --c-on: var(--ds-soft);
+        --cool: var(--ds); --overall: #c9c7c0; --skeleton: #e9e7e0; }
+/* the three questions of the Test exploration, one colour each; --q-on is the text on a filled question colour */
+:root { --q-error: #0b0b0b; --q-yesno: #5b2a86; --q-money: #7a4a1e; --q-on: #fff; }
+/* dark: the shared colours come from theme.py; these are the colours of this page */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --c-model: #6ea3e6; --c-test: #1e2c40; --c-on: #172132; --cool: #6ea3e6; --overall: #4a4945; --skeleton: #2a2927;
+                                    --q-error: #e6e3da; --q-yesno: #c9a3ee; --q-money: #e0b07c; --q-on: #121211; }
+}
+:root[data-theme="dark"] { --c-model: #6ea3e6; --c-test: #1e2c40; --c-on: #172132; --cool: #6ea3e6; --overall: #4a4945; --skeleton: #2a2927;
+                           --q-error: #e6e3da; --q-yesno: #c9a3ee; --q-money: #e0b07c; --q-on: #121211; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 Inter, system-ui, sans-serif; }
+main { max-width: 1200px; margin: 0 auto; padding: 24px 40px 32px; }
+.kicker { font-size: 12.5px; font-weight: 600; color: var(--warm); }
+h1 { font-size: 25px; line-height: 1.2; margin: 4px 0 12px; letter-spacing: -.01em; }
+h2 { font-size: 19px; margin: 0; letter-spacing: -.01em; }
+h2.ct, .card h3 { font-size: 15.5px; font-weight: 700; margin: 0; letter-spacing: 0; }
+.paper h4 { margin: 16px 0 4px; font-size: 15px; } .paper p, .paper li { max-width: 95ch; line-height: 1.55; } .paper th { white-space: normal; }
+.scroll { overflow-x: auto; }
+.sub { color: var(--ink-2); font-size: 13px; line-height: 1.45; margin: 3px 0 6px; }
+a { color: var(--link); }
+:focus-visible { outline: 2px solid var(--c-model); outline-offset: 2px; }
+
+/* the switch and the pickers stay in view while the page scrolls */
+.pick { position: sticky; top: 0; z-index: 40; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 -40px 16px; padding: 8px 40px;
+        background: var(--bg); border-bottom: 1px solid var(--line); }
+select { max-width: 100%; min-width: 0; }
+select, .sq, .btn { min-height: 44px; font: 500 14px Inter, sans-serif; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 0 14px; cursor: pointer; }
+.sq { width: 44px; padding: 0; }
+.btn[disabled] { color: var(--muted); cursor: default; }
+.tag { padding: 4px 10px; border-radius: 999px; background: var(--biz-bg); color: var(--biz-ink); font-size: 12.5px; font-weight: 600; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 3px; background: var(--hover); border-radius: 12px; }
+.seg button { min-height: 44px; border: 1px solid transparent; background: transparent; color: var(--ink); padding: 0 12px; border-radius: 9px; font: 500 13px Inter, sans-serif; cursor: pointer; }
+.seg button.on { background: var(--card); border-color: var(--line); font-weight: 600; }
+#model button { font-size: 14px; padding: 0 14px; display: inline-flex; align-items: center; gap: 8px; }
+#group button { min-height: 36px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px 20px; min-width: 0; margin-bottom: 16px; }
+.grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); align-items: start; margin-bottom: 16px; }
+.grid .card { margin-bottom: 0; padding: 14px 18px; }
+.grid .card h3 { font-size: 14.5px; }
+.grid .card .sub { font-size: 12.5px; }
+.row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.phead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
+.imp { font-size: 11.5px; color: var(--ink-2); white-space: nowrap; }
+.imp b { color: var(--ink); }
+.chart { position: relative; height: 180px; }
+.chart.main { height: 280px; }
+.chart.short { height: 150px; }
+.hint { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; margin: 6px 0 0; }
+.hint .sub { margin: 0; }
+#view button { min-height: 32px; font-size: 12.5px; padding: 0 10px; }
+#view[hidden] { display: none; }
+.chart.bars { height: 420px; }
+.veil { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; padding: 16px; color: var(--ink-2);
+        background: var(--card); border-radius: 10px; }
+.veil[hidden] { display: none; }
+.legrow { display: flex; flex-wrap: wrap; gap: 4px 24px; align-items: baseline; justify-content: space-between; margin: 8px 0 6px; }
+.legend { display: flex; gap: 4px 16px; flex-wrap: wrap; font-size: 12.5px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { display: inline-block; flex: none; }
+.fitline { font-size: 12.5px; color: var(--ink-2); }
+.fitline b { color: var(--ink); }
+.adds { margin: 22px 0 12px; }
+.adds .sub { margin: 3px 0 0; }
+
+/* the score button and its pop-up */
+.popwrap { position: relative; z-index: 30; flex: 0 0 auto; }
+.scorebtn { display: flex; align-items: center; gap: 10px; }
+.scorebtn .k { font-size: 12.5px; color: var(--ink-2); }
+.scorebtn b { font-size: 15px; }
+.scorebtn .more { font-size: 12.5px; color: var(--link); font-weight: 600; }
+.scorebtn[aria-expanded="true"] .more { color: var(--ink-2); }
+.scorepop { position: absolute; top: calc(100% + 8px); right: 0; width: min(520px, calc(100vw - 16px)); padding: 16px 18px; background: var(--card);
+            border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 12px 32px rgba(11, 11, 11, .18); }
+.scorepop[hidden] { display: none; }
+.scorepop:focus { outline: none; }
+.scorepop .sub { margin-bottom: 8px; }
+#pop-table th.q { color: var(--q-on); }
+#pop-table td, #pop-table th { padding: 7px 8px; font-size: 13.5px; }
+#pop-table thead th { font-size: 12px; vertical-align: bottom; }
+#pop-table tr.on > * { background: var(--c-on); font-weight: 600; }
+#pop-table .mname { display: inline-flex; align-items: center; gap: 7px; }
+.popfoot { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: baseline; justify-content: space-between; margin-top: 10px; }
+.popfoot a { font-size: 13.5px; font-weight: 600; }
+/* explanation boxes, as in the Test exploration: shown on hover and on keyboard focus, placed by a small script */
+.tip { font: inherit; color: inherit; background: none; border: 0; border-bottom: 1px dotted currentColor; padding: 0; text-align: inherit; cursor: help; }
+.tip:focus-visible { outline: 2px solid var(--warm); outline-offset: 2px; border-radius: 2px; }
+.pop { position: fixed; left: 8px; top: 8px; z-index: 60; width: 300px; max-width: calc(100vw - 16px); visibility: hidden; opacity: 0; pointer-events: none;
+       background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; box-shadow: 0 8px 24px -8px rgba(0,0,0,.45);
+       font: 400 13px/1.45 Inter, sans-serif; text-align: left; white-space: normal; }
+.pop b { display: block; font-weight: 700; margin-bottom: 2px; }
+.pop .k { display: block; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 8px 0 1px; }
+.tip:hover > .pop, .tip:focus > .pop, .tip:focus-visible > .pop { visibility: visible; opacity: 1; pointer-events: auto; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+th { color: var(--ink-2); font-weight: 600; font-size: 12px; }
+tbody th { color: var(--ink); font-size: inherit; }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+tbody tr:last-child > * { border-bottom: 0; }
+.hol { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); }
+.hol .n { font-size: 13.5px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hol .when { display: block; }
+.mstart { padding-top: 8px; border-top: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); }
+.mstart b { color: var(--ink); }
+.totals { margin: 8px 0 16px; padding-top: 16px; border-top: 2px dashed var(--line); display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: baseline; }
+.totals .sub { margin: 0; font-size: 13.5px; }
+.pair { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-bottom: 16px; }
+.pair .card { flex: 1 1 480px; margin-bottom: 0; overflow-x: auto; }
+#compare th.n { color: var(--ink); font-size: 13px; font-weight: 600; white-space: nowrap; }
+#compare th.n small { display: block; color: var(--muted); font-weight: 400; }
+#compare tr.group th { padding-top: 14px; color: var(--ink-2); font-weight: 600; border-bottom-color: var(--ink-2); }
+#compare td.on, #compare th.on { background: var(--c-on); }
+#compare td b::before { content: "●"; color: var(--warm); font-size: 9px; margin-right: 5px; vertical-align: 2px; }
+#compare td .when { display: block; }
+#compare td.n { height: 52px; white-space: nowrap; }  /* one height for every row, so the table does not move when numbers arrive */
+#whys { min-height: 60px; }
+.na { color: var(--muted); cursor: help; border-bottom: 1px dotted var(--muted); }
+td.best { color: var(--c-model); font-weight: 700; }
+.when { color: var(--ink-2); font-size: 12px; }
+.note { color: var(--ink-2); font-size: 13px; margin: 8px 0 0; }
+tr.this > * { font-weight: 600; background: var(--c-on); }
+/* loading: grey blocks of the same size, so nothing moves when the numbers arrive */
+.sk { display: inline-block; min-width: 3.2em; border-radius: 6px; color: transparent !important; background: var(--skeleton); animation: sk 1.2s ease-in-out infinite alternate; }
+@keyframes sk { to { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+@media (max-width: 720px) {
+  main { padding: 16px 16px 32px; }
+  .pick { gap: 6px; margin: 0 -16px 12px; padding: 8px 16px; }
+  #model { width: 100%; } #model button { flex: 1; justify-content: center; padding: 0 6px; }
+  /* a phone: the store on its own line, then ← family → */
+  #store { order: 1; flex: 1 1 100%; } #prev { order: 2; } #family { order: 3; flex: 1; } #next { order: 4; } #fresh { order: 5; }
+  .tools { width: 100%; }
+  .chart.main { touch-action: pan-y; }
+  .card { padding: 14px; }
+  .chart.main { height: 240px; }
+  #pop-table td, #pop-table th { padding: 6px 4px; font-size: 13px; }
+  /* a phone: the three models fit side by side; the weekday average column and the small explanations are left out */
+  #compare th:nth-child(2), #compare td[data-col="hand"], #compare td:first-child .when { display: none; }
+  #compare th, #compare td { padding: 6px 4px; font-size: 13px; }
+  #compare td.n { white-space: normal; height: 70px; }
+  #compare th.n { white-space: normal; font-size: 12px; vertical-align: bottom; }
+}
+</style>
+</head>
+<body>
+<nav class="pnav" aria-label="Project pages"><span class="pn-t">Forecast evaluation field guide</span><a href="field_guide.html" data-nav="guide">Guide</a><a href="metrics_slides.html" data-nav="slides">Guide slides</a><a href="forecast_explorer.html" data-nav="explorer13">Test exploration</a><a class="on" href="series_explorer.html" data-nav="series">Model exploration</a><span class="pn-s" aria-hidden="true"></span><a href="index.html" data-nav="case">Case study</a></nav><div class="pdock"><script>try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}</script><a href="https://www.linkedin.com/in/moha-kashani/" target="_blank" rel="noopener" title="Questions? Ask me on LinkedIn"><img src="data:image/jpeg;base64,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" alt="Dr. Moha Kashani"><span><span>Questions? Ask me on LinkedIn</span><br><b>Dr. Moha Kashani</b></span></a><button type="button" id="theme-switch"></button><script>(function(){var r=document.documentElement,b=document.getElementById("theme-switch"),mq=matchMedia("(prefers-color-scheme: dark)");function dark(){return(r.dataset.theme||(mq.matches?"dark":"light"))==="dark"}function paint(){var d=dark();b.textContent=d?"☀":"☾";b.title=d?"Switch to the light theme":"Switch to the dark theme";b.setAttribute("aria-label",b.title)}function changed(){paint();if(window.onThemeChange)window.onThemeChange();else if(document.querySelector("canvas"))location.reload()}b.onclick=function(){var t=dark()?"light":"dark";r.dataset.theme=t;try{localStorage.setItem("theme",t)}catch(e){}changed()};window.addEventListener("storage",function(e){if(e.key==="theme"&&(e.newValue==="dark"||e.newValue==="light")&&e.newValue!==r.dataset.theme){r.dataset.theme=e.newValue;changed()}});mq.addEventListener("change",function(){if(!r.dataset.theme)changed()});paint()})();</script></div><!--/pdock-->
+<main>
+  <div class="kicker">Model exploration · one model taken apart on the final test</div>
+  <h1>Look inside one series, model by model</h1>
+  <div class="pick">
+    <div class="seg" id="model" role="radiogroup" aria-label="Model"><button data-model="prophet" data-mb="9.5" role="radio"><span class="dot" style="background:var(--m-prophet)"></span>Prophet</button><button data-model="gradient-boosting" data-mb="10.7" role="radio"><span class="dot" style="background:var(--m-gradient-boosting)"></span>Gradient boosting</button><button data-model="tft" data-mb="7.0" role="radio"><span class="dot" style="background:var(--m-tft)"></span>TFT</button></div>
+    <button id="prev" class="sq" aria-label="previous series">←</button>
+    <select id="store" aria-label="store"></select>
+    <select id="family" aria-label="family"></select>
+    <button id="next" class="sq" aria-label="next series">→</button>
+    <button type="button" class="fs-btn" id="fs-open" aria-haspopup="dialog" aria-expanded="false" aria-controls="fs-pop"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>Find a series</button>
+    <span id="fresh" class="tag" hidden>fresh</span>
+  </div>
+  <p class="fs-line" id="fs-line"></p>
+
+  <section class="card">
+    <div class="row">
+      <h2 class="ct" id="units-title">Units sold per day</h2>
+      <div class="tools">
+        <div class="popwrap" id="popwrap">
+          <button type="button" class="btn scorebtn" id="score-btn" aria-haspopup="dialog" aria-expanded="false" aria-controls="scores"><span class="k">Test error</span><b id="score-now"></b><span class="more">all scores ▾</span></button>
+          <div class="scorepop" id="scores" role="dialog" aria-labelledby="scores-title" tabindex="-1" hidden>
+            <h2 class="ct" id="scores-title">Scores of this series in the final test</h2>
+            <p class="sub">The same scores are in the Test exploration, there also for the full year. Lower is better for an error.</p>
+            <table id="pop-table"></table>
+            <p class="note" id="pop-note"></p>
+            <div class="popfoot"><a id="to-year" href="forecast_explorer.html">Open this series in the Test exploration →</a><span class="when">Click anywhere outside to close</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="hint"><p class="sub" id="hint"></p><div class="seg" id="view" role="group" aria-label="Days shown"><button data-v="all">Whole history</button><button data-v="recent">Last 5 months</button></div></div>
+    <div class="legrow"><div class="legend" id="legend"></div><span class="fitline" id="fitline"></span></div>
+    <div class="chart main"><canvas id="c-units" role="img" aria-label="Actual sales as dots; the model on its training days as a black line with a grey range; the test and the next 4 weeks as a blue line with a blue range"></canvas><div class="veil" id="veil" hidden></div></div>
+    <h2 class="ct" style="margin-top:12px">Items on promotion</h2><p class="sub" id="items-sub"></p>
+    <div class="chart short"><canvas id="c-items" role="img" aria-label="Items on promotion per day"></canvas></div>
+  </section>
+
+  <div class="adds"><h2 id="adds-title"></h2><div id="lead"></div></div>
+  <div id="extras"></div>
+
+  <details class="fold"><summary>For data scientists, and how the models were fitted</summary><div class="foldb paper">
+    <h4>What am I looking at?</h4>
+    <p>One final test of 28 days (19 Jul – 15 Aug 2017, "the test" on this page), forecast by three models from the data before it. Each black dot is what the shops really sold on one day. The lines are what one model (pick it with the switch: Prophet, gradient boosting or a neural network, the TFT) said: black on the days it was trained on (the fit), blue in the 4 test weeks and in the next 4 weeks. The grey and the light blue bands are its 80% range. The page keeps its shape when you move the switch, so only the model's line and its numbers change. The weekday average is a simple reference without any model. To compare models on the same series over the full year of 13 periods, open the <a id="to-year-2" href="forecast_explorer.html">Test exploration</a>; it opens on the same store and family.</p>
+    <h4 id="more-title">How the model shown works</h4>
+    <p id="model-more"></p>
+    <h4>All scores, all models side by side</h4>
+    <div class="row"><p class="sub">the same rows for every model; the model shown has the tinted column, <span style="color:var(--warm)">●</span> marks the best of the models loaded</p><button class="btn" id="load-all"></button></div>
+    <div class="scroll"><table id="compare"></table></div>
+    <p class="note" id="whys"></p>
+    <h4>Summary</h4>
+    <p>Three models forecast the same 28 days of daily sales, 19 July to 15 August 2017: Prophet, gradient boosting and a neural network (a Temporal Fusion Transformer, TFT). A simple weekday average is the reference. On this one period the three models are close to each other and all are better than the weekday average. One period cannot name a winner; the year-long comparison is in the Test exploration.</p>
+    <h4>1. Data</h4>
+    <p>Daily unit sales of a grocery chain in Ecuador (the Kaggle data set "Store Sales &ndash; Time Series Forecasting", Corporaci&oacute;n Favorita): 54 stores times 33 product families, so 1,782 series. Each series also has the number of items on promotion per day. A table of public holidays (national, regional and local) and a table of store properties (city, state, type, cluster) come with the data; the TFT also reads the number of store visits (transactions) and the oil price. The last day with sales is 15 August 2017.</p>
+    <h4>2. Test design</h4>
+    <p>The final test is the last 28 days of the data. Every model is fitted on days before 19 July 2017 only and forecasts all 28 days in one step. The number of items on promotion on each of the 28 days is taken as known, as from a promotion plan. "Next 4 weeks" are the 28 days after the data ends: there the plan is known for 16 days and estimated after that, and no actual sales exist to score against.</p>
+    <p>Each model was also checked before the test. Prophet and gradient boosting were run on the three 28-day periods before it (cross-validation: 26 April, 24 May and 21 June 2017). The TFT has one validation month (21 June to 18 July 2017), which decided when its training stopped.</p>
+    <p>The error is WAPE: the sum of absolute errors divided by the sum of sales. Bias is the sum of forecast minus sales, divided by the sum of sales (plus means too high). "Left over" are the units forecast above the sales, "short" the units forecast below, both as a share of units sold; together they are the WAPE.</p>
+    <h4>3. Models</h4>
+    <p><b>Prophet</b> (one model per series). The target is log(1 + sales). The model is a sum of parts (an additive model): a trend made of straight pieces (piecewise linear), a weekly pattern, a yearly pattern, the holidays of the store's own city, state and country, and two extra inputs (regressors): log(1 + items on promotion) and a flag for days 1 to 4 of the month. All settings are Prophet's defaults. The history starts on 1 June 2015. Closed days and the earthquake days (16 to 24 April 2016) are not used for fitting. A series with no sales in its last 56 history days gets a forecast of 0 without a fit. The 80% range comes from 300 simulated futures.</p>
+    <p><b>Gradient boosting</b> (one model for all series). Many small decision trees are added up, each one correcting the errors of those before (scikit-learn's <code>HistGradientBoostingRegressor</code>), on log(1 + sales), with the pinball loss at the 50% level (it learns the median). It has 21 inputs (features): store, family, store type and cluster; day of week, day of month, month; payday and holiday flags; items on promotion; and eight inputs from past sales that are at least 28 days old. Settings: 300 trees, learning rate 0.1, at most 63 leaves per tree, at least 50 rows per leaf. Its 80% range is not a second model: the 10% and 90% levels of its log errors in earlier test periods (cross-validation), by sales volume and forecast week, are added to the forecast. On the training days the grey range is made the same way from its errors on those days. This page shows the default settings; the tuned settings are in the Test exploration only.</p>
+    <p><b>TFT</b> (one neural network for all series). It reads the 56 days before a forecast and writes the 28 days after it in one step. It has three kinds of input: 6 fixed facts of a series (store, family, city, state, store type, cluster), 12 factors known ahead (weekday, month, day of month, payday, items on promotion, holidays and events, closed days, the earthquake weeks), and 5 factors known only for the past (units sold, store visits, units of the whole store, units of the family in all stores, the oil price). Sales are put on a log scale and scaled per series. The loss is the pinball loss at the 10%, 50% and 90% levels, so one training gives the range and the median. Settings: hidden size 32, 4 attention heads, dropout 0.1, learning rate 0.003, batches of 256 windows, at most 12 rounds (epochs) of 300 batches, stopped when the validation loss had not improved for 3 rounds. The best round was the 10th. The network has 119,120 weights and trained for about 24 minutes on a laptop. Closed days and the earthquake weeks were not removed: the network sees them with a flag.</p>
+    <p><b>Weekday average</b> (the reference, no model). The forecast for a weekday is the mean of the same weekday in the 4 weeks before the test, repeated for all 4 weeks. In the Test exploration it has the same name.</p>
+    <h4>4. Results</h4>
+    <div class='scroll'><table><tr><th>Model</th><th class='n'>Fit (days it was trained on)</th><th class='n'>Check before the test</th><th class='n'>Final test (WAPE)</th><th class='n'>Bias in the test</th><th class='n'>Left over</th><th class='n'>Short</th></tr><tr><td>Prophet</td><td class='n'>10.9%</td><td class='n'>13.2% (cross-validation)</td><td class='n'>13.8%</td><td class='n'>-0.9%</td><td class='n'>6.4%</td><td class='n'>7.3%</td></tr><tr><td>Gradient boosting</td><td class='n'>13.7%</td><td class='n'>13.9% (cross-validation)</td><td class='n'>14.3%</td><td class='n'>-0.6%</td><td class='n'>6.9%</td><td class='n'>7.5%</td></tr><tr><td>TFT</td><td class='n'>12.8%</td><td class='n'>11.3% (validation)</td><td class='n'>13.7%</td><td class='n'>-3.7%</td><td class='n'>5.0%</td><td class='n'>8.7%</td></tr><tr><td>Weekday average (reference)</td><td class='n'>–</td><td class='n'>–</td><td class='n'>16.5%</td><td class='n'>+1.6%</td><td class='n'>9.0%</td><td class='n'>7.5%</td></tr></table></div>
+    <p class="note">All 1,782 series together, each scored on its own days and then summed (the series level, which is what a store faces when it orders). The table is read from the saved result files each time the page is built.</p>
+    <p>The three models are within less than one percentage point of each other in the final test, and all are clearly better than the weekday average. Such a small gap in one period of 28 days does not separate the models. They do differ in direction: a model with a more negative bias forecasts lower, so it leaves less over and is short more often. Which of the two mistakes costs more decides which model is cheaper.</p>
+    <h4>5. What each model can show about itself</h4>
+    <p>Prophet is built from pieces, so its pieces are read directly from the model. Gradient boosting has no built-in pieces; they are measured afterwards with Shapley values, which give each group of inputs its fair share of a forecast. The TFT shows which inputs it weighs (factor weights) and which past days it looks back at (attention); these say what the network used, not in which direction an input moves the forecast. The three kinds of explanation are therefore not comparable number by number.</p>
+    <h4>6. Limits</h4>
+    <ul>
+      <li>This is one period of 28 days. The year-long test with 13 periods (Test exploration) is the better evidence, and there Prophet depends strongly on where its history starts.</li>
+      <li>The final test was looked at while the models were built, so treat the scores as development results.</li>
+      <li>The TFT was not cross-validated and is not part of the year-long test. Its settings were not searched.</li>
+      <li>The error of a total is lower than the error of its series, because misses of different series cancel. Compare models at the same level.</li>
+      <li>Prophet's saved file does not count the days inside its 80% range, and a total has no range of its own.</li>
+    </ul>
+    <h4>Reading the numbers</h4>
+    <p><b>WAPE</b> (weighted absolute percentage error) is &Sigma;|forecast &minus; sales| / &Sigma;sales over the 28 test days. For a total (All stores or All families) the chart and the first score rows are computed on the summed series, so misses of different series cancel; the row "Error of its series, one by one" is the same sum without cancelling.</p>
+    <p><b>Lines</b> are the p50 forecast (the median), not a mean; the band is the 80% range (p10 to p90). <b>Fit</b> is the model on days it was trained on, so it is not a test. <b>Left over and short</b> of a total are summed over its series, each ordered at its own forecast.</p>
+    <p><b>The vertical scale</b> is fixed per series over its whole history, from every model that is loaded, so it does not move when the model is switched or the chart is dragged. <b>The long view</b>: the chart holds the whole history, from the model's first training day to the end of the next 4 weeks. It opens on the last 5 months; drag it sideways (or press "Whole history") to go back. The black line on the training days is the model on days it had already seen (an in-sample fit), so it looks better than a real forecast would: a close fit there shows only that the model can describe the past. Only the blue test weeks are a fair check, because the model had not seen them. Prophet saved no fit for a series without sales in the 8 weeks before the test, and the totals of gradient boosting and the TFT have no range on their training days; there the chart shows what there is. If a history file is missing, the chart falls back to the last 5 months.</p>
+  </div></details>
+</main>
+<div class="fs-back" id="fs-back" hidden>
+<div class="fs-pop" id="fs-pop" role="dialog" aria-modal="true" aria-labelledby="fs-title" tabindex="-1">
+  <div class="fs-head"><h2 id="fs-title">Find a series</h2><span class="fs-sub">54 stores × 33 product families = 1,782 series</span>
+    <button type="button" class="fs-x" id="fs-x" aria-label="close">×</button></div>
+  <div class="fs-picks" id="fs-picks"><b>Start here:</b></div>
+  <p class="fs-why" id="fs-why" aria-live="polite"></p>
+  <div class="fs-filters"><label>City <select id="fs-f-city"></select></label><label>Store type <select id="fs-f-type"></select></label><label>Cluster <select id="fs-f-cluster"></select></label><label>Product group <select id="fs-f-group"></select></label><label>Sales size <select id="fs-f-size"></select></label><button type="button" class="fs-clear" id="fs-clear">Clear filters</button><span class="fs-count" id="fs-count"></span></div>
+  <p class="fs-hint">Colour = forecast error. Point at a square for its name; click it to see the store and product below. On the map the arrow keys move.</p>
+  <div class="fs-mapbox"><div class="fs-axis">54 stores → · 33 product families ↓</div><div class="fs-map" id="fs-map" role="group" aria-label="Map of all series"></div></div>
+  <div class="fs-row"><div class="fs-legend" id="fs-legend"></div></div>
+  <div class="fs-info" id="fs-info"></div>
+</div>
+</div>
+<script>const GUIDE_DATA={"stores":{"1":["Quito","Pichincha","D","13"],"2":["Quito","Pichincha","D","13"],"3":["Quito","Pichincha","D","8"],"4":["Quito","Pichincha","D","9"],"5":["Santo Domingo","Santo Domingo de los Tsachilas","D","4"],"6":["Quito","Pichincha","D","13"],"7":["Quito","Pichincha","D","8"],"8":["Quito","Pichincha","D","8"],"9":["Quito","Pichincha","B","6"],"10":["Quito","Pichincha","C","15"],"11":["Cayambe","Pichincha","B","6"],"12":["Latacunga","Cotopaxi","C","15"],"13":["Latacunga","Cotopaxi","C","15"],"14":["Riobamba","Chimborazo","C","7"],"15":["Ibarra","Imbabura","C","15"],"16":["Santo Domingo","Santo Domingo de los Tsachilas","C","3"],"17":["Quito","Pichincha","C","12"],"18":["Quito","Pichincha","B","16"],"19":["Guaranda","Bolivar","C","15"],"20":["Quito","Pichincha","B","6"],"21":["Santo Domingo","Santo Domingo de los Tsachilas","B","6"],"22":["Puyo","Pastaza","C","7"],"23":["Ambato","Tungurahua","D","9"],"24":["Guayaquil","Guayas","D","1"],"25":["Salinas","Santa Elena","D","1"],"26":["Guayaquil","Guayas","D","10"],"27":["Daule","Guayas","D","1"],"28":["Guayaquil","Guayas","E","10"],"29":["Guayaquil","Guayas","E","10"],"30":["Guayaquil","Guayas","C","3"],"31":["Babahoyo","Los Rios","B","10"],"32":["Guayaquil","Guayas","C","3"],"33":["Quevedo","Los Rios","C","3"],"34":["Guayaquil","Guayas","B","6"],"35":["Playas","Guayas","C","3"],"36":["Libertad","Guayas","E","10"],"37":["Cuenca","Azuay","D","2"],"38":["Loja","Loja","D","4"],"39":["Cuenca","Azuay","B","6"],"40":["Machala","El Oro","C","3"],"41":["Machala","El Oro","D","4"],"42":["Cuenca","Azuay","D","2"],"43":["Esmeraldas","Esmeraldas","E","10"],"44":["Quito","Pichincha","A","5"],"45":["Quito","Pichincha","A","11"],"46":["Quito","Pichincha","A","14"],"47":["Quito","Pichincha","A","14"],"48":["Quito","Pichincha","A","14"],"49":["Quito","Pichincha","A","11"],"50":["Ambato","Tungurahua","A","14"],"51":["Guayaquil","Guayas","A","17"],"52":["Manta","Manabi","A","11"],"53":["Manta","Manabi","D","13"],"54":["El Carmen","Manabi","C","3"]},"families":["AUTOMOTIVE","BABY CARE","BEAUTY","BEVERAGES","BOOKS","BREAD/BAKERY","CELEBRATION","CLEANING","DAIRY","DELI","EGGS","FROZEN FOODS","GROCERY I","GROCERY II","HARDWARE","HOME AND KITCHEN I","HOME AND KITCHEN II","HOME APPLIANCES","HOME CARE","LADIESWEAR","LAWN AND GARDEN","LINGERIE","LIQUOR,WINE,BEER","MAGAZINES","MEATS","PERSONAL CARE","PET SUPPLIES","PLAYERS AND ELECTRONICS","POULTRY","PREPARED FOODS","PRODUCE","SCHOOL AND OFFICE SUPPLIES","SEAFOOD"],"meaning":{"AUTOMOTIVE":"Car care: oil, cleaners, small car parts","BABY CARE":"Nappies, baby wipes, baby food and care","BEAUTY":"Make-up, hair and skin products","BEVERAGES":"Soft drinks, juice, water, coffee and tea","BOOKS":"Books, a tiny line with mostly zero sales","BREAD/BAKERY":"Fresh bread and cakes, short shelf life","CELEBRATION":"Party goods: decorations, cards, seasonal items (read from the name)","CLEANING":"Detergents, soap and cleaning products","DAIRY":"Milk, yoghurt, cheese and butter, kept cold","DELI":"Sliced meats and cheese from the counter","EGGS":"Fresh eggs","FROZEN FOODS":"Frozen meals, ice cream, frozen vegetables","GROCERY I":"Main dry food shelf: rice, pasta, oil, tins (read from the name)","GROCERY II":"A smaller, second dry food group (read from the name)","HARDWARE":"Tools, light bulbs, batteries","HOME AND KITCHEN I":"Kitchenware: pots, plates, storage (read from the name)","HOME AND KITCHEN II":"More household goods: textiles and decor (read from the name)","HOME APPLIANCES":"Small electric appliances for the home","HOME CARE":"Paper towels, toilet paper, home care goods (read from the name)","LADIESWEAR":"Women’s clothing","LAWN AND GARDEN":"Plants, garden tools and supplies","LINGERIE":"Underwear and sleepwear","LIQUOR,WINE,BEER":"Alcoholic drinks","MAGAZINES":"Magazines and newspapers","MEATS":"Fresh beef and pork, short shelf life","PERSONAL CARE":"Toothpaste, shampoo, deodorant","PET SUPPLIES":"Pet food and pet care","PLAYERS AND ELECTRONICS":"Small electronics and media players","POULTRY":"Fresh chicken and other birds","PREPARED FOODS":"Ready-to-eat meals made in the store","PRODUCE":"Fresh fruit and vegetables, highest waste risk","SCHOOL AND OFFICE SUPPLIES":"Notebooks, pens; peaks at school start","SEAFOOD":"Fresh fish and seafood, very short shelf life"},"fresh":["BREAD/BAKERY","DAIRY","DELI","EGGS","MEATS","POULTRY","PRODUCE","SEAFOOD"],"avg":{"AUTOMOTIVE":[4.0,6.6,11.0,4.4,6.1,5.7,5.2,5.2,11.9,2.6,7.2,5.9,6.4,5.0,3.3,4.6,9.8,3.0,8.0,7.9,11.0,5.4,2.5,3.6,3.3,4.8,6.9,8.3,6.9,3.0,8.6,1.9,9.6,3.7,5.1,5.4,4.5,6.2,9.3,4.6,6.6,3.9,4.1,16.9,16.7,14.2,16.3,12.2,12.9,11.4,7.8,4.1,10.4,7.0],"BABY CARE":[0.0,0.2,1.8,0.1,0.6,0.0,0.1,0.3,0.4,0.2,0.5,0.3,0.0,0.0,1.7,0.1,0.4,0.3,0.4,0.7,0.9,0.2,0.0,0.2,0.1,0.2,0.2,0.1,0.6,0.2,0.4,0.0,0.2,0.4,0.1,0.0,0.1,0.0,0.5,0.5,0.1,0.1,0.1,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.1,0.1],"BEAUTY":[3.4,6.8,14.6,5.3,6.1,7.8,4.5,10.8,8.4,1.4,7.0,1.1,1.9,1.1,2.5,0.9,3.1,3.1,2.4,6.2,4.9,1.8,2.3,6.6,3.3,1.2,4.4,3.1,3.6,0.7,3.7,0.4,1.7,3.5,0.3,2.2,5.7,7.6,4.9,1.9,6.7,6.0,2.4,17.2,14.6,16.7,17.7,15.9,12.2,11.3,6.5,2.7,6.3,0.8],"BEVERAGES":[2167.7,3324.5,9374.1,3048.9,1936.9,4275.9,4552.6,5172.0,3849.5,1209.9,4722.4,1770.8,1626.4,1379.8,1734.7,1327.1,3442.0,1837.4,2482.7,3500.0,2746.3,1401.7,1700.4,3754.2,2119.1,1065.8,3356.2,3353.1,2889.8,1304.3,2663.7,938.9,1873.5,2710.2,1537.0,2913.9,2838.3,2580.9,3442.3,3789.6,2421.8,2844.7,4013.7,10842.0,9900.7,6713.7,9346.2,5438.4,8059.2,4837.5,4942.4,1481.5,2363.0,2293.7],"BOOKS":[0.6,0.7,1.5,0.7,0.6,0.2,0.6,0.9,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.2,0.6,0.3,0.0,0.3,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.7,0.4,0.0,0.0,0.1,0.8,0.0,1.5,1.6,0.5,1.6,0.2,1.3,0.8,0.7,0.0,0.2,0.0],"BREAD/BAKERY":[372.1,694.7,1372.0,444.3,348.8,620.8,801.1,921.4,583.3,106.1,646.4,178.8,133.9,175.0,162.5,147.6,372.2,462.2,172.2,472.5,456.4,135.1,286.0,779.2,317.4,209.8,675.2,613.2,600.8,151.3,497.4,104.7,242.2,657.2,96.4,482.1,575.9,481.4,769.3,376.7,492.1,545.4,489.4,1777.0,1363.9,1023.2,1262.6,892.1,1356.3,649.2,903.8,268.7,506.4,220.0],"CELEBRATION":[15.6,14.2,50.9,10.1,24.6,14.8,19.1,24.0,13.8,3.8,14.3,11.1,6.9,7.7,4.6,5.9,7.6,5.8,8.4,8.4,5.5,9.6,14.8,16.8,5.8,6.4,17.6,13.4,11.1,3.6,10.5,3.6,9.1,9.7,2.9,8.0,11.2,14.0,9.8,10.3,12.6,12.2,11.5,35.4,39.2,22.0,28.8,21.9,35.0,37.5,14.4,3.7,9.4,4.8],"CLEANING":[660.2,990.1,2175.1,894.5,922.0,1316.2,1128.6,1345.3,1844.7,758.4,2081.4,861.0,782.6,1330.1,950.1,917.3,1243.5,480.4,991.8,1365.2,1359.8,643.9,578.6,1192.1,423.9,436.2,923.6,1271.9,987.2,596.4,1371.0,606.4,1014.3,888.5,515.6,957.8,1017.4,1070.4,1478.7,1796.9,1146.0,880.6,1185.3,2675.6,2809.2,2543.8,2595.4,2318.9,2102.6,1767.3,1470.7,554.9,1101.8,1164.7],"DAIRY":[727.3,982.8,2415.7,900.0,566.4,1140.6,1483.6,1649.4,950.4,327.8,705.1,466.3,320.5,460.1,387.4,264.2,808.7,504.4,380.6,874.8,635.5,325.3,537.4,1381.0,540.6,265.8,1054.8,899.2,785.5,281.3,762.2,187.8,455.7,727.4,203.3,684.0,975.2,890.8,743.5,654.7,754.1,942.3,618.9,2897.3,2562.8,1742.3,2488.6,1437.8,2592.3,1266.2,1652.6,387.3,618.1,265.1],"DELI":[132.3,256.1,416.4,224.8,219.9,362.6,189.2,306.0,613.3,266.1,526.8,240.5,179.7,278.4,289.2,172.1,535.8,179.7,323.5,687.8,323.7,166.4,138.4,284.4,126.1,87.3,291.8,395.6,291.8,120.0,267.5,110.9,187.2,237.0,101.2,226.3,164.0,155.7,231.2,301.9,229.4,177.0,299.8,633.9,758.9,856.5,697.5,698.9,474.1,508.2,252.0,123.0,249.4,235.1],"EGGS":[135.5,185.9,518.1,162.2,84.0,188.1,298.1,341.3,215.1,46.4,177.9,70.8,55.5,37.1,93.5,162.8,282.0,148.6,76.3,127.6,259.2,54.8,53.0,219.8,100.5,34.7,237.3,300.6,226.8,139.0,308.0,206.3,201.4,172.4,206.0,154.2,131.3,100.3,552.1,171.4,128.6,142.5,177.7,659.7,407.0,167.6,381.8,130.2,503.8,112.5,329.3,68.9,101.1,78.8],"FROZEN FOODS":[134.6,172.1,482.5,155.8,147.1,216.7,291.1,244.9,149.0,47.9,119.9,58.3,40.9,79.3,79.8,49.1,139.8,61.7,85.7,118.4,117.2,75.7,112.7,242.4,174.4,85.3,183.0,117.1,112.0,65.9,151.0,31.9,102.7,109.8,72.4,145.2,169.5,229.7,111.2,104.1,220.8,164.7,75.3,628.2,540.5,403.9,455.3,344.6,505.7,314.5,342.0,111.9,189.0,53.6],"GROCERY I":[2610.0,4406.0,8894.7,3784.5,3065.4,5342.4,4383.1,5461.9,7128.6,2660.9,7549.1,2966.7,2860.0,3012.0,2980.7,2251.6,4975.4,2255.6,3505.2,5477.3,4276.3,2455.4,2230.2,4350.7,1702.5,1697.4,3908.7,4638.8,3846.1,1859.1,4498.1,1914.0,3104.7,4002.6,1962.8,3988.4,3760.1,3900.1,5408.8,5451.1,3874.1,3455.6,4223.7,11140.0,11828.5,10558.1,11210.2,8985.5,8841.1,6985.5,5224.7,2028.1,3468.1,3211.0],"GROCERY II":[20.4,34.2,83.3,21.1,24.1,35.7,42.6,39.0,11.1,4.3,23.0,7.0,7.1,5.9,8.4,5.5,12.0,7.2,11.9,14.2,14.5,6.8,28.3,32.2,13.8,5.1,20.2,9.2,11.6,3.6,12.5,2.0,2.9,6.1,3.5,7.0,43.2,23.6,33.1,11.3,27.8,30.3,6.2,83.9,98.0,49.5,64.6,46.6,69.8,68.9,31.0,15.6,19.4,7.7],"HARDWARE":[1.9,1.5,3.5,1.8,1.1,1.1,2.8,3.2,1.4,0.4,0.7,1.0,0.5,0.5,1.0,0.3,1.3,0.9,1.6,0.8,0.8,0.9,0.4,1.4,1.0,1.0,2.7,1.2,1.2,0.5,0.5,0.3,0.6,2.5,0.4,0.5,1.7,1.4,2.0,1.4,1.2,1.0,0.3,4.4,1.5,2.0,2.4,0.9,2.3,1.3,1.6,1.1,1.7,0.7],"HOME AND KITCHEN I":[20.9,25.4,62.2,17.9,28.9,30.4,28.3,43.9,74.0,10.7,38.0,16.4,14.9,17.0,19.0,16.3,30.7,26.6,20.0,29.9,35.8,38.8,12.3,24.4,23.3,15.7,25.1,39.0,26.3,15.6,28.8,12.0,35.8,50.3,12.3,31.5,33.8,36.2,33.6,31.6,25.7,21.1,20.6,127.9,77.0,40.4,69.8,41.9,59.5,67.3,34.5,19.1,31.5,26.4],"HOME AND KITCHEN II":[24.1,23.7,56.4,13.6,23.9,49.5,26.1,42.5,37.0,7.6,23.7,16.1,11.4,21.1,19.9,11.5,37.6,13.3,13.2,14.8,30.4,21.8,16.6,38.1,19.8,9.8,24.9,16.6,18.7,7.4,21.0,4.1,16.7,41.3,8.7,14.2,23.1,37.1,20.7,28.5,33.1,18.2,14.7,115.0,84.8,43.8,78.3,38.2,48.0,48.4,47.2,17.3,28.1,13.0],"HOME APPLIANCES":[0.3,0.5,2.0,0.4,0.5,0.0,0.7,0.9,0.1,0.1,0.4,0.2,0.1,0.2,0.1,0.1,0.4,0.2,0.2,0.1,0.3,0.3,0.2,0.2,0.3,0.3,0.5,0.8,0.3,0.2,0.3,0.1,0.2,0.5,0.2,0.3,0.4,0.1,0.4,0.2,0.3,0.2,0.0,1.7,1.2,0.8,1.7,0.5,1.3,0.5,1.2,0.3,0.2,0.2],"HOME CARE":[171.1,288.0,548.3,254.7,218.6,340.2,259.4,399.6,466.4,180.2,532.6,184.1,159.3,235.7,235.2,179.9,325.8,146.0,206.1,356.1,310.9,171.7,139.1,280.1,96.0,88.4,243.8,289.7,244.7,125.8,301.5,92.6,214.2,228.4,110.8,229.5,251.2,326.2,350.4,371.8,257.9,235.1,230.1,724.9,709.7,704.4,712.0,631.4,533.8,464.2,332.1,122.2,226.5,223.9],"LADIESWEAR":[13.9,26.7,48.8,23.1,13.9,29.3,13.2,37.7,15.9,5.2,13.9,2.6,3.1,0.8,9.8,0.0,1.9,9.1,7.5,9.4,4.7,1.0,13.1,14.4,0.0,0.8,7.5,0.0,0.0,0.7,1.9,0.0,0.0,5.7,0.0,0.0,24.7,26.3,7.4,0.0,16.4,19.1,0.0,31.3,27.3,33.9,32.5,27.2,19.5,21.2,3.8,3.5,4.8,0.0],"LAWN AND GARDEN":[15.4,13.8,51.4,18.1,8.0,16.0,37.8,34.0,6.8,0.0,2.7,0.0,0.0,0.0,0.0,0.0,0.0,3.6,0.0,6.5,3.0,0.0,2.7,35.5,23.4,6.1,32.1,4.6,3.5,0.0,2.7,0.0,0.0,7.0,0.0,21.1,23.3,16.3,13.4,0.2,21.4,35.9,4.5,24.8,39.6,25.3,31.1,14.2,30.2,9.9,40.2,21.2,12.5,0.0],"LINGERIE":[6.1,7.0,25.8,2.3,11.2,9.0,6.8,21.2,7.0,1.9,9.5,4.6,3.0,3.4,5.2,2.3,6.4,3.8,4.9,4.1,9.8,6.3,4.2,11.8,4.7,2.1,7.4,6.2,4.8,3.1,10.1,0.8,13.2,6.0,0.6,3.3,3.8,9.1,6.4,9.0,7.4,5.0,2.5,21.5,4.8,7.4,6.2,3.3,11.6,6.5,6.7,2.8,4.9,3.8],"LIQUOR,WINE,BEER":[103.3,95.1,244.6,91.4,67.7,92.9,174.2,160.0,55.3,11.8,50.0,40.9,36.4,25.4,25.0,40.5,46.1,51.0,35.9,47.2,81.4,41.8,66.4,115.7,194.5,30.9,159.2,80.7,125.1,62.6,26.1,53.3,82.0,43.6,59.5,93.4,120.4,90.1,70.3,93.6,80.0,88.5,109.5,364.8,230.3,128.0,207.4,122.6,262.7,135.8,162.1,68.2,101.2,25.0],"MAGAZINES":[7.0,9.1,26.5,7.8,8.2,8.0,13.5,18.8,3.9,0.6,3.5,1.6,1.1,1.9,1.9,1.3,3.3,2.0,2.5,1.7,2.5,2.9,5.1,12.7,6.6,0.5,4.6,1.5,1.7,0.8,1.7,0.2,1.8,2.4,0.7,1.4,9.9,10.7,4.6,2.2,11.5,10.1,2.8,25.1,20.5,10.7,16.1,7.0,17.9,10.5,11.1,3.4,4.8,1.1],"MEATS":[310.6,557.7,857.5,372.5,239.2,494.0,509.5,505.0,395.6,157.4,634.9,190.8,157.2,277.6,135.3,56.5,252.9,87.0,135.6,326.1,110.8,100.6,598.0,404.4,179.1,250.5,307.0,241.6,127.2,62.9,359.4,67.3,278.5,179.7,195.5,248.0,222.9,166.4,501.3,133.6,209.3,231.1,184.7,987.4,1257.3,1105.6,995.6,952.3,899.7,577.8,637.3,163.6,288.9,56.3],"PERSONAL CARE":[146.6,284.1,583.7,257.0,258.4,357.7,248.3,371.8,492.4,186.8,460.7,187.1,203.5,294.2,196.2,148.4,301.1,137.8,208.6,389.3,306.5,159.2,156.6,304.0,108.5,161.3,242.7,359.4,273.1,105.1,315.5,97.4,236.9,299.1,92.5,251.0,264.0,384.3,356.2,353.7,355.6,247.4,276.2,635.9,764.0,844.9,811.0,831.6,542.3,567.4,304.2,125.2,267.7,202.0],"PET SUPPLIES":[5.8,10.2,20.7,8.3,4.2,10.9,7.7,19.5,7.3,0.9,2.5,1.4,0.7,1.0,1.2,1.0,2.8,3.5,1.3,4.2,2.7,1.1,3.8,17.1,3.8,2.6,10.7,5.8,6.2,2.1,4.0,0.4,2.1,3.3,1.0,3.2,11.4,7.7,6.5,3.2,10.4,8.1,2.6,40.9,26.7,25.4,27.7,19.8,22.6,10.8,21.3,4.8,6.0,0.2],"PLAYERS AND ELECTRONICS":[9.3,9.5,28.5,9.5,8.1,14.4,14.0,21.8,11.8,4.2,16.3,5.7,4.6,6.3,5.6,3.3,10.2,6.6,6.2,6.5,8.9,6.1,4.5,12.8,6.8,1.8,10.9,5.9,6.5,4.7,8.4,1.4,5.9,7.8,1.2,6.3,12.0,9.6,10.8,9.0,9.4,10.3,4.3,42.3,29.8,32.6,33.1,23.7,35.8,23.9,12.6,9.2,7.4,4.2],"POULTRY":[309.5,519.9,1260.8,455.6,230.8,652.6,694.6,677.0,460.8,151.4,422.1,168.0,110.9,86.7,125.0,73.3,365.0,154.5,136.8,340.6,164.2,146.9,304.0,551.9,154.9,154.2,419.2,237.4,199.5,105.0,132.4,60.4,220.9,132.2,54.8,126.4,264.4,147.6,241.7,172.9,189.7,253.9,204.3,1354.5,1425.1,966.3,1304.9,855.6,1144.4,437.2,1119.6,160.8,212.5,61.7],"PREPARED FOODS":[81.4,136.1,340.7,82.3,65.9,121.3,174.4,191.5,120.0,30.3,89.3,47.3,34.3,90.9,47.5,38.9,81.5,53.2,39.7,84.7,126.4,46.8,40.6,123.2,37.2,21.4,91.4,79.0,70.6,22.2,74.6,12.0,34.6,36.8,20.3,53.6,99.9,98.2,81.5,58.3,61.7,76.0,90.9,427.3,318.6,185.1,296.8,128.3,320.6,98.7,136.0,43.9,78.8,76.2],"PRODUCE":[2459.2,2691.1,8510.3,2582.3,1536.6,2818.0,5587.9,5118.1,1681.7,245.6,1402.5,349.5,200.0,399.1,670.6,577.1,1491.7,1349.3,471.2,1086.1,1280.0,427.5,1320.0,3826.8,1486.9,562.9,2904.6,1699.1,1348.4,565.7,1403.8,213.6,1335.4,773.3,385.0,1491.8,2884.2,2205.0,1848.0,1181.3,2101.8,2725.2,1111.4,10275.9,6837.4,3157.4,6334.2,2177.7,8564.3,2400.5,5541.7,1601.0,2219.2,655.1],"SCHOOL AND OFFICE SUPPLIES":[0.3,0.8,2.1,0.4,1.5,0.6,0.8,1.1,14.4,1.0,6.9,0.8,0.6,0.6,0.7,4.5,1.2,4.6,0.7,9.9,6.2,0.8,0.4,1.4,1.3,1.0,1.9,10.2,5.8,2.8,9.0,3.2,3.3,12.9,2.0,15.5,0.6,0.8,2.9,6.3,1.6,0.7,6.3,39.5,46.4,34.8,34.4,43.6,24.5,32.3,14.9,6.1,2.3,1.7],"SEAFOOD":[27.3,36.8,100.9,32.0,11.1,46.5,49.8,49.4,17.1,2.4,10.6,5.1,2.6,5.4,6.0,1.6,14.5,9.7,5.0,14.0,6.1,2.2,12.0,29.1,5.4,3.2,20.1,5.4,6.6,4.9,5.9,1.8,1.3,3.9,0.6,1.4,16.4,17.8,14.4,5.2,7.7,20.4,1.2,111.4,101.7,55.4,87.0,28.9,94.9,21.3,52.5,3.4,6.1,2.0]},"rank":{"AUTOMOTIVE":[1361,1241,1122,1347,1276,1294,1309,1307,1100,1431,1217,1283,1254,1315,1397,1339,1153,1413,1193,1194,1123,1302,1441,1381,1400,1323,1229,1186,1230,1414,1179,1474,1157,1375,1311,1303,1345,1265,1166,1335,1239,1364,1358,1017,1019,1060,1027,1092,1082,1110,1196,1357,1136,1220],"BABY CARE":[1718,1670,1482,1704,1599,1713,1690,1643,1637,1681,1617,1659,1725,1728,1492,1709,1625,1655,1635,1589,1556,1677,1745,1682,1699,1683,1665,1694,1597,1676,1629,1714,1669,1633,1692,1711,1697,1715,1610,1621,1691,1707,1693,1770,1771,1772,1773,1774,1775,1776,1777,1778,1708,1703],"BEAUTY":[1390,1234,1048,1305,1273,1198,1346,1128,1184,1508,1221,1538,1467,1540,1438,1555,1408,1410,1447,1262,1320,1481,1452,1244,1396,1533,1348,1409,1380,1581,1374,1628,1485,1384,1642,1454,1295,1205,1321,1472,1237,1280,1446,1013,1049,1020,1010,1035,1094,1114,1250,1428,1255,1564],"BEVERAGES":[117,67,8,72,124,44,38,31,52,186,36,133,144,161,136,174,64,130,101,60,86,159,138,58,118,201,65,66,79,178,91,219,126,88,146,76,83,97,63,55,104,82,46,4,7,20,9,27,15,35,34,152,107,109],"BOOKS":[1602,1592,1502,1579,1595,1673,1603,1559,1719,1720,1722,1723,1726,1729,1731,1733,1736,1738,1739,1741,1742,1743,1661,1596,1644,1712,1656,1747,1749,1751,1753,1754,1757,1760,1761,1764,1588,1623,1765,1766,1689,1563,1768,1505,1498,1607,1497,1686,1523,1568,1584,1779,1672,1780],"BREAD/BAKERY":[379,263,162,353,394,286,242,222,296,683,277,564,636,568,590,614,378,345,574,340,349,634,442,245,413,526,268,290,292,609,330,686,487,272,703,336,300,337,247,376,333,310,334,132,165,203,182,229,167,276,224,453,324,517],"CELEBRATION":[1039,1059,798,1143,945,1046,1000,950,1069,1369,1057,1119,1231,1203,1340,1284,1206,1292,1182,1181,1298,1156,1044,1018,1288,1252,1011,1075,1121,1377,1135,1376,1170,1155,1416,1192,1116,1064,1150,1139,1086,1093,1109,869,842,965,911,966,870,853,1054,1373,1164,1327],"CLEANING":[270,208,116,228,221,176,194,171,129,251,121,234,244,173,217,223,185,338,207,164,166,278,297,187,358,355,220,180,210,294,163,291,205,231,321,214,204,200,153,131,191,232,188,90,85,99,94,108,119,134,154,306,198,190],"DAIRY":[255,211,105,225,302,193,151,143,216,403,259,343,411,348,370,460,241,327,375,233,281,407,314,160,312,457,202,227,243,446,249,549,350,254,535,266,212,230,253,274,252,218,287,78,98,135,100,155,95,181,142,371,288,458],"DELI":[639,468,361,512,518,384,546,422,289,456,318,490,562,449,439,576,315,560,409,265,408,583,625,443,651,721,435,368,436,662,455,676,550,494,691,511,587,603,500,426,507,567,430,283,250,236,262,261,339,323,472,657,476,498],"EGGS":[632,553,320,591,729,548,432,397,522,818,565,756,785,856,708,589,445,612,747,647,464,788,794,519,696,872,493,429,509,624,419,530,537,573,532,607,641,697,307,578,643,621,566,271,362,582,374,642,328,671,402,762,693,743],"FROZEN FOODS":[635,575,335,602,616,521,437,481,611,809,664,781,832,741,740,805,622,775,725,665,666,750,670,486,569,726,557,667,672,768,610,891,689,680,755,620,580,505,675,687,516,585,751,285,313,364,352,395,325,415,396,673,547,791],"GROCERY I":[93,40,11,56,71,29,41,25,17,92,16,75,81,73,74,111,33,110,59,24,43,103,112,42,137,140,49,37,53,127,39,125,70,47,123,48,57,50,28,26,51,62,45,3,1,5,2,10,12,18,30,122,61,68],"GROCERY II":[988,877,731,980,949,867,826,844,1117,1350,962,1226,1218,1282,1183,1299,1095,1216,1101,1061,1051,1235,916,888,1070,1312,990,1168,1105,1379,1088,1461,1418,1275,1388,1224,825,956,882,1113,918,903,1261,730,701,803,770,815,760,761,897,1038,998,1202],"HARDWARE":[1470,1501,1386,1480,1537,1534,1423,1403,1506,1634,1583,1546,1618,1613,1548,1646,1520,1558,1496,1571,1567,1560,1624,1515,1545,1551,1427,1529,1530,1612,1614,1650,1604,1440,1632,1616,1490,1514,1460,1512,1525,1544,1660,1349,1504,1464,1444,1557,1449,1519,1493,1539,1491,1578],"HOME AND KITCHEN I":[982,936,773,1007,909,901,915,821,753,1132,849,1025,1043,1016,1002,1029,899,925,992,905,864,846,1091,947,959,1036,939,843,929,1037,912,1097,866,799,1090,893,880,861,881,892,933,979,985,646,746,837,759,829,779,766,874,1001,894,927],"HOME AND KITCHEN II":[948,955,783,1072,951,802,930,827,857,1204,953,1031,1112,978,993,1107,852,1076,1078,1045,900,968,1023,848,994,1151,942,1022,1004,1209,981,1360,1021,831,1178,1058,960,855,984,913,883,1005,1047,669,727,822,745,847,808,807,813,1012,917,1081],"HOME APPLIANCES":[1647,1620,1465,1630,1611,1710,1582,1561,1702,1696,1631,1674,1705,1679,1701,1700,1639,1680,1685,1695,1648,1641,1675,1667,1657,1653,1622,1562,1652,1671,1651,1706,1662,1609,1663,1658,1638,1698,1627,1684,1654,1664,1716,1483,1528,1566,1487,1615,1517,1619,1526,1649,1688,1687],"HOME CARE":[579,441,309,469,520,400,463,365,342,558,317,556,596,496,497,559,406,619,531,389,416,577,623,447,704,720,484,438,482,652,427,711,523,508,678,506,473,404,392,380,466,499,504,256,258,260,257,284,316,344,401,659,510,513],"LADIESWEAR":[1068,923,806,961,1066,907,1077,851,1034,1306,1067,1435,1407,1575,1152,1734,1475,1171,1208,1162,1330,1552,1080,1053,1746,1576,1207,1748,1750,1580,1471,1755,1758,1293,1762,1717,944,928,1210,1767,1026,999,1769,895,920,879,886,922,997,975,1368,1387,1329,1781],"LAWN AND GARDEN":[1041,1071,796,1006,1190,1033,850,878,1233,1721,1425,1724,1727,1730,1732,1735,1737,1378,1740,1245,1415,1744,1430,868,957,1272,889,1336,1385,1752,1429,1756,1759,1227,1763,977,958,1028,1074,1668,970,862,1344,943,840,937,896,1062,904,1148,838,974,1089,1782],"LINGERIE":[1277,1223,932,1448,1115,1176,1236,976,1222,1476,1161,1338,1412,1392,1310,1450,1253,1372,1319,1359,1149,1256,1352,1103,1331,1456,1211,1266,1328,1411,1145,1572,1079,1281,1601,1394,1371,1169,1251,1173,1213,1317,1437,969,1324,1212,1263,1399,1106,1246,1238,1424,1318,1366],"LIQUOR,WINE,BEER":[688,705,483,713,764,710,571,595,787,1104,800,834,860,935,941,836,819,797,863,812,737,830,767,668,542,898,598,738,654,772,931,792,733,823,778,709,661,717,758,707,739,719,681,383,503,645,529,658,462,630,592,763,692,940],"MAGAZINES":[1219,1172,926,1195,1187,1191,1073,1003,1363,1594,1383,1495,1541,1473,1468,1521,1398,1462,1436,1488,1442,1419,1314,1085,1240,1608,1334,1503,1484,1577,1486,1678,1478,1445,1586,1511,1146,1129,1341,1455,1108,1144,1420,938,986,1130,1032,1225,1008,1134,1118,1389,1325,1542],"MEATS":[417,305,235,377,491,331,322,326,367,599,282,544,600,450,633,782,471,723,631,405,679,695,293,363,563,475,420,489,648,771,386,765,448,561,541,478,514,584,329,637,527,501,555,209,184,197,206,215,226,298,279,588,440,784],"PERSONAL CARE":[618,444,295,467,465,387,477,381,332,552,347,551,534,434,540,613,428,626,528,369,421,597,601,425,682,593,485,385,452,684,414,702,495,431,712,474,461,373,388,391,390,479,451,280,248,238,240,239,311,301,423,653,454,536],"PET SUPPLIES":[1291,1142,983,1185,1356,1124,1200,996,1215,1554,1439,1513,1591,1547,1527,1550,1422,1382,1516,1354,1426,1536,1370,1014,1367,1434,1131,1289,1268,1457,1362,1640,1458,1393,1549,1404,1111,1199,1248,1402,1137,1189,1432,833,924,934,919,995,963,1126,973,1326,1278,1666],"PLAYERS AND ELECTRONICS":[1165,1160,914,1159,1188,1056,1065,967,1102,1353,1030,1296,1333,1258,1297,1401,1141,1243,1267,1249,1177,1269,1342,1084,1232,1479,1125,1286,1247,1332,1180,1510,1285,1197,1531,1259,1096,1158,1127,1175,1163,1138,1351,828,906,885,884,954,865,952,1087,1167,1214,1355],"POULTRY":[418,319,183,351,502,275,264,267,346,608,359,581,677,724,655,754,382,605,627,399,586,617,424,308,604,606,360,492,539,685,638,777,515,640,789,650,459,615,488,572,545,470,533,168,156,213,177,237,192,354,195,594,525,774],"PREPARED FOODS":[736,628,398,732,769,660,570,543,663,902,718,811,876,715,810,845,735,793,839,728,649,814,835,656,854,971,714,742,757,964,752,1099,873,858,989,790,698,700,734,780,776,749,716,357,412,554,433,644,410,699,629,820,744,748],"PRODUCE":[102,89,14,96,147,84,22,32,141,480,158,393,538,366,269,299,149,169,341,199,179,356,175,54,150,304,77,139,170,303,157,524,172,246,372,148,80,114,128,189,120,87,196,6,19,69,21,115,13,106,23,145,113,273],"SCHOOL AND OFFICE SUPPLIES":[1645,1573,1459,1626,1500,1605,1569,1535,1052,1543,1228,1570,1600,1593,1585,1343,1524,1337,1590,1147,1264,1574,1636,1507,1522,1553,1469,1140,1290,1421,1174,1405,1395,1083,1463,1040,1606,1565,1417,1260,1494,1587,1257,841,817,871,875,824,946,887,1042,1270,1451,1489],"SEAFOOD":[921,859,694,890,1120,816,801,804,1015,1443,1133,1313,1433,1304,1279,1499,1050,1154,1316,1063,1274,1453,1098,908,1301,1406,991,1300,1242,1322,1287,1477,1518,1365,1598,1509,1024,1009,1055,1308,1201,987,1532,674,690,786,722,910,706,972,795,1391,1271,1466]},"picks":[{"key":"all|all","name":"All stores, all products","why":"The big picture: all 1,782 series added up"},{"key":"45|GROCERY I","name":"Store 45 · GROCERY I","why":"The biggest seller of all 1,782 series"},{"key":"18|PRODUCE","name":"Store 18 · PRODUCE","why":"Fresh food that sells a lot and is hard to forecast: where waste costs most"},{"key":"1|BABY CARE","name":"Store 1 · BABY CARE","why":"Mostly zero sales: hard for every model"},{"key":"44|GROCERY I","name":"Store 44 · GROCERY I","why":"On promotion on more days than any other series"},{"key":"9|PRODUCE","name":"Store 9 · PRODUCE","why":"The four models disagree most here"}]};
+(() => {
+const G = GUIDE_DATA, WHAT = "error in the final test (WAPE)";
+const el = id => document.getElementById(id);
+const FAMS = G.families, NS = 54, NF = FAMS.length, N = NS * NF;
+const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const fmt = n => n.toLocaleString("en-US");
+const lower = s => s[0].toLowerCase() + s.slice(1);
+const DOT = '<span class="fs-dot">·</span>';
+const btn = el("fs-open"), back = el("fs-back"), pop = el("fs-pop"), map = el("fs-map"), by = el("fs-by");
+let cur = "all|all", sel = null, at = [0, 0], cells = null, labels = null, shown = false;
+
+// ---- the words ----
+const avg = (r, c) => G.avg[FAMS[r]][c], rank = (r, c) => G.rank[FAMS[r]][c];
+function sizeOf(r, c) {
+  const a = avg(r, c), k = rank(r, c);
+  return a < 1 ? "none" : k <= N * 0.1 ? "top" : k > N * 0.75 ? "bottom" : "middle";
+}
+function sizeWords(r, c) {
+  const k = rank(r, c), steps = [1, 2, 5, 10, 25, 50];
+  if (avg(r, c) < 1) return "almost no sales";
+  for (const p of steps) if (k <= N * p / 100) return `top ${p}% by sales`;
+  for (const p of steps) if (N + 1 - k <= N * p / 100) return `bottom ${p}% by sales`;
+  return "";
+}
+const storeWords = s => { const st = G.stores[s]; return `Store ${s} in ${esc(st[0])}, type ${esc(st[2])}`; };
+const famWords = f => `<b>${esc(f)}</b>: ${esc(lower(G.meaning[f]))}`;
+function line(key) {
+  const [s, f] = key.split("|");
+  if (s === "all" && f === "all") return `All ${fmt(N)} series added up ${DOT} ${NS} stores × ${NF} product families`;
+  if (!G.stores[s] && s !== "all" || !G.meaning[f] && f !== "all") return "";
+  if (f === "all") return `${storeWords(s)} ${DOT} all ${NF} product families added up`;
+  if (s === "all") return `${famWords(f)} ${DOT} all ${NS} stores added up`;
+  return `${storeWords(s)} ${DOT} ${famWords(f)} ${DOT} ${sizeWords(FAMS.indexOf(f), +s - 1)}`;
+}
+
+// ---- the map ----
+const keyOf = (r, c) => `${c + 1}|${FAMS[r]}`;
+function build() {
+  const frag = document.createDocumentFragment();
+  cells = []; labels = [];
+  FAMS.forEach((f, r) => {
+    for (let c = 0; c < NS; c++) {
+      const b = document.createElement("button");
+      b.type = "button"; b.className = "fs-sq"; b.tabIndex = -1; b.dataset.r = r; b.dataset.c = c;
+      b.title = `Store ${c + 1} · ${f}`; b.setAttribute("aria-label", b.title);
+      frag.append(b); cells.push(b);
+    }
+    const lab = document.createElement("span");
+    lab.className = "fs-fam"; lab.textContent = f; lab.setAttribute("aria-hidden", "true");
+    frag.append(lab); labels.push(lab);
+  });
+  map.append(frag);
+  map.onclick = e => { const b = e.target.closest(".fs-sq"); if (b) choose(+b.dataset.r, +b.dataset.c); };
+  map.onkeydown = e => {
+    const d = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0] }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    choose(Math.min(NF - 1, Math.max(0, at[0] + d[0])), Math.min(NS - 1, Math.max(0, at[1] + d[1])), true);
+  };
+  // the picks and the filters
+  G.picks.forEach(p => {
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "fs-pick"; b.textContent = p.name; b.title = p.why;
+    b.onmouseenter = b.onfocus = () => { el("fs-why").textContent = p.why; };
+    b.onclick = () => go(p.key);
+    el("fs-picks").append(b);
+  });
+  el("fs-why").textContent = "Six series worth a look, each for a different reason: point at one to see why.";
+  const st = Object.values(G.stores), uniq = (xs, num) => [...new Set(xs)].sort((a, b) => num ? a - b : a.localeCompare(b));
+  const opts = { city: uniq(st.map(x => x[0])), type: uniq(st.map(x => x[2])), cluster: uniq(st.map(x => x[3]), true),
+                 group: ["Fresh food", "Other products"], size: ["Top 10%", "Middle", "Bottom 25%", "Almost no sales"] };
+  for (const [name, list] of Object.entries(opts)) {
+    const s = el("fs-f-" + name);
+    s.add(new Option("All", ""));
+    list.forEach((v, i) => s.add(new Option(v, name === "size" ? ["top", "middle", "bottom", "none"][i] : v)));
+    s.onchange = filter;
+  }
+  el("fs-clear").onclick = () => { Object.keys(opts).forEach(n => { el("fs-f-" + n).value = ""; }); filter(); };
+  if (by) by.onchange = paint;
+}
+
+function filter() {
+  const f = n => el("fs-f-" + n).value, city = f("city"), type = f("type"), cluster = f("cluster"), group = f("group"), size = f("size");
+  let n = 0;
+  cells.forEach((b, i) => {
+    const r = Math.floor(i / NS), c = i % NS, st = G.stores[c + 1], fresh = G.fresh.includes(FAMS[r]);
+    const keep = (!city || st[0] === city) && (!type || st[2] === type) && (!cluster || st[3] === cluster)
+      && (!group || (group === "Fresh food") === fresh) && (!size || sizeOf(r, c) === size);
+    b.classList.toggle("out", !keep); n += keep;
+  });
+  el("fs-count").innerHTML = `Showing <b>${fmt(n)}</b> of ${fmt(N)}`;
+}
+
+// the colours: four steps, the quartiles of the errors shown
+const pct = v => (100 * v).toFixed(v < 0.1 ? 1 : 0) + "%";
+function paint() {
+  if (!cells) return;
+  const hook = window.GUIDE_ERR, errs = [];
+  let waiting = !hook;
+  for (let i = 0; i < N && !waiting; i++) {
+    const v = by ? hook(keyOf(Math.floor(i / NS), i % NS), by.value) : hook(keyOf(Math.floor(i / NS), i % NS));
+    if (v === undefined) waiting = true;
+    errs.push(v != null && isFinite(v) ? v : null);
+  }
+  map.classList.toggle("wait", waiting);
+  const name = by ? by.selectedOptions[0].text : hook && hook.model ? hook.model() : "";
+  if (waiting) { el("fs-legend").textContent = `Loading the data of ${name || "the model"}…`; return; }
+  const vals = errs.filter(v => v != null).sort((a, b) => a - b), q = p => vals[Math.floor(p * (vals.length - 1))];
+  const cut = vals.length ? [q(0.25), q(0.5), q(0.75)] : [];
+  const step = v => v == null ? "none" : "q" + (v <= cut[0] ? 0 : v <= cut[1] ? 1 : v <= cut[2] ? 2 : 3);
+  cells.forEach((b, i) => { b.classList.remove("q0", "q1", "q2", "q3", "none"); b.classList.add(step(errs[i])); });
+  const edges = vals.length ? [vals[0], ...cut, vals.at(-1)] : [];
+  el("fs-legend").innerHTML = `<span>Colour = ${WHAT} of <b>${esc(name)}</b>, low to high:</span>`
+    + [0, 1, 2, 3].map(k => `<span><i class="q${k}"></i>${edges.length ? pct(edges[k]) + "–" + pct(edges[k + 1]) : ""}</span>`).join("")
+    + `<span><i class="none"></i>no error (nothing sold in the scored days)</span>`;
+}
+
+// ---- the chosen square and its details ----
+function choose(r, c, fromKeys) {
+  if (sel) { cells[sel[0] * NS + sel[1]].classList.remove("on"); labels[sel[0]].classList.remove("on"); }
+  cells[at[0] * NS + at[1]].tabIndex = -1;
+  sel = at = [r, c];
+  const b = cells[r * NS + c];
+  b.classList.add("on"); labels[r].classList.add("on"); b.tabIndex = 0;
+  if (fromKeys) b.focus();
+  info();
+}
+function info() {
+  if (!sel) { el("fs-info").innerHTML = "Click a square to see its store and product family here."; return; }
+  const [r, c] = sel, s = c + 1, st = G.stores[s], f = FAMS[r];
+  el("fs-info").innerHTML = `<div class="col"><span class="k">STORE ${s}</span><span class="big">${esc(st[0])}, ${esc(st[1])}</span>`
+    + `<span>Store type ${esc(st[2])} · cluster ${esc(st[3])}</span></div>`
+    + `<div class="col"><span class="k">PRODUCT FAMILY</span><span><span class="big">${esc(f)}</span> <span class="m">${esc(G.meaning[f])}</span></span>`
+    + `<span>${fmt(avg(r, c))} units a day on average (last 12 months) · rank ${fmt(rank(r, c))} of ${fmt(N)} by sales</span></div>`
+    + `<button type="button" class="fs-go" id="fs-go">Open this series →</button>`;
+  el("fs-go").onclick = () => go(keyOf(r, c));
+}
+
+// ---- open a series on the page: the page follows its own drop-down lists ----
+function go(key) {
+  const [s, f] = key.split("|");
+  close();
+  el("store").value = s; el("family").value = f;
+  el("family").dispatchEvent(new Event("change"));
+}
+
+// ---- open and close ----
+function open() {
+  if (!cells) build(), filter();
+  shown = true; back.hidden = false; btn.setAttribute("aria-expanded", "true");
+  document.documentElement.classList.add("fs-lock");
+  const [s, f] = cur.split("|"), r = FAMS.indexOf(f);
+  if (s !== "all" && r >= 0) choose(r, +s - 1);
+  else { if (sel) { cells[sel[0] * NS + sel[1]].classList.remove("on"); labels[sel[0]].classList.remove("on"); } sel = null; cells[at[0] * NS + at[1]].tabIndex = 0; info(); }
+  paint();
+  pop.focus();
+}
+function close() {
+  if (!shown) return;
+  shown = false; back.hidden = true; btn.setAttribute("aria-expanded", "false");
+  document.documentElement.classList.remove("fs-lock");
+  btn.focus();
+}
+function update(key) {
+  cur = key;
+  el("fs-line").innerHTML = line(key);
+  if (shown) paint();
+}
+btn.onclick = () => shown ? close() : open();
+el("fs-x").onclick = close;
+back.onclick = e => { if (e.target === back) close(); };
+document.addEventListener("keydown", e => {
+  if (!shown) return;
+  if (e.key === "Escape") { e.preventDefault(); close(); return; }
+  if (e.key !== "Tab") return;   // keep the focus inside the pop-up
+  const list = [...pop.querySelectorAll('button:not([tabindex="-1"]), select')].filter(x => x.offsetParent);
+  const first = list[0], last = list.at(-1);
+  if (e.shiftKey && (document.activeElement === first || document.activeElement === pop)) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+window.GUIDE = { update, open, close };
+})();
+</script>
+<script>
+/*<pure>*/
+// ---------- what is computed, written once for every model (no page needed: the tests run this part) ----------
+const SERIES_LEVEL = "Series level (what ordering sees)";
+
+// Days as ISO strings ("2017-07-19"), counted in UTC so no clock change moves a day
+const DAY_MS = 864e5;
+const isoAdd = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * DAY_MS).toISOString().slice(0, 10);
+const isoDiff = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / DAY_MS);
+
+// The full history of one model and one series, from the per-store files (window.SERIES_HISTORY, keyed "<model>|<store>" and "actual|<store>").
+// Each part is null while its file is missing, so the chart falls back to the last 5 months of the model's own file.
+function historyOf(model, key, SH) {
+  const [store, family] = key.split("|"), f = SH && SH[`${model}|${store}`], a = SH && SH[`actual|${store}`];
+  const fs = f && f.series && f.series[family], as = a && a.series && a.series[family];
+  return { fit: fs ? { start: f.start, fit: fs.fit, lo: fs.lo, hi: fs.hi } : null, actual: as ? { start: a.start, values: as } : null };
+}
+
+// One series in one shape, whatever the model: Prophet and gradient boosting store the fit and the test in one array, the TFT stores them apart.
+// H (daily only): the full history from historyOf; its days before the test go in front, the test and the next 4 weeks stay from the model's own file.
+function shape(model, D, s, H) {
+  const t0 = D.days.indexOf(D.test_start);
+  const n = D.days.length, a = D.ahead_days.length, pad = (arr, before, after) => [...Array(before).fill(null), ...arr, ...Array(after).fill(null)];
+  const tft = model === "tft", f = tft ? s.test.p50 : s.model.slice(t0), lo = tft ? s.test.p10 : s.lo, hi = tft ? s.test.p90 : s.hi;
+  const hf = H && H.fit, ha = H && H.actual;
+  const start = [hf && hf.start, ha && ha.start, D.days[0]].filter(Boolean).sort()[0], off = Math.max(0, isoDiff(start, D.days[0]));
+  const front = arr => pad(arr || [], off, 0), len = off + n + a;
+  const sh = { labels: [...Array.from({ length: off }, (_, i) => isoAdd(start, i)), ...D.days, ...D.ahead_days], t0: off + t0, t1: off + n, recent: off,
+           actual: front(pad(s.actual, 0, a)), fit: front(pad(tft ? s.fit : s.model.slice(0, t0), 0, n - t0 + a)), fitLo: Array(len).fill(null), fitHi: Array(len).fill(null),
+           test: front(pad(f, t0, a)), lo: front(pad(lo, t0, a)), hi: front(pad(hi, t0, a)), ahead: front(pad(s.ahead.p50, n, 0)), aheadLo: front(pad(s.ahead.p10, n, 0)),
+           aheadHi: front(pad(s.ahead.p90, n, 0)), items: front(s.items), testActual: s.actual.slice(t0), testForecast: f, history: !!hf, noBand: false };
+  // the history replaces the fallback on its own days, up to the day before the test
+  const lay = (src, from, into) => { if (!src) return; const at = isoDiff(sh.labels[0], from);
+    src.forEach((v, j) => { const i = at + j; if (i >= 0 && i < sh.t0 && v != null) into[i] = v; }); };
+  if (hf) { lay(hf.fit, hf.start, sh.fit); lay(hf.lo, hf.start, sh.fitLo); lay(hf.hi, hf.start, sh.fitHi); sh.noBand = !(hf.lo || []).some(v => v != null); }
+  if (ha) lay(ha.values, ha.start, sh.actual);
+  return sh;
+}
+
+// Misses on the test days, from the saved actual sales and the saved forecast: the same sums for every model
+function testErrors(actual, forecast) {
+  let abs = 0, sq = 0, sold = 0, n = 0;
+  actual.forEach((a, i) => { const f = forecast[i]; if (a == null || f == null) return; abs += Math.abs(f - a); sq += (f - a) ** 2; sold += a; n++; });
+  return { abs, sq, sold, n };
+}
+
+// Everything the score rows need for one model and one series; null while that model's file is not loaded
+function measure(model, D, key) {
+  const s = D && D.series[key];
+  if (!s) return null;
+  const [store, family] = key.split("|"), total = store === "all" || family === "all";
+  if (!s.actual) return { model, s, total, none: true };
+  const sh = shape(model, D, s);
+  return { model, s, total, sc: s.scores, b: s.business, err: testErrors(sh.testActual, sh.testForecast) };
+}
+
+const ok = v => v != null && isFinite(v);
+const NO_MODEL = "Prophet has no model for this series: it sold nothing in the 8 weeks before the test";
+// The score rows: the same list, in the same order, for every model. v = the number (also used to find the best), why = the reason when there is none.
+// best: "low" = lower is better, "zero" = closer to 0, 0.8 = closer to 80%.
+const METRICS = [
+  { group: "On the 4 test weeks (19 Jul – 15 Aug)" },
+  { id: "wape", name: "Error (WAPE)", tip: "miss ÷ units sold", best: "low", kind: "pct", v: m => m.sc.test[0] },
+  { id: "bias", name: "Bias", tip: "(forecast − actual) ÷ units sold; minus = under-forecast", best: "zero", kind: "signed", v: m => m.sc.test[1] },
+  { id: "mape", name: "MAPE", tip: "average % miss on days with sales", best: "low", kind: "pct", v: m => m.sc.test[2] },
+  { id: "mae", name: "MAE, units per day", tip: "average miss per day, from the saved forecast and the saved sales", best: "low", kind: "units", v: m => m.err.n ? m.err.abs / m.err.n : null },
+  { id: "rmse", name: "RMSE, units per day", tip: "like MAE, but large misses weigh more", best: "low", kind: "units", v: m => m.err.n ? Math.sqrt(m.err.sq / m.err.n) : null },
+  { id: "inside", name: "Days inside the 80% range", tip: "should be near 80%", best: 0.8, kind: "pct0", v: m => m.b.inside,
+    why: m => m.model === "prophet" ? "Prophet's saved file does not count the days inside its range" : m.total ? "A total has no range: the ranges of its series do not add up" : null },
+  { group: "Ordering at the forecast in the test" },
+  { id: "over", name: "Left over (waste risk)", tip: "units above the actual, as a share of units sold", best: "low", kind: "pct", v: m => m.b.sold > 0 ? m.b.over[1] / m.b.sold : null, units: m => m.b.over[1] },
+  { id: "short", name: "Short (lost sales)", tip: "units below the actual, as a share of units sold", best: "low", kind: "pct", v: m => m.b.sold > 0 ? m.b.short[1] / m.b.sold : null, units: m => m.b.short[1] },
+  { id: "miss", name: "Total miss against the weekday average", tip: "left over + short, against the same weekday of the last 4 weeks", best: "low", kind: "signed0",
+    v: m => m.b.over[0] + m.b.short[0] > 0 ? (m.b.over[1] + m.b.short[1]) / (m.b.over[0] + m.b.short[0]) - 1 : null },
+  { id: "series", name: "Error of its series, one by one (WAPE)", tip: "what a store faces when it orders each series on its own", best: "low", kind: "pct",
+    v: m => m.total ? m.s.levels[SERIES_LEVEL].test[0] : null, why: m => m.total ? null : "Only a total has this row" },
+  { group: "Before the test" },
+  { id: "fit", name: "Goodness of fit (WAPE)", tip: "the model on days it was fitted on", best: "low", kind: "pct", v: m => m.sc.fit[0], more: m => m.sc.fit },
+  { id: "cv", name: "Cross-validation (WAPE)", tip: "earlier test windows", best: "low", kind: "pct", v: m => m.sc.cv ? m.sc.cv[0] : null, more: m => m.sc.cv,
+    why: m => m.model === "tft" ? "The TFT was not cross-validated; it has one validation month" : null },
+  { id: "validation", name: "Validation, 21 Jun – 18 Jul (WAPE)", tip: "the 4 weeks before the test, not trained on", best: "low", kind: "pct", v: m => m.sc.validation ? m.sc.validation[0] : null, more: m => m.sc.validation,
+    why: m => m.model === "tft" ? null : "Only the TFT has a validation month; this model has cross-validation" },
+];
+const ROWS = METRICS.filter(r => r.id);
+
+// One cell: { v } with a number, or { v: null, why } with the reason there is none
+function cell(row, m) {
+  if (m.none) return { v: null, why: NO_MODEL };
+  const v = row.v(m);
+  if (ok(v)) return { v };
+  return { v: null, why: (row.why && row.why(m)) || "Nothing was sold on these days, so this share cannot be computed" };
+}
+
+// The best of the models that have a number in this row (null when fewer than two have one)
+function bestOf(row, values) {
+  const has = Object.keys(values).filter(k => ok(values[k]));
+  if (has.length < 2) return null;
+  const score = v => row.best === "low" ? v : row.best === "zero" ? Math.abs(v) : Math.abs(v - row.best);
+  return has.reduce((a, b) => score(values[b]) < score(values[a]) ? b : a);
+}
+
+// The y axis of the main chart: one range for the series over its whole history, from every model that is loaded,
+// so it does not move when the model is switched or the chart is dragged. SH: the history files loaded so far (daily only).
+function fixedRange(key, loaded, SH) {
+  let lo = Infinity, hi = -Infinity;
+  for (const model of Object.keys(loaded)) {
+    const D = loaded[model], s = D.series[key];
+    if (!s || !s.actual) continue;
+    const sh = shape(model, D, s, historyOf(model, key, SH));
+    for (const arr of [sh.actual, sh.fit, sh.fitLo, sh.fitHi, sh.test, sh.lo, sh.hi, sh.ahead, sh.aheadLo, sh.aheadHi]) for (const v of arr || []) if (ok(v)) { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+  }
+  if (!isFinite(lo)) return { min: 0, max: 1 };
+  lo *= 0.8; hi = hi * 1.05 || 1;
+  const step = Math.pow(10, Math.floor(Math.log10(hi - lo || hi))) / 5;  // round outwards to a tidy step, so small rounding differences do not show
+  return { min: Math.floor(lo / step) * step, max: Math.ceil(hi / step) * step };
+}
+/*</pure>*/
+
+// ---------- small helpers ----------
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const alpha = (hex, a) => `rgba(${[1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)).join(",")},${a})`;
+const $ = id => document.getElementById(id);
+const pct = (v, d = 1, sign = true) => v == null || !isFinite(v) ? "–" : (sign && v >= 0 ? "+" : "") + (v * 100).toFixed(d) + "%";
+const W = v => v == null ? "–" : pct(v, 1, false);
+const signed1 = v => (v < 0 ? "−" : "+") + Math.abs(v).toFixed(1), pts = v => `${signed1(v)} pts`;
+const short = d => new Date(d + "T00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+const toDate = s => new Date(s + "T00:00");
+const fmt1 = v => v == null ? "–" : v.toLocaleString(undefined, { maximumFractionDigits: 1 });
+const shortRange = ([a, b]) => `${short(a)} to ${short(b)} ${b.slice(0, 4)}`;
+const longDate = s => toDate(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+const levelOf = (store, family) => store === "all" && family === "all" ? "everything" : store === "all" ? "a family, all stores" : family === "all" ? "a store, all families" : "one store × family";
+const nameOf = k => { const [s, f] = k.split("|"); return s === "all" && f === "all" ? "All stores · all families" : s === "all" ? `All stores · ${f}` : f === "all" ? `Store ${s} · all families` : `Store ${s} · ${f}`; };
+const FORMAT = { pct: v => pct(v, 1, false), pct0: v => pct(v, 0, false), signed: v => pct(v), signed0: v => pct(v, 0), units: fmt1 };
+const SK = '<span class="sk">00.0%</span>';
+const na = why => `<span class="na" title="${why}" tabindex="0">–</span>`;
+
+// the model comes from ?model=, the series from #store|family (e.g. #all|PRODUCE, #44|all, #all|all)
+const BUTTONS = [...document.querySelectorAll("#model button")];
+const MODELS = BUTTONS.map(b => b.dataset.model), LABEL = Object.fromEntries(BUTTONS.map(b => [b.dataset.model, b.textContent]));
+const asked = new URLSearchParams(location.search).get("model");
+let model = MODELS.includes(asked) ? asked : "prophet";
+let key = decodeURIComponent(location.hash.slice(1));  // the series shown; checked against the data once it is loaded
+let total = false;                                      // the series shown is a total (All stores or All families)
+let charts = [], group = "history";                    // group: which TFT factor weights
+let view = null;                                        // the days shown on the daily chart: null = the last 5 months, "all" = the whole history, or [first, last] after a drag
+const loading = {}, failed = {};
+const loaded = () => window.SERIES_DATA || {};
+const history = () => window.SERIES_HISTORY || {};      // the full history, one file per model and store, loaded when that store is shown
+const hLoading = {}, hFailed = {};
+let DATA = null, V = null;                              // the data and the extra part of the model shown
+// the guide "Find a series" colours its map by the test error (WAPE) of the model shown: null = no error, undefined = still loading
+window.GUIDE_ERR = k => { if (!DATA) return failed[model] ? null : undefined; const m = measure(model, DATA, k); return m && !m.none ? m.sc.test[0] : null; };
+window.GUIDE_ERR.model = () => LABEL[model];
+
+Chart.defaults.font.family = "Inter, system-ui, sans-serif";
+Chart.defaults.animation = false;
+
+// x axis for dates (ISO strings): month names; daily charts get a strong line at each new month and a thin one at each Monday, longer charts a faint line at each month
+function dateAxis(iso, weeks) {
+  const d = iso.map(toDate);
+  const newMonth = i => i > 0 && d[i].getMonth() !== d[i - 1].getMonth();
+  const monday = i => weeks && d[i].getDay() === 1;
+  return {
+    ticks: { color: css("--ink-2"), autoSkip: false, maxRotation: 0,
+             // daily charts name every month; the long chart names every third, so the labels don't collide
+             callback: (v, i) => newMonth(i) && (weeks || d[i].getMonth() % 3 === 0)
+               ? d[i].toLocaleDateString("en-GB", d[i].getMonth() === 0 ? { month: "short", year: "numeric" } : { month: "short" }) : "" },
+    grid: { offset: false, drawTicks: false,
+            color: c => newMonth(c.index) ? css(weeks ? "--muted" : "--line") : monday(c.index) ? css("--line") : "transparent",
+            lineWidth: c => newMonth(c.index) ? 1 : 0.6 },
+  };
+}
+
+// x axis of the main chart and the promotion chart: a faint grey line at each month, the month named at 45°.
+// Every month is named when the names fit; a narrow view names every 2nd, 3rd, 6th or 12th month so they do not collide.
+function monthAxis(iso) {
+  const d = iso.map(toDate), perLabel = iso.length > 1 ? isoDiff(iso[0], iso[1]) : 1;
+  const newMonth = i => i > 0 && i < d.length && d[i].getMonth() !== d[i - 1].getMonth();
+  return {
+    ticks: { color: css("--ink-2"), autoSkip: false, minRotation: 45, maxRotation: 45, font: { size: 11 },
+             callback(v) {
+               if (!newMonth(v)) return "";
+               const perMonth = this.width / Math.max(1, this.max - this.min + 1) * 30.4 / perLabel, every = [1, 2, 3, 6, 12].find(k => k * perMonth >= 20) || 12;
+               return (d[v].getFullYear() * 12 + d[v].getMonth()) % every ? "" : d[v].toLocaleDateString("en-GB", { month: "short", year: "numeric" }); } },
+    grid: { offset: false, drawTicks: false, color: c => newMonth(c.tick ? c.tick.value : c.index) ? alpha(css("--ink-2"), .2) : "transparent" },
+  };
+}
+
+// the test weeks as a tinted band behind a chart of dates, from the first test day to the right edge
+const testBand = t0 => ({ id: "band", beforeDatasetsDraw(c) {
+  const { ctx, chartArea: a, scales: { x } } = c, half = (x.getPixelForValue(1) - x.getPixelForValue(0)) / 2, from = x.getPixelForValue(t0) - half;
+  ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = css("--c-test"); ctx.fillRect(from, a.top, a.right - from, a.bottom - a.top); ctx.restore(); } });
+
+// Box zoom on every chart: hold the right mouse button and drag a box to zoom into it; double-click to go back.
+// With a mouse, a left drag moves any chart sideways and up and down; on a touch screen only the main chart moves, sideways, so the page still scrolls.
+const MOUSE = matchMedia("(pointer: fine)").matches;
+// A chart may pass plugins.boxzoom = { onZoom(chart), onReset(chart) }; without onReset it returns to the axes it was drawn with.
+const boxZoom = { id: "boxzoom",
+  afterInit(c) {
+    if (!c.canvas) return;
+    const cv = c.canvas, sx = c.options.scales.x || {}, sy = c.options.scales.y || {}, own = () => c.options.plugins.boxzoom || {};
+    c.$box = { home: { x: [sx.min, sx.max], y: [sy.min, sy.max] }, from: null, to: null };
+    const at = e => { const r = cv.getBoundingClientRect(), a = c.chartArea;
+      return { x: Math.max(a.left, Math.min(a.right, e.clientX - r.left)), y: Math.max(a.top, Math.min(a.bottom, e.clientY - r.top)) }; };
+    const move = e => { c.$box.to = at(e); c.draw(); };
+    const up = e => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up);
+      const { from, to } = c.$box; c.$box.from = c.$box.to = null;
+      if (!to || Math.abs(to.x - from.x) < 6 || Math.abs(to.y - from.y) < 6) return c.draw();
+      const { x, y } = c.scales, cat = x.type === "category";
+      let x0 = x.getValueForPixel(Math.min(from.x, to.x)), x1 = x.getValueForPixel(Math.max(from.x, to.x));
+      if (cat) { x0 = Math.round(x0); x1 = Math.max(x0 + 1, Math.round(x1)); }
+      c.options.scales.x.min = x0; c.options.scales.x.max = x1;
+      c.options.scales.y.min = y.getValueForPixel(Math.max(from.y, to.y)); c.options.scales.y.max = y.getValueForPixel(Math.min(from.y, to.y));
+      c.update("none"); own().onZoom && own().onZoom(c); };
+    const on = { contextmenu: e => e.preventDefault(),
+      mousedown: e => { if (e.button !== 2) return; e.preventDefault(); c.$box.from = at(e); c.$box.to = null;
+        window.addEventListener("mousemove", move); window.addEventListener("mouseup", up); },
+      dblclick: () => { if (own().onReset) return own().onReset(c);
+        if (c.resetZoom) c.resetZoom("none");
+        const h = c.$box.home; c.options.scales.x.min = h.x[0]; c.options.scales.x.max = h.x[1]; c.options.scales.y.min = h.y[0]; c.options.scales.y.max = h.y[1]; c.update("none"); } };
+    for (const [k, f] of Object.entries(on)) cv.addEventListener(k, f);
+    // a redrawn chart reuses the canvas: take this chart's listeners off it when the chart goes
+    c.$box.off = () => { for (const [k, f] of Object.entries(on)) cv.removeEventListener(k, f); window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); };
+  },
+  beforeDestroy(c) { c.$box && c.$box.off(); },
+  afterDraw(c) { const b = c.$box; if (!b || !b.from || !b.to) return; const { ctx } = c;
+    ctx.save(); ctx.fillStyle = alpha(css("--c-model"), .12); ctx.strokeStyle = css("--c-model"); ctx.lineWidth = 1;
+    const x = Math.min(b.from.x, b.to.x), y = Math.min(b.from.y, b.to.y), w = Math.abs(b.to.x - b.from.x), h = Math.abs(b.to.y - b.from.y);
+    ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); ctx.restore(); } };
+Chart.register(boxZoom);
+
+function chart(id, config) { const i = charts.findIndex(c => c.canvas.id === id); if (i >= 0) charts.splice(i, 1)[0].destroy(); if (config) charts.push(new Chart($(id), config)); }
+function line(id, labels, datasets, opts = {}) {
+  // opts.fit: y axis from 0.5 × the lowest to 1.1 × the highest value shown; opts.y: a fixed y range; opts.units: tooltips with one decimal, no empty rows
+  // opts.x: an x axis of its own (with min and max); opts.zoom: drag and zoom; opts.top: room above the chart for the period labels
+  const shown = datasets.flatMap(d => d.data).filter(ok);
+  const fit = opts.y || (opts.fit && shown.length ? { min: 0.5 * Math.min(...shown), max: 1.1 * Math.max(...shown) || 1 } : {});
+  chart(id, {
+    type: opts.type || "line", data: { labels, datasets }, plugins: opts.plugins || [],
+    options: {
+      maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+      layout: { padding: { top: opts.top || 0 } },
+      plugins: { legend: { display: false }, ...(opts.zoom ? { zoom: opts.zoom } : MOUSE ? { zoom: { pan: { enabled: true, mode: "xy" } } } : {}), ...(opts.box ? { boxzoom: opts.box } : {}), tooltip: { filter: i => !i.dataset.noTip && !(opts.units && i.raw == null),
+        callbacks: { ...(opts.dates ? { title: c => longDate(c[0].label) } : {}),
+                     ...(opts.percent ? { label: c => ` ${c.dataset.label}: ${pct(c.raw / 100)}` } : {}),
+                     ...(opts.units ? { label: c => ` ${c.dataset.label}: ${fmt1(c.raw)}` } : {}) } } },
+      elements: { point: { radius: 0 } },
+      scales: {
+        x: opts.x || (opts.dates ? dateAxis(labels, opts.dates === "weeks") : { ticks: { color: css("--ink-2") }, grid: { display: false } }),
+        y: { ...fit, ticks: { color: css("--ink-2"), includeBounds: !(opts.fit || opts.y), maxTicksLimit: opts.ticks || 6, callback: opts.percent ? v => pct(v / 100, 0) : v => v.toLocaleString() },
+             grid: { color: css("--line") }, beginAtZero: !!opts.zero, ...(opts.yWidth ? { afterFit: a => { a.width = opts.yWidth; } } : {}) },
+      },
+    },
+  });
+}
+
+// ---------- the shared part: the same blocks at the same places for every model ----------
+// The main chart has one form for every model: sold as black dots; the model on its training days as a thin black line with a grey 80% range;
+// the test and the next 4 weeks as a blue line (dashed ahead) with a light blue range; the test weeks tinted; a bracket names each period.
+// It holds the whole history: drag back to the first training day.
+function drawMain() {
+  const s = DATA && DATA.series[key], store = key.split("|")[0];
+  $("items-sub").textContent = DATA ? `per day; known ahead from the promotion plan up to ${longDate(DATA.plan_until)}, estimated after it (lighter bars); saved for the last 5 months only` : "";
+  const veil = text => { $("veil").hidden = !text; $("veil").innerHTML = text ? `<p>${text}</p>` : ""; };
+  if (!s || !s.actual) {
+    chart("c-units"); chart("c-items"); $("legend").innerHTML = $("hint").textContent = ""; $("view").hidden = true;
+    return veil(failed[model] ? missing(model) : !DATA ? `Loading the data of ${LABEL[model]}…` : `${nameOf(key)} sold nothing in the 8 weeks before the test cutoff (19 Jul 2017), so its test forecast is 0 and Prophet has no model to take apart. Move the switch to see another model.`);
+  }
+  veil("");
+  loadHistory(model + "|" + store); loadHistory("actual|" + store);
+  const sh = shape(model, DATA, s, historyOf(model, key, history()));
+  const ink = css("--c-actual"), fitC = css("--c-fit"), blue = css("--c-model"), mark = style => `<i style="${style}" aria-hidden="true"></i>`, bar = c => `width:18px;height:2px;background:${c}`;
+  const band = sh.fitHi.some(v => v != null);
+  $("legend").innerHTML = `<span>${mark(`width:7px;height:7px;border-radius:50%;background:${ink}`)}sold</span>
+    <span>${mark(bar(fitC))}model on training days</span>
+    ${band ? `<span>${mark(`width:18px;height:10px;border-radius:3px;background:${alpha(fitC, .14)}`)}80% range</span>` : ""}
+    <span>${mark(bar(blue))}test and next 4 weeks</span>
+    <span>${mark(`width:18px;height:10px;border-radius:3px;background:${alpha(blue, .25)}`)}80% range</span>`;
+  // the hint under the title: how to move back in time, or why the chart starts later
+  const names = [model + "|" + store, "actual|" + store], busy = names.some(n => hLoading[n]), lost = names.filter(n => hFailed[n]);
+  const fitStart = sh.labels[Math.max(0, sh.fit.findIndex(v => v != null))];
+  $("hint").textContent = busy ? "Loading the full history…"
+    : lost.length ? `The full history${lost.length < 2 ? (lost[0].startsWith("actual") ? " of the sales" : ` of ${LABEL[model]}`) : ""} could not be loaded (series_data/history/), so ${lost.length < 2 ? "that part" : "the chart"} starts on ${longDate(sh.labels[sh.recent])}.`
+    : !sh.history ? `${LABEL[model]} saved no fit on the training days for this series, so its black line starts on ${longDate(fitStart)}. Drag sideways to see the sales before it.`
+    : `Drag sideways to go back to the first training day (${longDate(fitStart)}). Zoom: right-click and drag a box, pinch, or Ctrl + scroll; then drag to move around; double-click to go back.${sh.noBand ? ` No grey range: ${LABEL[model]} saved no range for a total on its training days.` : ""}`;
+  $("view").hidden = false;
+  const last = sh.labels.length - 1, idx = iso => Math.max(0, Math.min(last, isoDiff(sh.labels[0], iso)));
+  const [x0, x1] = view === "all" ? [0, last] : view ? [idx(view[0]), idx(view[1])] : [sh.recent, last];
+  const mark2 = (lo, hi) => document.querySelectorAll("#view button").forEach(b => b.classList.toggle("on", b.dataset.v === "all" ? lo === 0 && hi === last : lo === sh.recent && hi === last));
+  mark2(x0, x1);
+  const hidden = { borderColor: "transparent", pointRadius: 0, noTip: true };
+  const periods = { id: "periods", beforeDatasetsDraw(c) {  // the test weeks tinted, a dashed line where the test and the next 4 weeks start, a bracket over each period
+    const { ctx, chartArea: a, scales: { x } } = c, half = (x.getPixelForValue(1) - x.getPixelForValue(0)) / 2;
+    const at = i => x.getPixelForValue(i) - half, from = at(sh.t0), to = at(sh.t1), end = x.getPixelForValue(last) + half, clip = v => Math.max(a.left, Math.min(a.right, v));
+    ctx.save(); ctx.globalAlpha = 0.55; ctx.fillStyle = css("--c-test"); ctx.fillRect(clip(from), a.top, clip(to) - clip(from), a.bottom - a.top); ctx.globalAlpha = 1;
+    ctx.strokeStyle = css("--ink-2"); ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
+    for (const p of [from, to]) if (p > a.left && p < a.right) { ctx.beginPath(); ctx.moveTo(p, a.top); ctx.lineTo(p, a.bottom); ctx.stroke(); }
+    ctx.setLineDash([]); ctx.font = "600 11.5px Inter, sans-serif"; ctx.textBaseline = "middle";
+    const y = a.top - 12, tag = (texts, p0, p1, col) => {  // a line across the period: a stop where it ends, an arrow where it runs on out of view
+      const in0 = p0 >= a.left - 1, in1 = p1 <= a.right + 1; p0 = clip(p0) + 2; p1 = clip(p1) - 2;
+      if (p1 - p0 < 16) return;
+      ctx.strokeStyle = ctx.fillStyle = col; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(p0, y); ctx.lineTo(p1, y); ctx.stroke();
+      for (const [p, stop, dir] of [[p0, in0, 1], [p1, in1, -1]]) { ctx.beginPath(); if (stop) { ctx.moveTo(p, y - 4); ctx.lineTo(p, y + 4); } else { ctx.moveTo(p + 6 * dir, y - 4); ctx.lineTo(p, y); ctx.lineTo(p + 6 * dir, y + 4); } ctx.stroke(); }
+      const text = texts.find(w => ctx.measureText(w).width + 14 < p1 - p0); if (!text) return;
+      const w = ctx.measureText(text).width, mid = (p0 + p1 - w) / 2;
+      ctx.fillStyle = css("--card"); ctx.fillRect(mid - 5, y - 8, w + 10, 16); ctx.fillStyle = col; ctx.fillText(text, mid, y + 0.5); };
+    const first = Math.max(0, sh.fit.findIndex(v => v != null)), day = iso => toDate(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+    tag([`Training: model fit, ${day(sh.labels[first])} – ${day(isoAdd(DATA.test_start, -1))}`, "Training: model fit", "Training"], at(first), from, css("--ink-2"));
+    tag(["Test"], from, to, blue); tag(["Forecast", "Next"], to, end, blue);
+    ctx.restore(); } };
+  // drag and zoom: the promotion chart below follows, and the days shown stay when the model or the series changes
+  const follow = ({ chart: c }) => { const x = c.scales.x, lo = Math.round(x.min), hi = Math.round(x.max), items = charts.find(k => k.canvas.id === "c-items");
+    view = [sh.labels[lo], sh.labels[hi]]; mark2(lo, hi);  // the chart remembers the days shown
+    if (items) { items.options.scales.x.min = lo; items.options.scales.x.max = hi; items.update("none"); } };
+  const zoom = { limits: { x: { min: 0, max: last, minRange: 14 } }, pan: { enabled: true, mode: MOUSE ? "xy" : "x", onPan: follow, onPanComplete: follow },
+                                      zoom: { wheel: { enabled: true, modifierKey: "ctrl" }, pinch: { enabled: true }, mode: "x", onZoom: follow, onZoomComplete: follow } };
+  const x = () => ({ ...monthAxis(sh.labels), min: x0, max: x1 });
+  line("c-units", sh.labels, [
+    { data: sh.actual, label: "sold", showLine: false, borderColor: ink, pointRadius: c => c.chart.scales.x && c.chart.scales.x.max - c.chart.scales.x.min > 400 ? 1.2 : 2,  // smaller dots when years are shown
+      pointHoverRadius: 4.5, pointBackgroundColor: ink, pointBorderWidth: 0, order: 0 },
+    { data: sh.fitLo || [], ...hidden, order: 1 },
+    { data: sh.fitHi || [], ...hidden, backgroundColor: alpha(fitC, .14), fill: "-1", order: 1 },
+    { data: sh.fit, label: "model (training days)", borderColor: fitC, borderWidth: 1.2, order: 1 },
+    { data: sh.lo || [], ...hidden, order: 1 },
+    { data: sh.hi || [], ...hidden, backgroundColor: alpha(blue, .2), fill: "-1", order: 1 },
+    { data: sh.test, label: "forecast (test)", borderColor: blue, borderWidth: 2, order: 1 },
+    { data: sh.aheadLo || [], ...hidden, order: 1 },
+    { data: sh.aheadHi || [], ...hidden, backgroundColor: alpha(blue, .12), fill: "-1", order: 1 },
+    { data: sh.ahead, label: "next 4 weeks", borderColor: blue, borderDash: [5, 4], borderWidth: 2, order: 1 },
+  ], { y: fixedRange(key, loaded(), history()), x: x(), dates: true, units: true, ticks: 5, plugins: [periods], zoom, top: 26,
+     box: { onZoom: c => follow({ chart: c }), onReset: () => { view = null; drawMain(); } } });  // double-click: the default view
+  const from = sh.labels.indexOf(DATA.plan_until);
+  const grey = css("--ink-2");
+  line("c-items", sh.labels, [{ data: sh.items, backgroundColor: sh.items.map((v, i) => alpha(grey, i <= from ? .75 : .3)), label: "items on promotion",
+                                barPercentage: 1, categoryPercentage: .8, borderRadius: 1 }],
+       { type: "bar", zero: true, x: x(), dates: true, units: true, ticks: 3, yWidth: charts.find(c => c.canvas.id === "c-units").scales.y.width });  // the same left edge as the chart above
+}
+
+// Load one history file, once: "prophet|44" → series_data/history/prophet/44.js, "actual|44" → series_data/history/actual/44.js.
+// While it loads, or when it is missing, the chart shows the last 5 months from the model's own file.
+function loadHistory(name) {
+  if (history()[name] || hLoading[name] || hFailed[name]) return;
+  const [kind, store] = name.split("|"), tag = document.createElement("script");
+  const done = good => { hLoading[name] = false; hFailed[name] = !good; if (DATA) drawMain(); };
+  tag.onload = () => done(!!history()[name]);
+  tag.onerror = () => { tag.remove(); done(false); };
+  hLoading[name] = true; tag.src = `series_data/history/${kind}/${encodeURIComponent(store)}.js`; document.head.append(tag);
+}
+
+// The score button, and the line with the goodness of fit and the check before the test
+function drawHead() {
+  const m = measure(model, DATA, key), row = id => ROWS.find(r => r.id === id), show = (id, m) => { const c = cell(row(id), m); return c.v == null ? na(c.why) : FORMAT[row(id).kind](c.v); };
+  $("score-now").innerHTML = !m ? SK : show("wape", m);
+  const check = model === "tft" ? ["validation", "validation"] : ["cv", "cross-validation"];
+  $("fitline").innerHTML = !m ? `Goodness of fit ${SK}` : `Goodness of fit <b>${show("fit", m)}</b> · check before the test (${check[1]}) <b>${show(check[0], m)}</b>`;
+}
+
+// The pop-up: the four scores most used, one row per model and the weekday average
+const POP = [
+  ["wape", "Test error", "error", "How far the forecast was off in the 4 test weeks, as a share of the units sold. Lower is better.", "Sum of |forecast − sold| over the 28 days ÷ the units sold (WAPE)."],
+  ["bias", "Bias", "error", "Whether the forecast was too high (+) or too low (−) over the 4 weeks. Closest to zero is best.", "(Sum of the forecast − units sold) ÷ the units sold."],
+  ["over", "Left over", "money", "Units a store would have left if it ordered the forecast: the waste risk of fresh food. Lower is better.", "Units forecast above the sales, summed over the days ÷ the units sold."],
+  ["short", "Short", "money", "Units a store would miss if it ordered the forecast: lost sales. Lower is better.", "Units forecast below the sales, summed over the days ÷ the units sold. For one series, left over + short = the test error."],
+];
+const tipBox = ([, name, , what, calc]) => `<button type="button" class="tip">${name}<span class="pop" role="tooltip"><b>${name}</b><span class="k">What it is</span>${what}<span class="k">How it is calculated</span>${calc}</span></button>`;
+function drawPop() {
+  const me = measure(model, DATA, key), b = me && !me.none && me.b, lv = me && me.total && !me.none && me.s.levels["Hand method on the total"];
+  const share = v => b && b.sold > 0 ? v / b.sold : null;
+  // the weekday average (same weekday, last 4 weeks; the saved files call it the hand method), from the file of the model shown, as in the full table
+  const hand = !b ? null : { wape: lv ? lv.test[0] : share(b.over[0] + b.short[0]), bias: lv ? lv.test[1] : share(b.over[0] - b.short[0]), over: share(b.over[0]), short: share(b.short[0]) };
+  const rows = MODELS.map(k => {
+    const m = measure(k, loaded()[k], key);
+    const cells = POP.map(([id]) => { const row = ROWS.find(r => r.id === id); if (!m) return failed[k] ? na("The data file of this model could not be loaded") : loading[k] || k === model ? SK : "·";
+                                        const c = cell(row, m); return c.v == null ? na(c.why) : FORMAT[row.kind](c.v); });
+    return `<tr${k === model ? ' class="on"' : ""}><th scope="row"><span class="mname"><span class="dot" style="background:var(--m-${k})"></span>${LABEL[k]}</span></th>${cells.map(c => `<td class="n">${c}</td>`).join("")}</tr>`;
+  });
+  const handCells = POP.map(([id]) => !me ? SK : !hand ? na(NO_MODEL) : ok(hand[id]) ? FORMAT[ROWS.find(r => r.id === id).kind](hand[id]) : "–");
+  rows.push(`<tr><th scope="row"><span class="mname"><span class="dot" style="background:var(--m-weekday-mean)"></span>Weekday average</span></th>${handCells.map(c => `<td class="n">${c}</td>`).join("")}</tr>`);
+  $("pop-table").innerHTML = `<thead><tr><th scope="col" style="width:36%">Model</th>${POP.map(p => `<th scope="col" class="n q" style="width:16%;background:var(--q-${p[2]})">${tipBox(p)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody>`;
+  $("pop-note").textContent = total ? "For a total, left over and short are summed over its series, each ordered at its own forecast: one series' leftover does not cover another's shortage." : "";
+  $("pop-note").hidden = !total;
+}
+
+// open and close the pop-up: the button says whether it is open; Escape and a click outside close it
+const popOpen = () => !$("scores").hidden;
+function openPop() {
+  const p = $("scores");
+  p.hidden = false; $("score-btn").setAttribute("aria-expanded", "true");
+  MODELS.forEach(load); drawPop();  // the pop-up compares the models, so it asks for their data files
+  p.style.right = "0px"; const left = p.getBoundingClientRect().left; if (left < 8) p.style.right = (left - 8) + "px";  // kept inside the window
+  p.focus();
+}
+function closePop(back) {
+  if (!popOpen()) return;
+  $("scores").hidden = true; $("score-btn").setAttribute("aria-expanded", "false");
+  if (back) $("score-btn").focus();
+}
+$("score-btn").onclick = () => popOpen() ? closePop(true) : openPop();
+document.addEventListener("click", e => { if (popOpen() && !e.target.closest("#popwrap")) closePop(false); });
+$("popwrap").addEventListener("focusout", e => { if (popOpen() && e.relatedTarget && !$("popwrap").contains(e.relatedTarget)) closePop(false); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && popOpen()) { e.preventDefault(); closePop(true); } });
+// explanation boxes: fixed, so no box cuts them; placed under the name, kept inside the window, flipped above when there is no room
+function place(t) {
+  const p = t.querySelector(".pop"); if (!p) return;
+  const r = t.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight, vw = document.documentElement.clientWidth, vh = innerHeight;
+  let y = r.bottom + 4; if (y + h > vh - 8) y = r.top - h - 4 >= 8 ? r.top - h - 4 : Math.max(8, vh - h - 8);
+  p.style.left = Math.max(8, Math.min(r.left, vw - w - 8)) + "px"; p.style.top = y + "px";
+}
+["mouseover", "focusin"].forEach(ev => document.addEventListener(ev, e => { const t = e.target.closest && e.target.closest(".tip"); if (t && !e.target.closest(".pop")) place(t); }));
+
+// The score table in the fold: one row per score, one column per model. Built once; only the numbers change.
+function buildTable() {
+  $("compare").innerHTML = `<thead><tr><th></th><th class="n">Weekday average</th>${MODELS.map(k => `<th class="n" data-col="${k}"><span class="dot" style="background:var(--m-${k})"></span> ${LABEL[k]}<small></small></th>`).join("")}</tr></thead>
+    <tbody>${METRICS.map(r => r.group ? `<tr class="group"><th colspan="${MODELS.length + 2}">${r.group}</th></tr>`
+      : `<tr data-row="${r.id}"><td title="${r.tip}">${r.name}<div class="when">${r.tip}</div></td><td class="n" data-col="hand"></td>${MODELS.map(k => `<td class="n" data-col="${k}"></td>`).join("")}</tr>`).join("")}</tbody>`;
+}
+function drawTable() {
+  const all = Object.fromEntries(MODELS.map(k => [k, measure(k, loaded()[k], key)])), me = all[model], whys = {};
+  document.querySelectorAll("#compare [data-col]").forEach(e => e.classList.toggle("on", e.dataset.col === model));
+  MODELS.forEach(k => $("compare").querySelector(`th[data-col="${k}"] small`).textContent = k === model ? "shown" : all[k] ? "loaded" : loading[k] ? "loading…" : failed[k] ? "file missing" : "not loaded");
+  for (const row of ROWS) {
+    const tr = $("compare").querySelector(`tr[data-row="${row.id}"]`), cells = {}, values = {};
+    MODELS.forEach(k => { if (all[k]) { cells[k] = cell(row, all[k]); values[k] = cells[k].v; } });
+    const best = bestOf(row, values);
+    MODELS.forEach(k => {
+      const td = tr.querySelector(`[data-col="${k}"]`), c = cells[k], m = all[k];
+      if (!c) return void (td.innerHTML = k === model || loading[k] ? SK : '<span class="when">·</span>');
+      if (c.v == null) { if (k === model) whys[row.name] = c.why; return void (td.innerHTML = na(c.why)); }
+      const text = FORMAT[row.kind](c.v), more = row.more && row.more(m);
+      td.innerHTML = (k === best ? `<b>${text}</b>` : text)
+        + (row.units ? `<span class="when">${fmt1(row.units(m))} units</span>` : "") + (more ? `<span class="when">bias ${pct(more[1])} · MAPE ${pct(more[2], 1, false)}</span>` : "");
+    });
+    // the weekday average (same weekday, last 4 weeks; the saved files call it the hand method), from the file of the model shown
+    const hand = tr.querySelector('[data-col="hand"]'), b = me && !me.none && me.b, lv = me && me.total && !me.none && me.s.levels["Hand method on the total"];
+    const h = !b ? null : row.id === "wape" ? (lv ? lv.test[0] : b.sold > 0 ? (b.over[0] + b.short[0]) / b.sold : null) : row.id === "bias" && lv ? lv.test[1] : row.id === "mape" && lv ? lv.test[2]
+      : row.id === "over" && b.sold > 0 ? b.over[0] / b.sold : row.id === "short" && b.sold > 0 ? b.short[0] / b.sold : null;
+    hand.innerHTML = !me ? "" : ok(h) ? FORMAT[row.kind](h) + (row.units ? `<span class="when">${fmt1(row.id === "over" ? b.over[0] : b.short[0])} units</span>` : "") : "";
+  }
+  const list = Object.entries(whys);
+  $("whys").innerHTML = (total ? "For a total, left over and short are summed over its series, each ordered at its own forecast: one series' leftover does not cover another's shortage. " : "")
+    + (list.length ? `No number (–) for ${LABEL[model]}: ` + [...new Set(list.map(([, w]) => w))].map(w => `${list.filter(([, x]) => x === w).map(([n]) => n).join(", ")}: ${w.charAt(0).toLowerCase() + w.slice(1)}`).join("; ") + "." : "");
+  const rest = MODELS.filter(k => !loaded()[k]), mb = rest.reduce((x, k) => x + +BUTTONS.find(b => b.dataset.model === k).dataset.mb, 0);
+  $("load-all").textContent = rest.length ? `Load all models to compare (${Math.round(mb)} MB more)` : "All models are loaded";
+  $("load-all").disabled = !rest.length;
+}
+
+// ---------- what each model adds: its own words, pieces and notes, below the shared part ----------
+const VOLUME = "Store totals and the grand total add kilos and pieces together (the data has no unit), so they weigh each family by its volume.";
+// A total: its error at each level, and the series that carry its miss. o = the model's own words.
+const levelsCards = (s, o) => `<div class="totals"><h2>Only for a total</h2><p class="sub">${nameOf(key)} adds up ${s.members.toLocaleString()} series; these two cards show what that changes</p></div>
+    <div class="pair"><div class="card"><h3>The error depends on the level you measure it at</h3>
+      <p class="sub">${o.sub}</p>
+      <table><thead><tr><th></th><th class="n">Fit</th><th class="n">${o.cv[0]}</th><th class="n">Test</th><th class="n">Test bias</th></tr></thead><tbody>
+      ${Object.entries(s.levels).map(([how, v], i) => `<tr${i === 0 ? ' class="this"' : ""}><th scope="row">${how.replace("Hand method", "Weekday average")}</th><td class="n">${W(v.fit?.[0])}</td><td class="n">${W(v[o.cv[1]]?.[0])}</td><td class="n">${W(v.test[0])}</td><td class="n">${pct(v.test[1])}</td></tr>`).join("")}</tbody></table>
+      <p class="note">On a total, misses of different series cancel: one store over, another short. So the error of a total is always lower than the error of its ${s.members.toLocaleString()} series, and the series level is what a store faces when it orders each series on its own. ${o.note}</p></div>
+    <div class="card"><h3>Where the error of this total comes from</h3><p class="sub">The ${Math.min(10, s.carriers.length)} series of this total with the largest miss in the test${o.carriers || ""}; share of the total's units and of its summed series misses.</p>
+      <table><thead><tr><th>Series</th><th class="n">Share of units</th><th class="n">Share of the miss</th><th class="n">Test error</th></tr></thead><tbody>
+      ${s.carriers.map(([n, u, m, w]) => `<tr><th scope="row">${n}</th><td class="n">${u}%</td><td class="n">${m}%</td><td class="n">${w == null ? "–" : w + "%"}</td></tr>`).join("")}</tbody></table></div></div>`;
+
+// The importance of one piece, in the head of its card: how many points the test error rises without it, and the same for a typical series at this level
+function without(s, c, k) {
+  const v = s.importance && s.importance[k], lv = DATA.importance_by_level && DATA.importance_by_level[c.level], t = lv && lv[k];
+  return v ? `<span class="imp" title="Size: the typical change on the days it acts, ${pct(v[0] / 100, 1, false)}">without it <b>${pts(v[1])}</b>${t ? ` · typical ${signed1(t[1])}` : ""}</span>` : "";
+}
+const IMPORTANCE = c => `Without it = how many points the test error rises when the piece is taken out (negative: the test is better without it). Typical = the same number for ${c.level === "one store × family" ? "an average store and family" : c.level === "everything" ? "all series together" : `an average total of the same kind (${c.level})`}.`;
+const yearAgoCard = (s, c) => `<div class="card"><h3>The test weeks against a year earlier</h3><p class="sub">same weekdays, 364 days apart: ${shortRange(DATA.year_ago)} and ${shortRange([DATA.test_start, DATA.days[c.n - 1]])}</p>
+      <div style="max-width:560px"><table><thead><tr><th style="width:40%">Per day</th><th class="n">${DATA.year_ago[0].slice(0, 4)}</th><th class="n">${DATA.test_start.slice(0, 4)}</th><th class="n">Change</th></tr></thead><tbody>
+        ${[["Units sold", s.year_ago.units], ["Items on promotion", s.year_ago.items]].map(([name, [was, now]]) =>
+          `<tr><th scope="row">${name}</th><td class="n">${fmt1(was)}</td><td class="n">${fmt1(now)}</td><td class="n">${was > 0 ? pct(now / was - 1, 0) : "–"}</td></tr>`).join("")}</tbody></table></div></div>`;
+const pieceCard = (title, sub, id, imp = "") => `<div class="card"><div class="phead"><h3>${title}</h3>${imp}</div><p class="sub">${sub}</p><div class="chart"><canvas id="${id}" role="img" aria-label="${title}"></canvas></div></div>`;
+const TEST_WEEKS = "The tinted band is the test (19 Jul to 15 Aug 2017).";
+
+const VIEWS = {};
+
+VIEWS.prophet = {
+  adds: "What Prophet adds: its pieces",
+  lead: c => `<p class="sub">The trend is in units a day. Every other piece is a % change on that day. ${TEST_WEEKS}</p><p class="sub" style="font-size:12.5px">${IMPORTANCE(c)}</p>`,
+  more: "Each store × family is a separate Prophet model, fitted on the data before 19 Jul 2017 and tested on the 28 days after it; the next 4 weeks come from a refit on all data. The model adds its pieces on log(1 + units), so on units they multiply: units + 1 = (trend + 1) × (1 + weekly) × (1 + yearly) × (1 + holidays) × (1 + promotions) × (1 + month start). The trend is in units per day; the other pieces are a % change on that day. A total (<b>All stores</b> or <b>All families</b>) gets its own Prophet, fitted the same way, and is compared with the sum of the series forecasts. The earthquake spike (16–24 Apr 2016) and days a store was closed were left out of the fit, so they are not a piece of the model.",
+  pieces: { weekly: "Weekly pattern", yearly: "Yearly pattern", holidays: "Holidays", onpromotion: "Promotions", month_start: "Month start" },
+  html(s, c) {
+    const store = c.store, ms = without(s, c, "month_start");
+    return `
+    <div class="grid">
+      ${pieceCard("Trend", "units a day, before the effects below", "c-trend")}
+      ${pieceCard("Weekly pattern", "% against the trend, by weekday", "c-week", without(s, c, "weekly"))}
+      ${pieceCard("Yearly pattern", "% against the trend, last 12 months", "c-year", without(s, c, "yearly"))}
+      ${pieceCard("Promotions", "% against a typical promotion day (0% = a typical day, not no promotion)", "c-promo", without(s, c, "onpromotion"))}
+      ${pieceCard("Holidays", `% on the day (${store === "all" ? "national only: a city holiday barely moves the whole country" : "country, region, city"})`, "c-hol", without(s, c, "holidays"))}
+      <div class="card"><h3>Holidays around the forecast</h3><p class="sub">${store === "all" ? "national holidays" : "this store's national, regional and city holidays"} from 12 weeks before the test to the end of the next 4 weeks; effect on the day, as learned before the test</p>
+        ${s.holidays_near.length ? s.holidays_near.map(([when, h, phase, v]) => `<div class="hol"><div><div style="font-size:13.5px">${h}</div><span class="when">${when} · ${phase}</span></div><div class="n">${v == null ? "not learned" : pct(v / 100)}</div></div>`).join("")
+          : `<p class="note">No holidays for this store in this period.</p>`}
+        <div class="mstart">Month start (days 1 to 4, after payday): <b>${pct(s.month_start / 100)}</b>${ms ? ` · ${ms}` : ""}</div></div>
+    </div>
+    ${yearAgoCard(s, c)}
+    ${total ? levelsCards(s, { sub: "Error (WAPE) of this total, measured four ways; the first row is the model shown above.", cv: ["Cross-validation", "cv"], carriers: " (series models)",
+        note: "Prophet on the total and the sum of the series forecasts are two ways to forecast the same total: the first sees the total's own pattern, the second keeps every series consistent with the orders." }) : ""}`;
+  },
+  draw(s) {
+    const days = DATA.days, colour = css("--c-model"), band = [testBand(days.indexOf(DATA.test_start))];
+    line("c-trend", days, [{ data: s.trend, borderColor: colour, borderWidth: 2, label: "trend" }], { dates: "weeks", fit: true, plugins: band, ticks: 5 });
+    line("c-week", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+         [{ data: s.weekly, backgroundColor: s.weekly.map(v => v > 0 ? css("--warm") : css("--cool")), label: "weekly", borderRadius: 3 }], { type: "bar", percent: true, ticks: 5 });
+    line("c-year", DATA.year_days, [{ data: s.yearly, borderColor: css("--warm"), borderWidth: 2, label: "yearly" }], { percent: true, dates: "months", ticks: 5 });
+    line("c-promo", days, [{ data: s.promo, borderColor: css("--warm"), borderWidth: 1.5, label: "promotions" }], { percent: true, dates: "weeks", plugins: band, ticks: 5 });
+    line("c-hol", days, [{ data: s.holidays, backgroundColor: css("--warm"), label: "holidays" }], { type: "bar", percent: true, dates: "weeks", plugins: band, ticks: 5 });
+  },
+};
+
+VIEWS["gradient-boosting"] = {
+  adds: "What gradient boosting adds: its pieces, measured with Shapley values",
+  lead: c => `<p class="sub">The level is in units a day. Every other piece is a % change on that day, measured afterwards with Shapley values (the card "How the pieces are measured"). ${TEST_WEEKS}</p><p class="sub" style="font-size:12.5px">${IMPORTANCE(c)}</p>`,
+  more: "One gradient boosting model covers all 1,782 store × family series. It was fitted on the data before 19 Jul 2017 and tested on the 28 days after it; the next 4 weeks come from a refit on all data. A tree model has no built-in pieces, so they are measured with Shapley values: each feature group gets its fair share of the gap between the forecast for a day and the series' typical forecast (the average over the 7 days before the test). On log(1 + units) the pieces add up exactly; on units they multiply: units + 1 = (level + 1) × (1 + same weekday) × (1 + weekday) × (1 + calendar) × (1 + promotions) × (1 + holidays). The level is in units per day; the other pieces are a % change on that day. A shared model is not refitted on a total, so a total (<b>All stores</b> or <b>All families</b>) is the sum of its series forecasts, and its pieces are the series' pieces added up in units. Fit = the test model on its own history. The weeks after the earthquake (16 Apr – 31 May 2016) and days a store was closed were left out of the training, so there the fit is only what the model would have said. Some families (produce among them) were barely recorded before June 2015; the sales features look back up to 13 weeks, so the fit starts low in the first weeks of the long view.",
+  pieces: { level: "Level", same_weekday: "Same weekday, 4–7 weeks earlier", weekday: "Weekly pattern", calendar: "Calendar", promo: "Promotions", holidays: "Holidays" },
+  html(s, c) {
+    return `
+    <div class="grid">
+      ${pieceCard("Level", "units a day the sales history points to (7, 28 and 91-day means, ending 28 days earlier)", "c-level", without(s, c, "level"))}
+      ${pieceCard("Same weekday, 4–7 weeks earlier", "% on the day from what the same weekday sold 4, 5, 6 and 7 weeks before", "c-lags", without(s, c, "same_weekday"))}
+      ${pieceCard("Weekly pattern", "% on that weekday, average over the days shown", "c-week", without(s, c, "weekday"))}
+      ${pieceCard("Calendar", "% on the day from day of month, month and payday (15th and month end)", "c-cal", without(s, c, "calendar"))}
+      ${pieceCard("Promotions", "% against the promotion level on the reference days (0% = a typical day, not no promotion)", "c-promo", without(s, c, "promo"))}
+      ${pieceCard("Holidays", `% on the day (national + ${c.store === "all" ? "each store's" : "this store's"} region and city)`, "c-hol", without(s, c, "holidays"))}
+      <div class="card"><h3>How the pieces are measured</h3><p class="sub">Shapley values over feature groups, on the test model</p>
+        <p class="note" style="margin-top:0">Reference days: ${shortRange(DATA.reference)}. For each day, every mix of the six groups is scored, with each group taken either from that day or from a reference day, and each group gets its average marginal effect. Store, family, type and cluster are the same on both, so they sit inside the level. One shared model learns how a weekday or a promotion plays out for series like this one, so the effects differ from series to series and from day to day.${total ? ` <b>A total:</b> each series' pieces are turned into units (its gap to the typical forecast shared out in proportion to the pieces) and added up, so here the pieces add: units = level × (1 + the % pieces). There is no 80% range: the series' P10s and P90s do not add up to a total's range, because their misses partly cancel.` : ""}</p></div>
+    </div>
+    ${yearAgoCard(s, c)}
+    ${total ? levelsCards(s, { sub: "Error (WAPE) of this total, measured several ways; the first row is the forecast shown above, Prophet's rows are for comparison.", cv: ["Cross-validation", "cv"], note: VOLUME }) : ""}`;
+  },
+  draw(s) {
+    const days = DATA.days, colour = css("--c-model"), band = [testBand(days.indexOf(DATA.test_start))];
+    line("c-level", days, [{ data: s.level, borderColor: colour, borderWidth: 2, label: "level" }], { dates: "weeks", fit: true, plugins: band, ticks: 5 });
+    line("c-lags", days, [{ data: s.same_weekday, borderColor: css("--warm"), borderWidth: 1.5, label: "same weekday" }], { percent: true, dates: "weeks", plugins: band, ticks: 5 });
+    line("c-week", ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+         [{ data: s.weekly, backgroundColor: s.weekly.map(v => v > 0 ? css("--warm") : css("--cool")), label: "weekday", borderRadius: 3 }], { type: "bar", percent: true, ticks: 5 });
+    line("c-cal", days, [{ data: s.calendar, borderColor: css("--warm"), borderWidth: 1.5, label: "calendar" }], { percent: true, dates: "weeks", plugins: band, ticks: 5 });
+    line("c-promo", days, [{ data: s.promo, borderColor: css("--warm"), borderWidth: 1.5, label: "promotions" }], { percent: true, dates: "weeks", plugins: band, ticks: 5 });
+    line("c-hol", days, [{ data: s.holidays, backgroundColor: css("--warm"), label: "holidays" }], { type: "bar", percent: true, dates: "weeks", plugins: band, ticks: 5 });
+  },
+};
+
+// The TFT has weights instead of pieces
+const TFT_LABEL = { store_nbr: "store", family: "family", city: "city", state: "state", store_type: "store type", cluster: "store cluster",
+  weekday: "weekday", month: "month", time_idx: "time", day_of_month: "day of month", payday: "payday", onpromotion: "items on promotion",
+  national_holiday: "national holiday", local_holiday: "local / regional holiday", event_day: "national event", work_day: "extra work day",
+  closed: "store closed", earthquake: "earthquake weeks", sales: "units sold", transactions: "store traffic (transactions)",
+  store_units: "units of the whole store", family_units: "units of the family, all stores", oil: "oil price",
+  relative_time_idx: "relative time", sales_center: "series level", sales_scale: "series spread" };
+const TFT_GROUPS = { history: "History (56 days)", ahead: "Days ahead (28 days)", fixed: "Fixed facts" };
+
+function drawWeights(s) {
+  const names = DATA.factors[group], mine = s.weights[group], all = names.map(f => DATA.overall[group][f]);
+  const order = names.map((_, i) => i).sort((a, b) => mine[b] - mine[a]);
+  chart("c-weights", { type: "bar",
+    data: { labels: order.map(i => TFT_LABEL[names[i]] || names[i]), datasets: [
+      { label: total ? "this total" : "this series", data: order.map(i => mine[i]), backgroundColor: css("--c-model"), borderRadius: 3, maxBarThickness: 12 },
+      { label: "all series", data: order.map(i => all[i]), backgroundColor: css("--overall"), borderRadius: 3, maxBarThickness: 12 }] },
+    options: { maintainAspectRatio: false, indexAxis: "y",
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => ` ${c.dataset.label}: ${pct(c.raw, 1, false)} of the weight` } } },
+      scales: { x: { beginAtZero: true, ticks: { color: css("--ink-2"), callback: v => pct(v, 0, false) }, grid: { color: css("--line") } },
+                y: { ticks: { color: css("--ink-2"), autoSkip: false, font: { size: 11 } }, grid: { display: false } } } } });
+  document.querySelectorAll("#group button").forEach(b => { b.classList.toggle("on", b.dataset.v === group); b.setAttribute("aria-pressed", b.dataset.v === group); });
+  const top = order.slice(0, 3).map(i => `${TFT_LABEL[names[i]] || names[i]} (${pct(mine[i], 0, false)})`).join(", ");
+  $("weights-note").textContent = `${TFT_GROUPS[group]}: this ${total ? "total's series lean" : "series leans"} most on ${top}.`;
+}
+
+VIEWS.tft = {
+  adds: "What the TFT adds: factor weights and attention",
+  lead: () => `<p class="sub"><b>Scored on this one test window only; not part of the year-long study.</b> A TFT has no pieces like Prophet. It shows which inputs it weighs (factor weights) and which past days it looks back at (attention), each against the average of all series. They say what the model used, not in which direction a factor moves the forecast.</p>`,
+  more: "<b>This model was scored on this one test window only; it is not part of the year-long study.</b> One Temporal Fusion Transformer (TFT) covers all 1,782 store × family series. It was trained on data before 21 Jun 2017, stopped on the 4 weeks after (validation), and tested on 19 Jul – 15 Aug. Every forecast here is made from the 56 days before it: the history in 28-day blocks, the test, and the next 4 weeks from the same model with the newest data. A TFT has no additive pieces like Prophet; it explains itself with <b>factor weights</b> (how much of its input it routes through each factor) and <b>attention</b> (which past days it looks back at). Both are shown for this series against the average over all series. A shared model is not retrained on a total, so a total (<b>All stores</b> or <b>All families</b>) is the sum of its series forecasts, and its weights are those of its series, averaged with their units sold as weights. The fit is made in 28-day blocks, each from the 56 days before it; its last 4 weeks (21 Jun – 18 Jul) are the validation month, which was not trained on. Unlike the other two models, closed days and the 2016 earthquake weeks were not removed: the network saw them with a flag, so the fit there is what it learned about them.",
+  html(s) {
+    const vs = s.versus, best = Math.min(...vs.filter(v => v != null));
+    return `
+    <div class="grid">
+      <div class="card"><h3>Factor weights of this ${total ? "total's" : "series'"} test forecast</h3>
+        <p class="sub">share of the input weight on each factor; colour = this ${total ? "total: its series' weights, averaged with their units sold as weights" : "series"}, grey = average over all series</p>
+        <div class="seg" id="group" role="group" aria-label="Kind of factor">${Object.entries(TFT_GROUPS).map(([k, v]) => `<button data-v="${k}">${v}</button>`).join("")}</div>
+        <div class="chart bars"><canvas id="c-weights" role="img" aria-label="Factor weights"></canvas></div>
+        <p class="note" id="weights-note"></p></div>
+      <div class="card"><h3>Attention: which of the 56 days before the test it looked back at</h3>
+        <p class="sub">share of attention per day; colour = this ${total ? "total (its series, weighted by units)" : "series"}, grey line = average over all series</p>
+        <div class="chart bars"><canvas id="c-att" role="img" aria-label="Attention"></canvas></div>
+        <p class="note">Peaks every 7 days mean it reads the same weekday in earlier weeks; peaks near the right mean it follows the latest weeks.</p></div>
+    </div>
+    <div class="card"><h3>Against the other models, as the TFT's own file has it</h3><p class="sub">test error (WAPE) of this ${total ? "total (each model summed over the series)" : "series"}; lowest in colour</p>
+      <div style="max-width:560px"><table><thead><tr><th></th><th class="n">TFT</th><th class="n">Prophet</th><th class="n">Weekday average</th></tr></thead>
+        <tbody><tr><th scope="row">Test error</th>${[vs[0], vs[2], vs[1]].map(v => `<td class="n${v === best ? " best" : ""}">${pct(v, 1, false)}</td>`).join("")}</tr></tbody></table></div>
+      <p class="note">Weekday average = mean of the same weekday over the 4 weeks before the test.</p></div>
+    ${total ? levelsCards(s, { cv: ["Validation", "validation"], note: VOLUME,
+        sub: "Error (WAPE) of this total, measured several ways; the first row is the forecast shown above, Prophet's rows are for comparison (test only: Prophet was cross-validated on other windows)." }) : ""}`;
+  },
+  draw(s) {
+    drawWeights(s);
+    document.querySelectorAll("#group button").forEach(btn => btn.onclick = () => { group = btn.dataset.v; drawWeights(s); });
+    const lags = s.attention.map((_, i) => i - s.attention.length);
+    chart("c-att", { type: "bar",
+      data: { labels: lags, datasets: [
+        { type: "line", label: "all series", data: DATA.overall_attention, borderColor: css("--muted"), borderWidth: 1.2, pointRadius: 0 },
+        { label: "this series", data: s.attention, backgroundColor: css("--c-model"), borderRadius: 2 }] },
+      options: { maintainAspectRatio: false, interaction: { mode: "index", intersect: false },
+        plugins: { legend: { display: false }, tooltip: { callbacks: { title: c => `${-c[0].label} days before the test`, label: c => ` ${c.dataset.label}: ${pct(c.raw, 1, false)}` } } },
+        scales: { x: { ticks: { color: css("--ink-2"), autoSkip: false, maxRotation: 0, callback: (v, i) => lags[i] % 7 === 0 ? lags[i] : "" }, grid: { display: false } },
+                  y: { beginAtZero: true, ticks: { color: css("--ink-2"), callback: v => pct(v, 1, false) }, grid: { color: css("--line") } } } } });
+  },
+};
+
+const EXTRA_CHARTS = ["c-trend", "c-week", "c-year", "c-promo", "c-hol", "c-level", "c-lags", "c-cal", "c-weights", "c-att"];
+function drawExtras() {
+  const box = $("extras"), s = DATA && DATA.series[key], [store, family] = key.split("|");
+  const c = { store, family, level: levelOf(store, family), n: DATA ? DATA.days.length : 0 };
+  EXTRA_CHARTS.forEach(id => chart(id));
+  $("adds-title").textContent = V.adds; $("lead").innerHTML = V.lead(c);
+  $("more-title").textContent = `How ${LABEL[model]} works`; $("model-more").innerHTML = V.more;
+  if (!s || !s.actual) {  // keep the height while a file loads, so the page does not jump
+    box.style.minHeight = DATA || failed[model] ? "" : Math.max(240, box.offsetHeight) + "px";
+    return void (box.innerHTML = `<p class="note">${failed[model] ? missing(model) : !DATA ? `Loading the data of ${LABEL[model]}…` : "Prophet has no model for this series, so there are no pieces to show."}</p>`);
+  }
+  box.innerHTML = V.html(s, c); box.style.minHeight = "";
+  V.draw(s, c);
+}
+
+// ---------- the page: draw, load one model, follow the picks ----------
+const missing = m => `The data of ${LABEL[m]} could not be loaded: the file <b>series_data/${m}.js</b> is missing. It must sit in the folder <b>series_data</b>, next to this page.`;
+function render() {
+  const family = key.split("|")[1];
+  total = key.split("|").includes("all");
+  address();
+  $("fresh").hidden = !DATA || !DATA.fresh.includes(family);
+  drawHead(); drawMain(); drawTable(); drawPop(); drawExtras();
+  GUIDE.update(key);
+}
+
+// The address follows the picks, so a copied address opens the same view
+function address() {
+  try { window.history.replaceState(null, "", "?model=" + model + "#" + encodeURIComponent(key).replace(/%7C/g, "|")); } catch (e) {}
+  const there = "forecast_explorer.html#" + encodeURIComponent(key).replace(/%7C/g, "|");  // the other page opens on the same series
+  $("to-year").href = $("to-year-2").href = there;
+}
+
+// Load the data file of a model, once. The page asks for a file only when its model is picked, or to compare (the pop-up or "Load all models").
+function load(m) {
+  if (loaded()[m] || loading[m]) return;
+  const tag = document.createElement("script");
+  const done = ok => { loading[m] = false; failed[m] = !ok; if (m === model) show(m); else drawTable(), drawPop(), ok && drawMain(); };
+  tag.onload = () => done(!!loaded()[m]);
+  tag.onerror = () => { tag.remove(); done(false); };
+  loading[m] = true; failed[m] = false; tag.src = "series_data/" + m + ".js"; document.head.append(tag);
+}
+
+// Show a model: same page, other numbers. The store, the family, the zoom and the scroll position stay.
+function show(m) {
+  model = m; V = VIEWS[m]; DATA = loaded()[m] || null;
+  document.documentElement.dataset.model = m;
+  BUTTONS.forEach(b => { const on = b.dataset.model === m; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; });
+  if (DATA) {
+    const keys = Object.keys(DATA.series);
+    if (!$("store").options.length) {  // the same stores and families in every model
+      const first = (a, b, order) => a === "all" ? -1 : b === "all" ? 1 : order(a, b);
+      [...new Set(keys.map(k => k.split("|")[0]))].sort((a, b) => first(a, b, (x, y) => x - y))
+        .forEach(s => $("store").add(new Option(s === "all" ? "All stores" : `Store ${s}${DATA.stores[s] ? " · " + DATA.stores[s].city : ""}`, s)));
+      [...new Set(keys.map(k => k.split("|")[1]))].sort((a, b) => first(a, b, (x, y) => x.localeCompare(y))).forEach(f => $("family").add(new Option(f === "all" ? "All families" : f, f)));
+    }
+    if (!DATA.series[key]) key = "44|PRODUCE";
+    [$("store").value, $("family").value] = key.split("|");
+  } else if (!failed[m]) load(m);
+  render();
+}
+
+function step(d) {
+  const keys = Object.keys(DATA.series);
+  key = keys[(keys.indexOf(key) + d + keys.length) % keys.length];
+  [$("store").value, $("family").value] = key.split("|");
+  render();
+}
+$("store").onchange = $("family").onchange = () => { key = $("store").value + "|" + $("family").value; render(); };
+$("prev").onclick = () => DATA && step(-1);
+$("next").onclick = () => DATA && step(1);
+BUTTONS.forEach(b => b.onclick = () => show(b.dataset.model));
+$("model").onkeydown = e => {  // left and right arrows move the switch
+  const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+  if (!d) return;
+  e.preventDefault();
+  const next = BUTTONS[(MODELS.indexOf(model) + d + MODELS.length) % MODELS.length];
+  show(next.dataset.model); next.focus();
+};
+document.querySelectorAll("#view button").forEach(b => b.onclick = () => { view = b.dataset.v === "all" ? "all" : null; drawMain(); });
+$("load-all").onclick = () => { MODELS.forEach(load); drawTable(); drawPop(); };
+window.onThemeChange = render;  // the charts take the colours of the theme
+buildTable();
+show(model);
+</script>
+</body>
+</html>

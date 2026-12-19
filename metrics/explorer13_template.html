@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Test exploration: four models over a full year</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chartjs-plugin-zoom/2.0.1/chartjs-plugin-zoom.min.js"></script>
+<style>
+/*__CSS_VARS__*/
+/*__NAV_CSS__*/
+/*__FOLD_CSS__*/
+/*__GUIDE_CSS__*/
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font)}
+/* the bottom space keeps the site's fixed LinkedIn bubble off the last content */
+main{max-width:1240px;margin:0 auto;padding:24px 16px 96px}
+.kicker{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--m-prophet);font-weight:600}
+h1{font-size:clamp(24px,3.2vw,34px);line-height:1.1;margin:4px 0 8px;letter-spacing:-.02em}
+.guide{background:var(--biz-bg);border:1px solid var(--biz);border-radius:12px;padding:8px 14px;margin:0 0 10px;font-size:14px}
+.guide h2{font-size:14px;margin:0 0 2px;color:var(--biz-ink)}
+.guide p{margin:0;color:var(--ink)}
+a{color:var(--link)}
+/* the pickers stay in view while the page scrolls (as on the page Model exploration) */
+.pick{position:sticky;top:0;z-index:40;display:flex;flex-wrap:wrap;gap:8px 10px;align-items:center;margin:0 -16px 10px;padding:8px 16px;background:var(--bg);border-bottom:1px solid var(--line)}
+.pick>button{color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px;cursor:pointer}
+select,.pick button,.seg button{font:500 14px var(--font)}
+select{max-width:100%;min-width:0;cursor:pointer;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.tag{font-size:12px;font-weight:600;color:var(--warm);border:1px solid var(--warm);border-radius:999px;padding:2px 10px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px;min-width:0;margin-bottom:12px}
+.card h3{margin:0 0 2px;font-size:15px}
+.sub{color:var(--muted);font-size:13px;margin-bottom:6px}
+.chart{position:relative;height:300px}.chart.short{height:240px}
+.seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:3px;margin:2px 0 8px;background:var(--surface);gap:2px}
+.seg button{border:0;background:transparent;color:var(--ink-2);padding:4px 10px;border-radius:9px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.lbl{font-size:12px;font-weight:600;color:var(--ink-2);margin:6px 0 3px}
+/* the three questions, one colour each, the same everywhere; --q-on is the text on a filled question colour */
+:root{--q-error:#0b0b0b;--q-yesno:#5b2a86;--q-money:#7a4a1e;--q-on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--q-error:#e6e3da;--q-yesno:#c9a3ee;--q-money:#e0b07c;--q-on:#121211}}
+:root[data-theme="dark"]{--q-error:#e6e3da;--q-yesno:#c9a3ee;--q-money:#e0b07c;--q-on:#121211}
+#stbl{min-width:560px}
+#stbl th,#stbl td{vertical-align:middle}
+#stbl th.grp{padding:0;border-bottom:0}
+#stbl th.corner{background:transparent;border-bottom:0}
+#stbl th.c,#ptbl th{color:var(--q-on)}
+.gbtn{display:grid;grid-template-columns:1fr auto;gap:0 8px;width:100%;text-align:left;font:inherit;color:var(--q-on);background:transparent;border:0;padding:6px 12px;cursor:pointer;align-items:center}
+.gbtn:hover{background:rgba(128,128,128,.18)}
+.gbtn:focus-visible{outline:2px solid var(--q-on);outline-offset:-4px}
+.gbtn .gl{font-size:11px;letter-spacing:.1em;text-transform:uppercase;opacity:.9}
+.gbtn .gq{font-size:15px;font-weight:700;grid-column:1}
+.gbtn .gh{font-size:11px;font-weight:500;opacity:.85;grid-column:1}
+.gbtn .chev{grid-column:2;grid-row:1/4;font-size:16px;transition:transform .15s}
+.gbtn[aria-expanded="true"] .chev{transform:rotate(180deg)}
+#stbl th.c{min-width:96px;font-size:12px}#stbl th.c small{display:block;font-weight:400;opacity:.85}
+#stbl td.c{min-width:96px;padding-top:4px;padding-bottom:4px}
+#stbl td.mdl{min-width:190px;position:relative;padding-left:26px}.mdl .dot{position:absolute;left:8px;top:13px;width:10px;height:10px;border-radius:50%}
+.mdl .ms{display:block;color:var(--muted);font-size:12px;line-height:1.2}
+.mlink{font-weight:600}
+/* the model names stay in view while the scores scroll sideways (not on a phone: the column is too wide there) */
+@media(min-width:601px){#stbl tr>:first-child{position:sticky;left:0;z-index:1}#stbl td.mdl,#stbl th.corner{background:var(--surface)}}
+#stbl td .big{display:block;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.25}
+#stbl td small{display:block;color:var(--muted);font-size:11px;font-weight:400;line-height:1.25}
+#stbl td.best small{color:var(--ink-2)}
+.rule1{font-size:13px;color:var(--q-yesno);margin-top:2px}
+.wins{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:baseline;font-size:13px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 16px;margin-bottom:12px}
+.wins i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 5px 0 2px}
+.wins .none{color:var(--muted)}
+/* explanation boxes: shown on hover and on keyboard focus; fixed, so the scrolling table cannot cut them off (placed by a small script) */
+.tip{font:inherit;color:inherit;background:none;border:0;border-bottom:1px dotted currentColor;padding:0;text-align:inherit;cursor:help;letter-spacing:inherit;text-transform:inherit}
+.tip:focus-visible{outline:2px solid var(--warm);outline-offset:2px;border-radius:2px}
+.pop{position:fixed;left:8px;top:8px;z-index:60;width:290px;max-width:calc(100vw - 16px);max-height:calc(100vh - 16px);overflow-y:auto;visibility:hidden;opacity:0;pointer-events:none;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:8px 12px;box-shadow:0 8px 24px -8px rgba(0,0,0,.45);font:400 13px/1.45 var(--font);letter-spacing:0;text-transform:none;text-align:left;text-decoration:none;white-space:normal}
+.pop.three{width:460px}
+.pop b{display:block;font-weight:700;margin-bottom:2px}
+.pop .k{display:block;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:8px 0 1px}
+.tip:hover>.pop,.tip:focus>.pop,.tip:focus-visible>.pop,.tip:focus-within>.pop{visibility:visible;opacity:1;pointer-events:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:#fff;background:var(--th);font-weight:600;font-size:12px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td.best{background:var(--best);font-weight:700}
+tr.test td{border-top:2px solid var(--warm)}tr.mean td{font-weight:700;background:var(--bg)}
+tr.picked td{background:var(--hover)}tr.picked td.best{background:var(--best)}
+td.na{color:var(--muted)}
+.note{color:var(--muted);font-size:13px;margin-top:6px}
+.paper h4{margin:16px 0 4px;font-size:15px}.paper p,.paper li{max-width:95ch;line-height:1.55}.paper code{font-size:.9em}
+.paper p.flash{outline:2px solid var(--warm);outline-offset:4px;border-radius:4px}
+.scroll{overflow-x:auto}
+/* the tab card */
+.tabcard{padding:0}
+.tabhead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 16px;padding:4px 18px 0;border-bottom:1px solid var(--line)}
+[role=tablist]{display:flex;gap:4px;overflow-x:auto;white-space:nowrap;max-width:100%}
+[role=tab]{border:0;background:none;cursor:pointer;padding:10px 14px;min-height:44px;font:600 15px var(--font);color:var(--ink-2);border-bottom:3px solid transparent}
+[role=tab][aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+[role=tab]:focus-visible{outline:2px solid var(--warm);outline-offset:-2px}
+.gobtn{display:inline-block;border:1px solid var(--ink);border-radius:10px;padding:7px 12px;margin:4px 0 8px;font-weight:600;font-size:14px;color:var(--ink);text-decoration:none;cursor:pointer}
+.gobtn:hover{background:var(--hover)}
+[role=tabpanel]{padding:12px 18px 16px}
+#p-score{border-left:4px solid var(--qc,var(--line));border-radius:0 0 0 14px}
+/* the names of the lines */
+.names{display:flex;gap:6px 8px;flex-wrap:wrap;align-items:center}
+.chip{display:inline-flex;gap:6px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:4px 12px;min-height:32px;font:500 13px var(--font);color:var(--ink);background:var(--surface);cursor:pointer;text-align:left}
+.chip i{width:10px;height:10px;border-radius:50%;border:2px solid var(--c);background:var(--c);flex:none}
+.chip[aria-pressed="false"]{color:var(--muted);text-decoration:line-through}.chip[aria-pressed="false"] i{background:transparent}
+/* the period view: two panels with one y-axis */
+.per{display:grid;grid-template-columns:64fr 36fr;grid-template-rows:auto 1fr;gap:0 0}
+.per .ph{font-size:12px;color:var(--ink-2);padding:0 0 4px 8px;line-height:1.3}.per .ph b{display:block;color:var(--ink);font-size:13px}
+.per .ph.fc b{color:var(--warm)}
+.per .pc{position:relative;min-width:0;min-height:0}
+#ptbl{min-width:600px}
+#ptbl td:nth-child(2){color:var(--ink-2);white-space:nowrap}
+.mline{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:8px 0;font-size:13px}
+.qpill{background:var(--qc);color:var(--q-on);border-radius:999px;padding:2px 12px;font-weight:600}
+.sphead{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:10px 16px}
+.sphead label{display:block;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:2px}
+#metric{font-weight:600;min-width:min(320px,100%);border:2px solid var(--qc);color:var(--qc)}
+#metric optgroup.q-error{color:var(--q-error)}#metric optgroup.q-yesno{color:var(--q-yesno)}#metric optgroup.q-money{color:var(--q-money)}
+#metric option{color:var(--ink)}
+.bh{font-weight:600;font-size:15px}
+.qkey{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--ink-2);margin:0 0 8px}.qkey span{display:inline-flex;gap:6px;align-items:center}.qkey i{width:12px;height:12px;display:inline-block;border-radius:2px;border:1px solid var(--line)}
+/* tab names: full above 600 pixels, short on a phone; the accessible name stays the full one */
+.tshort{display:none}
+.mcards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px;margin:6px 0 4px}
+.mcard{border:1px solid var(--line);border-top:5px solid var(--c);border-radius:12px;padding:10px 14px;font-size:13px}
+.mcard b{display:block;font-size:15px}.mcard .ms{color:var(--muted);font-size:12px;margin-top:6px}
+@media(max-width:600px){#store,#family{flex:1 1 30%;min-width:0}main{padding:16px 16px 96px}.tfull{display:none}.tshort{display:inline}.tabhead{flex-direction:column;align-items:stretch;padding:4px 12px 0}.tabhead .gobtn{align-self:flex-start}[role=tab]{padding:10px 12px}.card{padding:12px}[role=tabpanel]{padding:10px 12px 14px}.chart{height:300px}.per{grid-template-columns:58fr 42fr}}
+</style>
+</head>
+<body>
+<!--__NAV__-->
+<main>
+  <div class="kicker">Test exploration · four models over a full year</div>
+  <h1>Compare four models on one series, over a full year</h1>
+  <div class="guide kfill"><h2>What am I looking at?</h2>
+    <p>The table scores each model on the picked store and family for three questions, <b>Error</b>, <b>Yes or no</b> and <b>Money</b>: green is the best in its column, a click on a question shows all its scores, and every dotted name explains itself. Below, the tabs show sales and forecasts over 13 rolling periods and a final test (20 Jul 2016 to 15 Aug 2017), any score per period, and how the models work.</p></div>
+  <div class="pick">
+    <button id="prev" aria-label="previous series">←</button>
+    <select id="store" aria-label="store"></select>
+    <select id="family" aria-label="family"></select>
+    <button id="next" aria-label="next series">→</button>
+    <!--__GUIDE_BUTTON__-->
+    <span id="level" class="tag"></span>
+    <span id="fresh" class="tag" hidden>fresh</span>
+  </div>
+  <!--__GUIDE_LINE__-->
+  <div class="card">
+    <h3>Scores: three questions</h3><div class="sub" id="ssub"></div>
+    <div class="scroll"><table id="stbl"></table></div>
+    <div class="note" id="snote"></div>
+    <div class="rule1" id="rule1"></div>
+  </div>
+  <div class="wins" id="wins"></div>
+  <div class="card tabcard">
+    <div class="tabhead">
+      <div role="tablist" id="tabs" aria-label="Views of the picked series">
+        <button role="tab" id="t-chart" data-t="chart" aria-controls="p-chart" aria-selected="true" aria-label="Chart">Chart</button>
+        <button role="tab" id="t-score" data-t="score" aria-controls="p-score" aria-selected="false" tabindex="-1" aria-label="Score per period"><span class="tfull">Score per period</span><span class="tshort">Per period</span></button>
+        <button role="tab" id="t-about" data-t="about" aria-controls="p-about" aria-selected="false" tabindex="-1" aria-label="About the models"><span class="tfull">About the models</span><span class="tshort">Models</span></button>
+      </div>
+      <a id="to-series" class="tip gobtn" href="series_explorer.html">Look inside this series, model by model →<span class="pop three" role="tooltip"><b>Opens the page Model exploration</b><span class="k">What you get</span>The same store and product family, one model at a time: what drives its forecast, the holidays around it, and for the TFT its factor weights and where it looked back. It opens on the model you last clicked in the scores table (Prophet if none).<span class="k">Good to know</span>That page covers the final test, not the 13 periods, and it has Prophet, gradient boosting and the TFT, not the tuned gradient boosting (it opens on gradient boosting instead). A link there leads back here.</span></a>
+    </div>
+    <div role="tabpanel" id="p-chart" aria-labelledby="t-chart">
+      <div class="sub" style="margin:0"><b id="ctitle" style="color:var(--ink);font-size:15px;margin-right:8px"></b><span id="csub"></span></div>
+      <div class="lbl">Lines: click a name to show or hide it. Point at it to read what it is.</div>
+      <div class="names" id="names"></div>
+      <div class="lbl">Time: pick a period to see what the models learned from and what they forecast.</div>
+      <div class="seg" id="zoom" role="group" aria-label="zoom to one period"></div>
+      <div class="chart" id="cv-all"><canvas id="main" role="img" aria-label="Real sales as dots, the forecast of each model as a line"></canvas></div>
+      <div class="chart per" id="cv-per" hidden>
+        <div class="ph"><b>Training history: what the models learn from</b><span id="hlab"></span></div>
+        <div class="ph fc"><b id="ftitle"></b><span id="flab"></span></div>
+        <div class="pc"><canvas id="hist" role="img" aria-label="Real sales before the period, weekly means"></canvas></div>
+        <div class="pc"><canvas id="fc" role="img" aria-label="The 28 forecast days: real sales as dots, the forecast of each model as a line"></canvas></div>
+      </div>
+      <div class="note" id="cnote"></div>
+    </div>
+    <div role="tabpanel" id="p-score" aria-labelledby="t-score" hidden>
+      <div class="sphead">
+        <div><h3>Score per period</h3><div class="sub" style="margin:0">Each period is a new 28-day forecast. Green = best model of the period; the row of the period picked in the chart is shaded. Table and bars show the same score.</div></div>
+        <div><label for="metric">Score to show</label><select id="metric"></select></div>
+      </div>
+      <div class="mline"><span class="qpill" id="mgroup"></span><span id="mname"></span><span class="sub" style="margin:0" id="mdir"></span></div>
+      <div class="qkey" aria-label="Colour key of the three questions"><span><i style="background:var(--q-error)"></i>error</span><span><i style="background:var(--q-yesno)"></i>yes or no</span><span><i style="background:var(--q-money)"></i>money</span></div>
+      <div class="seg" id="showas" role="group" aria-label="Show as"><button type="button" data-v="table" aria-pressed="true">Table</button><button type="button" data-v="bars" aria-pressed="false">Bars</button></div>
+      <div id="ptbox"><div class="scroll"><table id="ptbl"></table></div></div>
+      <div id="pbbox" hidden>
+        <div class="bh">The same score as bars: <span id="bname"></span></div>
+        <div class="sub">One group per period, in the model colours of the lines; the last group is the final test. ▲ or ▼ = the bar leaves the chart, its value is written above or below the group.</div>
+        <div class="chart short"><canvas id="bars" role="img" aria-label="The picked score per period and model, as bars"></canvas></div>
+      </div>
+      <div class="note" id="pnote"></div>
+    </div>
+    <div role="tabpanel" id="p-about" aria-labelledby="t-about" hidden>
+      <h3>About the models</h3>
+      <div class="sub">Five ways to forecast the same 28 days, and one extra line. The short texts are the same as when you point at a model name; the folds below give the full method.</div>
+      <div class="mcards" id="mcards"></div>
+  <details class="fold" id="fold-fit"><summary>How they were fitted and tested <span class="hint">data, the 13 periods and the final test, each model in full</span></summary><div class="foldb paper kfill">
+    <h4>Summary</h4>
+    <p>Four models forecast daily sales over one year: Prophet with its default settings, gradient boosting with default settings, gradient boosting with tuned settings, and a neural network (the TFT, a temporal fusion transformer) with default settings. A simple weekday average is the reference. Each one forecasts 28 days ahead, 14 times. Tuned gradient boosting and the TFT are close, and the winner rule of the guide cannot separate them, so there is no single winner. The TFT is the only model that also reads store traffic, the oil price and store and family totals, and it needs hours of training. Prophet has by far the highest error, but only because its training history contains months with almost no recorded sales. When the history starts after those months, Prophet is close to gradient boosting.</p>
+    <h4>1. Data</h4>
+    <p>Daily unit sales of a grocery chain in Ecuador (the Kaggle data set "Store Sales &ndash; Time Series Forecasting", Corporaci&oacute;n Favorita): 54 stores times 33 product families, so 1,782 series. Each series also has the number of items on promotion per day. A table of public holidays (national, regional and local) and a table of store properties (city, state, type, cluster) come with the data. The data starts on 1 January 2013; the last day with sales is 15 August 2017.</p>
+    <p>Three kinds of days get special treatment, the same in every period. A day on which a store sold nothing in any family is treated as a closed day and is not used for fitting. The days of the April 2016 earthquake are not used for fitting (16 to 24 April for Prophet, 16 April to 31 May for gradient boosting, because its inputs look back several weeks). All other days stay as they are recorded, also the months with very low sales.</p>
+    <h4>2. Test design</h4>
+    <p>The year from 20 July 2016 to 18 July 2017 is cut into 13 periods of 28 days. A 14th period, 19 July to 15 August 2017, is the final test. For each period every model is fitted again, using only days before the period starts (rolling-origin evaluation). The training history is the {hist_days} days before the period (a sliding history): back to {hist0} for the first period and back to exactly {h2015} for the final test. {hist_days} days is the history length of the final test, so each of the 13 periods rehearses the final test under the same conditions. The forecast for all 28 days is made in one step, with no sales of the period known. The number of items on promotion on each of the 28 days is taken as known, as from a promotion plan. Pick a period in the tab Chart to see its history on the left and its 28 forecast days on the right.</p>
+    <p>The score is WAPE (units missed per 100 sold): the sum of absolute errors divided by the sum of sales, over all series and days of a period. Bias is the sum of forecast minus sales, divided by the sum of sales (plus means too high). The scores table also shows yes-or-no and money scores; their explanation boxes say how each one is calculated. A series counts in a period only if its store had sold for {min_history} days before the period starts.</p>
+    <h4>3. Models</h4>
+    <p id="about-p"><b>Prophet</b> (one model per series, so 1,782 fits per period). The target is log(1 + sales). The model is a sum of parts (an additive model): a trend made of straight pieces that may change slope at up to 25 points in the first 80% of the history (piecewise linear, <code>changepoint_prior_scale</code> 0.05), a weekly pattern, a yearly pattern, the holidays of the store's own city, state and country, and two extra inputs (regressors): log(1 + items on promotion) and a flag for days 1 to 4 of the month, the days after payday. Prophet adds the yearly pattern only when the history covers at least two years, which the {hist_days} days do. All settings are Prophet's defaults. The parameters are found by optimisation (the most likely values, MAP, with L-BFGS in Stan), not by sampling. The line drawn is the point forecast turned back into units (exp of the forecast minus 1, never below 0). The 10% and 90% levels come from 300 simulated futures with a fixed seed. A series with no sales in its last 56 history days gets a forecast of 0 without a fit.</p>
+    <p id="about-g"><b>Gradient boosting</b> (one model for all series together). Many small decision trees are added up, each one correcting the errors of those before (scikit-learn's <code>HistGradientBoostingRegressor</code>). The target is again log(1 + sales). The loss is the pinball loss at the 50% level, so the model learns the median. It has 21 inputs (features): store, family, store type and store cluster (as categories); day of week, day of month, month; a payday flag (the 15th and the last day of the month); national and local holiday flags; items on promotion that day and their 28-day mean; the share of zero-sales days in the last 28 known days; and eight inputs from past sales, all at least 28 days old so that they are known for the whole period: sales 28, 35, 42 and 49 days before, their mean, and the means of the last 7, 28 and 91 known days. Default settings: 300 trees, learning rate 0.1, at most 63 leaves per tree, at least 50 rows per leaf, seed 0.</p>
+    <p id="about-t"><b>Gradient boosting tuned.</b> The same model with settings chosen by a grid search of 24 combinations (learning rate 0.05 or 0.1; 300 or 600 trees; 31, 63 or 127 leaves; 20 or 50 rows per leaf). The combination with the lowest mean WAPE over the 13 periods was taken: 600 trees, learning rate 0.1, 127 leaves, 50 rows per leaf. The final test was not used for this choice.</p>
+    <p id="about-w"><b>Weekday average</b> (the reference, no model). The forecast for a weekday is the mean of the same weekday in the 4 weeks before the period, repeated for all 4 weeks. It is what a careful person could do by hand, so a model has to beat it to be worth its cost. It is also the "usual sales" of the yes-or-no scores, so it never raises an alarm itself. On the page Model exploration it has the same name.</p>
+    <p id="about-f"><b>TFT</b> (temporal fusion transformer, a neural network; one model for all series together, 1,782 series). It reads the last 56 days of a series and the known calendar of the next 28 days, and gives a low, middle and high forecast (the 10%, 50% and 90% levels) for each day. The line drawn is the middle one. Each series is divided by its own typical size (on a log scale) before the network sees it. It has three kinds of inputs. Fixed facts about the series (static, 6): store, product family, city, state, store type, store cluster. Known for the 28 days ahead (12): weekday, month, day of month, a payday flag, items on promotion, national holiday, local or regional holiday, national event, extra work day, a closed-store flag, an earthquake flag and a time index. Known only up to the day before the period (past only, 5): units sold, store traffic (transactions), the oil price, units sold by the whole store and units sold by the whole product family. In the period itself these past-only values are set to 0 and the closed flag to open, so the forecast never sees its own days. Unlike the other models, the TFT keeps the earthquake days and closed days in its history and learns them from their flags. The number of items on promotion is the recorded plan, as for the other models. Default settings, not tuned (a tuned TFT is future work): 32 hidden units, 4 attention heads, dropout 0.1, 16 hidden units per continuous input, learning rate 0.003, quantile loss at 10%, 50% and 90%, batches of 256 windows, 300 random batches per epoch, at most 12 epochs, gradient clipping 0.1, seed 0, run on the CPU with PyTorch Forecasting and Lightning. The weights are fitted on the days before the last 28 days of the history; the last 28 days steer when to stop (early stopping after 3 epochs without improvement, and the best epoch is kept). It uses the same sliding {hist_days}-day history as Prophet and gradient boosting; the older days only teach it the general patterns across all series. It was not run with the history from {h2015}, so there is no TFT version of the extra Prophet line. Training takes about 11 to 22 minutes per period on a laptop CPU, about 4 hours for the 14 periods, far longer than gradient boosting.</p>
+    <p id="about-h"><b>Prophet without the early near-empty months</b> (the extra line, shown when the page opens; the Prophet line with the sliding history is switched off then). The same Prophet model, fitted again for each of the 13 periods in the same way, with default settings and one change: the history never starts before {h2015}. So it grows from {h2015_days} days in the first period to {hist_days} days in the final test (an expanding history), and the two Prophet lines are the same forecast in the final test. A side effect: Prophet's two-year rule leaves the yearly pattern out until the history is two years long, which is the case only in the last of the 13 periods and in the final test. With this line switched on, the chart marks {h2015} in the training history of a picked period.</p>
+  </div></details>
+  <details class="fold"><summary>Results in full <span class="hint">every model: mean, middle period, worst period, periods won, final test</span></summary><div class="foldb paper kfill">
+    <!--__MODEL_RESULTS__-->
+    <p class="note">All series together, WAPE. "Periods won" compares the four ranked models only (not the weekday average or the extra Prophet line). The table is computed from the same forecasts as the chart each time the page is built.</p>
+    <p>Tuned gradient boosting has the lowest mean error among the four, and the TFT and default gradient boosting are close to it. The guide's winner rule cannot separate tuned gradient boosting from the TFT, although the TFT was not tuned at all; see the table for the exact scores. Prophet with the sliding history is far behind: a few periods are so bad that its mean says little, and even its middle period is worse than both gradient boosting models and worse than the weekday average, which uses no model at all. In the final test, whose history starts on {h2015}, Prophet is level with the gradient boosting models: slightly ahead of the default one and behind the tuned one.</p>
+    <p>Both gradient boosting models and Prophet without the early near-empty months have their worst period at Christmas (the period from 7 December 2016), with about twice their usual error.</p>
+  </div></details>
+  <details class="fold"><summary>Why Prophet breaks with the sliding history <span class="hint">the months with almost no recorded sales</span></summary><div class="foldb paper kfill">
+    <p>For the early periods, {hist_days} days reach back to June 2014. In 2014 and early 2015 the data has months in which whole families show almost no sales in every store: fresh produce shows about 7,000 units in such a month against about 3.4 million in a normal one, and the full level returns from one day to the next on {h2015}. On the log scale this is a very large step. Prophet's trend has to follow the step with its straight pieces, and the last piece is then extended into the forecast (trend extrapolation). When the last piece still points steeply up, the forecast, turned back from logs, is many times too high. <!--__PRODUCE__--> The near-empty months lie inside the history of the early periods (almost a full year of them in the first period) and fade out by 28 days per period, which is why Prophet is worst in the first period and fine in the final test. Pick P1 in the tab Chart with Prophet's family to see the step in the history.</p>
+    <p>All four models are fitted on the same {hist_days} days and all of them see these months in the early periods; only Prophet breaks. Gradient boosting does not have a trend that it extends: its forecast rests mostly on the sales of the last 28 to 91 known days, so old low months cost it little. The TFT reads only the last 56 days of a series when it forecasts. The weekday average uses only the last 4 weeks.</p>
+  </div></details>
+  <details class="fold"><summary>Limits <span class="hint">what these numbers do not prove, the TFT included</span></summary><div class="foldb paper kfill">
+    <ul>
+      <li>The data cannot tell whether the near-empty months are sales that were not recorded or real low demand. They were left as they are, and both history designs are shown.</li>
+      <li>The two Prophet lines differ in more than the first day of the history: the history length differs, and in 12 of the 13 periods the yearly pattern is missing from the extra line.</li>
+      <li>The tuned settings were chosen on the same 13 periods they are scored on, so part of that model's lead is expected. Only the final test is free of this, and it is one period.</li>
+      <li>The final test was looked at in the first version of this study, where the default settings come from. Treat all scores as development backtests.</li>
+      <li>The TFT ran with default settings and one seed (0). Its result changes a little with the seed, so a small gap to another model may be chance. A tuned TFT is future work.</li>
+      <li>The TFT was not run with the history from {h2015}, so the extra line exists for Prophet only. Its 80% range is too narrow: in the report it holds the real value less often than 80% of the time (74.0% over the 13 periods). It also costs hours of training, and it is only partly readable (the factor weights and the attention).</li>
+      <li>The yes-or-no and money scores rest on a surge line of {surge_pct}% set by hand and on assumed prices (€{gain} per caught surge, €{cost} per false alarm); another line or other prices change them.</li>
+      <li>WAPE over all series is dominated by the big sellers. A model can score well here and still be poor on small series; pick a single store and family above to check.</li>
+    </ul>
+  </div></details>
+  <details class="fold"><summary>For data scientists <span class="hint">formulas, the young-store rule, the two training histories, the two bases of the scores</span></summary><div class="foldb kfill">
+    <p><b>WAPE</b> (weighted absolute percentage error) is the sum of absolute errors divided by the sum of actual sales, per 28-day period: &Sigma;|forecast &minus; sales| / &Sigma;sales. For a total (All stores or All families) it is computed over the member series together, not as an average of their scores, so big series count more. A period with no sales shows a dash. Every other score's formula is in its explanation box.</p>
+    <p><b>Two bases of the scores.</b> In the scores table, WAPE is the plain mean of the 13 period scores (each period weighs the same). Every other share adds up all series-days of the 13 periods first and divides once (a period with more sales weighs more), and counts and euros are sums over the 13 periods. The summary row of the tab "Score per period" uses the same base, so it equals the scores table; the final test is always kept apart. For a total, the per-period scores come from sums packed at build time and equal <code>metrics.json</code>. For a single series the page adds up its daily values, which are rounded to 0.1 unit, so a period score can differ in the last digit.</p>
+    <p><b>Young-store rule.</b> A series counts in a period only if its store had sold for at least {min_history} days before the cutoff (this removes store 52 from the first 12 periods). The same rule is applied to every model, and it is the rule behind the published scores. Series that do not count in a period are drawn, but not scored ("not scored"), and are left out of totals.</p>
+    <p><b>Lines.</b> Every line has a name above the chart; a click, Enter or Space on the name shows or hides the line, and a hidden line stays hidden when you pick another series or period. The model lines are the p50 forecast (the median), not a mean. The extra Prophet line starts hidden. Hiding a line does not change the scores; the extra Prophet line adds its own row and column to the tables while it is shown.</p>
+    <p><b>Two training histories.</b> The four models use a sliding {hist_days}-day history before each cutoff ({hist0} to 19 July 2016 for the first period). The extra Prophet line uses an expanding history that starts on {h2015} (and never goes further back), so the earliest months of near-zero sales do not enter the fit. The tuned gradient boosting settings were chosen on the sliding history.</p>
+    <p><b>The training history in the chart.</b> A picked period shows on the left the {hist_days} days before its first day, as weekly means of recorded sales (units per day; up to 19 July 2016 from <code>train.csv</code>, after that from the actual sales of the earlier periods; the week of 18 July 2016 has 2 days). The models' fits over the history are not stored for the 13 periods, so only real sales are drawn there. Days a model leaves out of fitting (closed days, the April 2016 earthquake) are drawn as recorded and not marked. For a store that opened inside the window the history starts at its first week with sales, and the chart says so.</p>
+  </div></details>
+    </div>
+  </div>
+</main>
+<!--__GUIDE_POP__-->
+<script>/*__GUIDE_JS__*/</script>
+<script>
+/*__DATA__*/
+const COL = /*__COLOURS__*/;
+const K = DATA.K;
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const keys = Object.keys(DATA.series);
+const stores = [...new Set(keys.map(k => k.split("|")[0]))].sort((a, b) => a === "all" ? -1 : b === "all" ? 1 : a - b);
+const families = [...new Set(keys.map(k => k.split("|")[1]))].sort((a, b) => a === "all" ? -1 : b === "all" ? 1 : a.localeCompare(b));
+stores.forEach(s => $("store").add(new Option(s === "all" ? "All stores" : "Store " + s, s)));
+families.forEach(f => $("family").add(new Option(f === "all" ? "All families" : f, f)));
+const FRESH = ["PRODUCE", "BREAD/BAKERY", "DAIRY", "MEATS", "POULTRY", "SEAFOOD", "EGGS", "DELI", "PREPARED FOODS"];
+// the series comes from #store|family (e.g. #all|PRODUCE), the same address form as the page Model exploration
+const asked = decodeURIComponent(location.hash.slice(1));
+[$("store").value, $("family").value] = (DATA.series[asked] ? asked : "44|PRODUCE").split("|");
+const NP = DATA.cutoffs.length;           // 14: 13 periods + the final test
+
+// ---- dates (UTC, so a change of summer time cannot shift a day) ----
+const DAY = 864e5, MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
+  MONL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const ut = d => Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10));
+const dt = t => new Date(t);
+const fmtL = t => dt(t).getUTCDate() + " " + MON[dt(t).getUTCMonth()] + " " + dt(t).getUTCFullYear();
+const fmtS = t => dt(t).getUTCDate() + " " + MON[dt(t).getUTCMonth()];
+const span = (a, b) => (dt(a).getUTCFullYear() === dt(b).getUTCFullYear() ? fmtS(a) : fmtL(a)) + " to " + fmtL(b);
+const periodName = i => i < 13 ? "Period " + (i + 1) : "Final test";
+const pShort = i => i < 13 ? "P" + (i + 1) : "Final test";
+const range = i => fmtS(ut(DATA.dates[i * 28])) + " – " + fmtL(ut(DATA.dates[i * 28 + 27]));
+const short = d => fmtS(ut(d)), longDate = d => new Date(ut(d)).toLocaleDateString("en-GB", {timeZone: "UTC", weekday: "short", day: "numeric", month: "short", year: "numeric"});
+
+// ---- the constants of the calculation, as the texts name them (one source: DATA.K, packed from explorer13.py) ----
+const KT = {surge_pct: Math.round((K.surge - 1) * 100), min_level: K.min_level, gain: K.gain, cost: K.cost, hist_days: K.hist_days, min_history: K.min_history,
+  h2015: dt(ut(K.h2015)).getUTCDate() + " " + MONL[dt(ut(K.h2015)).getUTCMonth()] + " " + K.h2015.slice(0, 4),
+  hist0: dt(ut(K.hist0)).getUTCDate() + " " + MONL[dt(ut(K.hist0)).getUTCMonth()] + " " + K.hist0.slice(0, 4),
+  h2015_days: (ut(DATA.cutoffs[0]) - ut(K.h2015)) / DAY, fresh: FRESH.map(f => f.toLowerCase()).join(", ")};
+const fill = t => t.replace(/\{(\w+)\}/g, (m, k) => k in KT ? KT[k] : m);
+document.querySelectorAll(".kfill").forEach(e => e.innerHTML = fill(e.innerHTML));
+
+// ---- one list of lines: the names row, the chart, the table columns and the bar colours all come from it ----
+const LINES = [
+  {k: "a", name: "Real sales", sales: true},
+  {k: "t", name: "Gradient boosting tuned", short: "GB tuned", col: COL["GB tuned"]},  // short: narrow table heads only
+  {k: "f", name: "TFT", col: COL["TFT"]},
+  {k: "g", name: "Gradient boosting", col: COL["Gradient boosting"]},
+  {k: "p", name: "Prophet", col: COL["Prophet"], start: false},  // breaks on the early near-empty months: off at start
+  {k: "w", name: "Weekday average", col: COL["Weekday mean"], ref: true},  // the simple reference: never ranked
+  {k: "h", name: "Prophet without the early near-empty months", col: "#d4880f", extra: true},  // other training history: never ranked
+];
+const MODELS = LINES.filter(l => !l.sales);
+const RANKED = MODELS.filter(m => !m.ref && !m.extra).map(m => m.k);
+const off = Object.fromEntries(LINES.map(l => [l.k, l.start === false]));  // hidden lines; kept across series and periods
+const lineCol = l => l.sales ? css("--ink") : l.col;
+const glossKey = k => k === "a" ? "l_a" : "m_" + k;
+const tableModels = () => MODELS.filter(m => !m.extra || !off[m.k]);  // the extra line gets a row and a column while it is shown
+const SERIES_MODEL = {p: "prophet", g: "gradient-boosting", t: "gradient-boosting", f: "tft"};  // the page Model exploration has no tuned gradient boosting
+let curTitle = "", zoom = -1, tab = "chart", showAs = "table", metric = "wape", lastModel = null, cur, curKey;
+const charts = {};
+const kill = n => { if (charts[n]) { charts[n].destroy(); delete charts[n]; } };
+
+// ---- the explanation of every score: name, short label, question, format, direction, what it is, how it is calculated, uses the surge line ----
+// GLOSS-START
+const GLOSS = {
+  "wape": {"name": "WAPE (weighted absolute percentage error)", "short": "WAPE", "label": "Units missed per 100 sold", "q": "error", "fmt": "pct", "dir": "lower", "rank": true, "rule": false,
+    "what": "Add up every miss, too high or too low, and divide by everything sold. 15% means the forecast was off by 15 units for every 100 sold.",
+    "calc": "Per period: the sum of |forecast − sales| over all series and days that count, divided by the sum of sales. For a total (all stores or all families) the member series are added up first, so big series weigh more. The scores table and the summary row show the mean of the 13 period scores, each period weighing the same; the final test is kept apart."},
+  "bias": {"name": "Bias", "short": "Bias", "label": "Leans high or low", "q": "error", "fmt": "sgn", "dir": "zero", "rank": true, "rule": false,
+    "what": "Plus means too high on balance, which ends as waste. Minus means too low, which ends as empty shelves.",
+    "calc": "The sum of (forecast − sales) divided by the sum of sales, over all series-days of the 13 periods together (in a period row: that period). Misses in both directions cancel out, so a model can have a small bias and a large WAPE."},
+  "mae": {"name": "MAE (mean absolute error)", "short": "MAE", "label": "Average miss, in units", "q": "error", "fmt": "d1", "dir": "lower", "rank": true, "rule": false,
+    "what": "The average size of a miss, in units per series and day, too high or too low. It grows with the size of the series, so compare it only between models on the same selection.",
+    "calc": "The sum of |forecast − sales| divided by the number of series-days, over the 13 periods together. For a total every member series counts with its own days, so it is the miss of an average series on an average day, not the miss of the total."},
+  "rmse": {"name": "RMSE (root mean squared error)", "short": "RMSE", "label": "Miss that punishes big errors", "q": "error", "fmt": "d1", "dir": "lower", "rank": true, "rule": false,
+    "what": "Like the average miss in units, but big misses count much more than small ones. A model with a few huge misses looks worse here than in the average miss.",
+    "calc": "Square every miss (forecast − sales) of every series-day, take the mean over the 13 periods together, then the square root. For a total, as for MAE, the member series-days are pooled."},
+  "mape": {"name": "MAPE (mean absolute percentage error)", "short": "MAPE", "label": "Average miss in percent", "q": "error", "fmt": "pct", "dir": "lower", "rank": true, "rule": false,
+    "what": "Each miss as a percentage of that day's sales, then averaged. Small sellers push it up, so read it next to WAPE.",
+    "calc": "For every series-day with sales above 0: |forecast − sales| ÷ sales; then the plain mean of these shares over the 13 periods together. Days with no sales are left out, because a share of zero sales cannot be computed. A day selling 2 units weighs as much as a day selling 2,000."},
+  "rmsle": {"name": "RMSLE (root mean squared log error)", "short": "RMSLE", "label": "Miss on a ratio scale", "q": "error", "fmt": "d3", "dir": "lower", "rank": true, "rule": false,
+    "what": "It compares forecast and sales as ratios, so being off by half counts about the same for a small and a big series.",
+    "calc": "For every series-day: ln(1 + forecast) − ln(1 + sales), squared; the mean over the 13 periods together, then the square root. The 1 + keeps days with zero sales in."},
+  "r2": {"name": "R² (R squared)", "short": "R²", "label": "Ups and downs explained", "q": "error", "fmt": "r2", "dir": "higher", "rank": true, "rule": false,
+    "what": "How much of the ups and downs of the sales the forecast explains. 1 is perfect, 0 is no better than a flat average, below 0 is worse.",
+    "calc": "1 − (sum of (forecast − sales)²) ÷ (sum of (sales − mean sales)²), over all series-days of the 13 periods together; the mean sales is taken over the same series-days. For a total the gaps between big and small series count as ups and downs too, which makes R² high there."},
+  "coverage": {"name": "Coverage of the P10 to P90 range", "short": "Range hit", "label": "Sales inside the range", "q": "error", "fmt": "pct", "dir": "target", "rank": false, "rule": false,
+    "what": "Besides its line, a model gives a low (P10) and a high (P90) value that should hold real sales on 80 of 100 days. More than 80 means the range is too wide, less means too narrow.",
+    "calc": "The number of series-days with sales above 0 where P10 ≤ sales ≤ P90 (edges included), divided by the number of series-days with sales above 0, over the 13 periods together. Days without sales are left out. The weekday average and the extra Prophet line have no range. No model is marked, because 80% is the target, not the more the better."},
+  "recall": {"name": "Recall", "short": "Recall", "label": "Surges caught", "q": "yesno", "fmt": "pct", "dir": "higher", "rank": true, "rule": true,
+    "what": "Out of 100 real sales surges, how many got an alarm. Read it next to the alarms that were right: a model that raises many alarms catches more.",
+    "calc": "Caught surges ÷ all surges, counted on the scored days of the 13 periods together. A caught surge is a day that is both a surge and an alarm."},
+  "precision": {"name": "Precision", "short": "Precision", "label": "Alarms that were right", "q": "yesno", "fmt": "pct", "dir": "higher", "rank": true, "rule": true,
+    "what": "Out of 100 alarms, how many were followed by a real surge. Low means many false alarms.",
+    "calc": "Caught surges ÷ all alarms, on the scored days of the 13 periods together. With no alarm at all there is nothing to score, and a dash is shown."},
+  "accuracy": {"name": "Accuracy", "short": "Accuracy", "label": "Right calls, yes and no", "q": "yesno", "fmt": "pct", "dir": "higher", "rank": true, "rule": true,
+    "what": "The share of scored days where the call, alarm or no alarm, was right. Most days are no surge, so a model that never raises an alarm already scores high; read it next to surges caught.",
+    "calc": "(Caught surges + days with neither a surge nor an alarm) ÷ all scored days, over the 13 periods together."},
+  "f1": {"name": "F1 score", "short": "F1", "label": "Caught and right in one number", "q": "yesno", "fmt": "d3", "dir": "higher", "rank": true, "rule": true,
+    "what": "One number that mixes surges caught and alarms that were right. It treats a false alarm and a missed surge as equally bad; 1 is best.",
+    "calc": "2 × caught surges ÷ (alarms + surges), which is the same as 2 × precision × recall ÷ (precision + recall), over the 13 periods together."},
+  "alarms": {"name": "Alarms raised", "short": "Alarms", "label": "Alarms raised", "q": "yesno", "fmt": "int", "dir": "none", "rank": false, "rule": true,
+    "what": "How many scored days the model said a surge was coming. More alarms can catch more surges, but also bring more false ones.",
+    "calc": "The number of scored days on which the forecast is at least {surge_pct}% above usual sales, summed over the 13 periods. The weekday average is usual sales itself, so it raises none."},
+  "caught": {"name": "Surges caught (number)", "short": "Caught", "label": "Surges caught, number", "q": "yesno", "fmt": "int", "dir": "none", "rank": false, "rule": true,
+    "what": "How many real surges got an alarm.",
+    "calc": "The number of scored days that are both a surge and an alarm, summed over the 13 periods."},
+  "net": {"name": "Net gain against never acting", "short": "Net gain", "label": "Gain against never acting", "q": "money", "fmt": "eur", "dir": "higher", "rank": true, "rule": true,
+    "what": "What acting on every alarm would have earned, compared with never acting: a caught surge earns money, a false alarm costs money.",
+    "calc": "€{gain} × caught surges − €{cost} × false alarms (alarms − caught surges), summed over the 13 periods. Assumptions: acting on a real surge earns €{gain} after the cost of acting; acting on a false alarm loses €{cost}; a missed surge and a quiet day count as €0, the same as never acting. Both prices are assumed, not measured; the guide also tries other prices for a false alarm."},
+  "gain": {"name": "Gain from caught surges", "short": "From caught", "label": "Gain from caught surges", "q": "money", "fmt": "eur", "dir": "none", "rank": false, "rule": true,
+    "what": "The money from caught surges alone, before the false alarms are paid for.",
+    "calc": "€{gain} × caught surges, summed over the 13 periods. The price is assumed, not measured."},
+  "cost": {"name": "Cost of false alarms", "short": "False alarms", "label": "Cost of false alarms", "q": "money", "fmt": "eur", "dir": "lower", "rank": false, "rule": true,
+    "what": "The money lost on alarms with no real surge behind them.",
+    "calc": "€{cost} × (alarms − caught surges), summed over the 13 periods. The price is assumed, not measured."},
+  "fresh_over": {"name": "Fresh waste", "short": "Fresh waste", "label": "Fresh waste", "q": "money", "fmt": "pct", "dir": "lower", "rank": true, "rule": false,
+    "what": "Fresh food forecast above real sales, per 100 fresh units sold. Too high a forecast ends in the bin.",
+    "calc": "On the fresh families only ({fresh}): the sum of (forecast − sales) on the series-days where the forecast was higher, divided by all fresh sales, over the 13 periods together. Assumptions: the store orders exactly the forecast, and every unsold fresh unit is thrown away the same day, with no stock carried to the next day."},
+  "fresh_short": {"name": "Fresh shortage", "short": "Fresh short", "label": "Fresh shortage", "q": "money", "fmt": "pct", "dir": "lower", "rank": true, "rule": false,
+    "what": "Fresh food forecast below real sales, per 100 fresh units sold. Too low a forecast ends as empty shelves.",
+    "calc": "On the fresh families only: the sum of (sales − forecast) on the series-days where the forecast was lower, divided by all fresh sales, over the 13 periods together. Assumption: the store orders exactly the forecast, so every unit short is a lost sale; recorded sales stand for the demand, so a shelf that was already empty is not seen."},
+  "l_a": {"name": "Real sales", "label": "Real sales", "what": "What the shops really sold, added up per day for the picked store and family. In a picked period, the training history on the left shows it as weekly means."},
+  "m_p": {"name": "Prophet", "label": "Prophet", "what": "One Prophet model per series, with its default settings. It adds up a trend, a weekly pattern, a yearly pattern, holidays and the items on promotion, and it breaks when the history has months with almost no sales. Switched off when the page opens; click its name to show it."},
+  "m_g": {"name": "Gradient boosting", "label": "Gradient boosting", "what": "One model for all series together, with default settings. Many small decision trees are added up, each correcting the errors of those before. It reads the calendar, promotions and sales at least 28 days old."},
+  "m_t": {"name": "Gradient boosting tuned", "label": "Gradient boosting tuned", "what": "The same gradient boosting, with settings chosen by a grid search of 24 combinations. The one with the lowest mean WAPE over the 13 periods was taken; the final test was not used for the choice."},
+  "m_f": {"name": "TFT (temporal fusion transformer)", "label": "TFT", "what": "A neural network, one model for all series together, with default settings and not tuned. It reads the last 56 days and the known calendar of the next 28 days; the line is its middle forecast. It also reads store traffic and the oil price, and needs hours of training."},
+  "m_w": {"name": "Weekday average", "label": "Weekday average", "what": "The reference, no model: the mean of the same weekday in the 4 weeks before the period, repeated for all 4 weeks. A model has to beat it to be worth its cost; it is never ranked and never wins."},
+  "m_h": {"name": "Prophet without the early near-empty months", "label": "Prophet without the early near-empty months", "what": "The same Prophet, but its history never starts before {h2015} ({h2015_days} days in the first period, {hist_days} in the final test), so the months with almost no recorded sales do not enter the fit. An extra line, not ranked, shown when the page opens."}
+};
+// GLOSS-END
+// GROUPS-START
+const GROUPS = [
+  {"id": "error", "label": "1 · Error", "question": "How close?", "head": ["wape", "bias"], "all": ["wape", "bias", "mae", "rmse", "mape", "rmsle", "r2", "coverage"]},
+  {"id": "yesno", "label": "2 · Yes or no", "question": "Warns before a surge?", "head": ["recall", "precision"], "all": ["recall", "precision", "accuracy", "f1", "alarms", "caught"]},
+  {"id": "money", "label": "3 · Money", "question": "What it earns", "head": ["net"], "all": ["net", "gain", "cost", "fresh_over", "fresh_short"]}
+];
+// GROUPS-END
+// RULE-START
+const RULE = "Usual sales = the mean of the same weekday over the 4 weeks before the period, per series. A surge (the truth) = real sales at least {surge_pct}% above usual. An alarm (the model's answer) = its forecast at least {surge_pct}% above usual. Only busy series-days are scored: the series sold {min_level} or more units a day on average over the 28 days before the period, and its usual sales are above 0. {count} The {surge_pct}% line is set by hand, not learned from the data; another line would change these scores.";
+// RULE-END
+const OPEN = new Set();  // the open groups survive every redraw
+const D = (x, y) => x == null || !y ? null : x / y;
+const num = v => Math.round(v).toLocaleString("en-GB");
+const pct = v => v == null ? "–" : (v * 100).toFixed(1) + "%";
+const eur = v => (v < 0 ? "−" : "") + "€" + Math.abs(Math.round(v)).toLocaleString("en-GB");
+const sgn = v => (v < 0 ? "−" : "+") + (Math.abs(v) * 100).toFixed(1) + "%";
+const FMT = {pct, sgn, eur, int: num, d1: v => v.toFixed(1), d3: v => v.toFixed(3), r2: v => v.toFixed(3).replace("-", "−")};
+const fmtOf = id => FMT[GLOSS[id].fmt];
+const DIR = {lower: "Lower is better.", higher: "Higher is better.", zero: "Closest to zero is best.", target: "Closest to 80% is right; no model is marked.", none: "A count; no model is marked."};
+const biasWord = v => { const a = Math.abs(v); return a < .01 ? "almost level" : (a < .05 ? "a little" : a < .15 ? "too" : "far too") + (v > 0 ? " high" : " low"); };
+const QNAME = {error: "1 · Error", yesno: "2 · Yes or no", money: "3 · Money"};
+
+// the rule of the yes-or-no scores, filled with the constants and the surges of the shown selection
+function ruleCount(s) {
+  const b = s.q[0];
+  return b.sr === 0 ? `This view sells under ${K.min_level} units a day, so none of its days is scored.`
+    : `In this view, ${num(b.su)} of ${num(b.sr)} scored days in the 13 periods were surges, about ${Math.round(100 * b.su / b.sr)} in 100.`;
+}
+const ruleText = s => fill(RULE).replace("{count}", ruleCount(s));
+// one box for every score, in every place: what it is, how it is calculated, and the rule for scores that use the surge line
+function pop(id) {
+  const g = GLOSS[id];
+  if (!g.calc) return `<span class="pop" role="tooltip"><b>${g.name}</b>${fill(g.what)}</span>`;
+  return `<span class="pop three" role="tooltip"><b>${g.name}</b><span class="k">What it is</span>${fill(g.what)} ${DIR[g.dir]}<span class="k">How it is calculated</span>${fill(g.calc)}` +
+    (g.rule ? `<span class="k">The yes-or-no rule</span>${ruleText(cur)}` : "") + "</span>";
+}
+const tip = (id, t, cls = "", data = "") => `<button type="button" class="tip ${cls}"${data}>${t}${pop(id)}</button>`;
+const MSUB = {p: "one model per series", g: "one model for all series, default settings", t: "one model for all series, settings searched", f: "neural network, default settings", w: "reference, no model", h: "other training history, not ranked"};
+
+// ---- scores: one function turns a block of sums into every score; b = block, a = [e, ae, se, ape, sle, fl, hit, cov, fo, fs] of one model ----
+const CALC = {
+  wape: (b, a) => D(a[1], b.y),
+  bias: (b, a) => D(a[0], b.y),
+  mae: (b, a) => D(a[1], b.n),
+  rmse: (b, a) => b.n ? Math.sqrt(a[2] / b.n) : null,
+  mape: (b, a) => D(a[3], b.ns),
+  rmsle: (b, a) => b.n ? Math.sqrt(a[4] / b.n) : null,
+  r2: (b, a) => { const d = b.y2 - b.y * b.y / b.n; return b.n && d > 0 ? 1 - a[2] / d : null; },
+  coverage: (b, a) => a[7] == null ? null : D(a[7], b.ns),
+  recall: (b, a) => a[6] == null ? null : D(a[6], b.su),
+  precision: (b, a) => D(a[6], a[5]),
+  accuracy: (b, a) => a[5] == null ? null : D(b.sr - a[5] - b.su + 2 * a[6], b.sr),
+  f1: (b, a) => a[5] == null ? null : D(2 * a[6], a[5] + b.su),
+  alarms: (b, a) => a[5],
+  caught: (b, a) => a[6],
+  net: (b, a) => a[6] == null ? null : K.gain * a[6] - K.cost * (a[5] - a[6]),
+  gain: (b, a) => a[6] == null ? null : K.gain * a[6],
+  cost: (b, a) => a[5] == null ? null : K.cost * (a[5] - a[6]),
+  fresh_over: (b, a) => D(a[8], b.fy),
+  fresh_short: (b, a) => D(a[9], b.fy),
+};
+const GATE = id => GLOSS[id].rule;  // scores of the surge line: a series under the minimum level has no scored day
+// a number, null (a dash) or "na" (not scored)
+function blockScore(id, b, k) { return GATE(id) && b.sr === 0 ? "na" : CALC[id](b, b.m[k]); }
+// the block of one period: packed for totals (exact, equal to metrics.json), added up from the daily values for one series
+const PB = {};
+function pblock(s, i) {
+  if (s.qp) return s.qp[i];
+  if (i === 13) return s.q[1];
+  const x = s.x[i]; if (!x) return null;
+  const c = PB[curKey] || (PB[curKey] = []);
+  if (c[i]) return c[i];
+  const fresh = FRESH.includes(curKey.split("|")[1]), [mask, cov] = x;
+  const b = {n: 0, ns: 0, y: 0, y2: 0, sr: 0, su: 0, fy: 0, m: {}};
+  MODELS.forEach(m => b.m[m.k] = [0, 0, 0, 0, 0, m.k === "w" ? null : 0, m.k === "w" ? null : 0, m.k in cov ? cov[m.k] : null, 0, 0]);
+  for (let j = 0; j < 28; j++) {
+    const d = i * 28 + j, y = s.a[d], w = s.w[d]; if (y == null) continue;
+    const busy = (mask >> j) & 1, surge = busy && y >= K.surge * w;
+    b.n++; if (y > 0) b.ns++; b.y += y; b.y2 += y * y; if (busy) b.sr++; if (surge) b.su++; if (fresh) b.fy += y;
+    MODELS.forEach(m => {
+      const f = s[m.k][d], a = b.m[m.k], e = f - y;
+      a[0] += e; a[1] += Math.abs(e); a[2] += e * e; if (y > 0) a[3] += Math.abs(e) / y; a[4] += (Math.log1p(f) - Math.log1p(y)) ** 2;
+      if (m.k !== "w" && busy && f >= K.surge * w) { a[5]++; if (surge) a[6]++; }
+      if (fresh) { a[8] += Math.max(e, 0); a[9] += Math.max(-e, 0); }
+    });
+  }
+  return c[i] = b;
+}
+function pscore(id, s, k, i) { const b = pblock(s, i); return b ? blockScore(id, b, k) : "nc"; }  // "nc": the series does not count in this period
+function meanOf(a) { const v = a.filter(x => typeof x === "number"); return v.length ? v.reduce((x, y) => x + y, 0) / v.length : null; }
+// the base of the scores table and of the summary row: WAPE = mean of the 13 period scores, the rest = the 13 periods together
+// the guide "Find a series" colours its map by the 13-period mean WAPE of the model picked in "Colour by" (null = no error)
+window.GUIDE_ERR = (key, k) => summ("wape", DATA.series[key], k);
+function summ(id, s, k) { return id === "wape" ? s.wm ? s.wm[k] : meanOf(Array.from({length: 13}, (_, i) => pscore("wape", s, k, i))) : blockScore(id, s.q[0], k); }
+const BASE = id => id === "wape" ? "Mean, 13 periods" : ["eur", "int"].includes(GLOSS[id].fmt) ? "Sum, 13 periods" : "13 periods together";
+// the best ranked model, or null when the score has no rule, no value or a tie
+function pick(id, v, ks) {
+  const g = GLOSS[id], x = ks.filter(k => typeof v[k] === "number"); if (!g.rank || !x.length || x.every(k => Math.abs(v[k] - v[x[0]]) < 1e-12)) return null;
+  const f = k => g.dir === "zero" ? Math.abs(v[k]) : g.dir === "lower" ? v[k] : -v[k];
+  return x.reduce((a, c) => f(c) < f(a) ? c : a);
+}
+// the small line under a head score
+const SUB = {
+  wape: (s, k) => { const t = pscore("wape", s, k, 13); return typeof t === "number" ? "final test " + pct(t) : ""; },
+  bias: (s, k, v) => typeof v === "number" ? biasWord(v) : "",
+  recall: (s, k, v) => { const a = s.q[0].m[k]; return k === "w" ? "raises no alarm" : v == null ? "no surges" : `${num(a[6])} of ${num(s.q[0].su)} surges`; },
+  precision: (s, k, v) => { const a = s.q[0].m[k]; return k === "w" ? "" : v == null ? "no alarms" : `${num(a[6])} of ${num(a[5])} alarms`; },
+  net: (s, k) => { const t = pscore("net", s, k, 13); return typeof t === "number" ? "final test " + eur(t) : ""; },
+};
+
+function scores(s) {
+  const ms = tableModels();
+  const cols = GROUPS.map(g => ({g, ids: OPEN.has(g.id) ? g.all : g.head}));
+  const V = {}; cols.forEach(c => c.ids.forEach(id => V[id] = Object.fromEntries(ms.map(m => [m.k, summ(id, s, m.k)]))));
+  let h = "<tr><th class=\"corner\"></th>" + cols.map(({g, ids}) => `<th colspan="${ids.length}" class="grp" style="background:var(--q-${g.id})"><button type="button" class="gbtn" data-g="${g.id}" aria-expanded="${OPEN.has(g.id)}"><span class="gl">${g.label}</span><span class="gq">${g.question}</span><span class="gh">${OPEN.has(g.id) ? "show less" : "show all " + g.all.length + " scores"}</span><span class="chev" aria-hidden="true">▾</span></button></th>`).join("") + "</tr>";
+  h += "<tr><th>Model</th>" + cols.map(({g, ids}) => ids.map(id => `<th class="n c" style="background:var(--q-${g.id})">${tip(id, GLOSS[id].label)}${GLOSS[id].dir === "target" ? "<small>target 80%</small>" : ""}</th>`).join("")).join("") + "</tr>";
+  const win = Object.fromEntries(cols.flatMap(c => c.ids).map(id => [id, pick(id, V[id], RANKED)]));
+  ms.forEach(m => {
+    h += `<tr><td class="mdl"><span class="dot" style="background:${m.col}"></span>${tip("m_" + m.k, m.name, "mlink", ` data-m="${m.k}" aria-label="${m.name}: open its text in About the models"`)}<span class="ms">${MSUB[m.k]}</span></td>`;
+    cols.forEach(({g, ids}) => ids.forEach(id => {
+      const v = V[id][m.k], tv = pscore(id, s, m.k, 13), head = g.head.includes(id);
+      if (v === "na") { h += `<td class="n c na">not scored</td>`; return; }
+      const line = head && SUB[id] ? SUB[id](s, m.k, v) : "";
+      const t = !head && typeof tv === "number" ? ` title="Final test: ${fmtOf(id)(tv)}"` : "";
+      h += `<td class="n c ${win[id] === m.k ? "best" : ""}"${t}><span class="big">${v == null ? "–" : fmtOf(id)(v)}</span>${line ? `<small>${line}</small>` : ""}</td>`;
+    }));
+    h += "</tr>";
+  });
+  $("stbl").innerHTML = h;
+  $("wins").innerHTML = winners(s);
+  $("snote").textContent = `WAPE is the mean of the 13 period scores; the other scores count the 13 periods together. A caught surge = €${K.gain}, a false alarm = −€${K.cost} (assumed prices).`;
+  const b = s.q[0];
+  $("rule1").innerHTML = `<b>Yes or no, in one line:</b> surge = real sales at least ${KT.surge_pct}% above the usual weekday; alarm = forecast at least ${KT.surge_pct}% above it; only series selling ${K.min_level}+ a day ` +
+    (b.sr ? `(${num(b.su)} of ${num(b.sr)} scored days were surges).` : "(this view sells less: not scored).") + ` The ${KT.surge_pct}% line is set by hand.`;
+}
+// one line: the winner of the head score of each question, in the colour of its question
+function winners(s) {
+  return "<b>Winners</b>" + GROUPS.map(g => {
+    const id = g.head[0], v = Object.fromEntries(RANKED.map(k => [k, summ(id, s, k)])), w = pick(id, v, RANKED), m = MODELS.find(x => x.k === w);
+    const lab = `<b style="color:var(--q-${g.id})">${g.label.split(" · ")[1]}:</b> `;
+    if (v[RANKED[0]] === "na") return `<span>${lab}<span class="none">not scored (sells under ${K.min_level} units a day)</span></span>`;
+    if (!w) return `<span>${lab}<span class="none">${RANKED.some(k => typeof v[k] === "number") ? "a tie, none named" : g.id === "yesno" ? "no surges here" : "no score here"}</span></span>`;
+    let det = "";
+    if (g.id === "error") det = `, ${(v[w] * 100).toFixed(1)} missed per 100 sold`;
+    else if (g.id === "yesno") { const p = summ("precision", s, w); det = `, ${Math.round(v[w] * 100)} of 100 surges caught` + (typeof p !== "number" ? "" : p < .5 ? ", but over half of its alarms are false" : `, ${Math.round(p * 100)} of 100 alarms right`); }
+    else { const o = RANKED.filter(k => k !== w && typeof v[k] === "number").sort((x, y) => v[y] - v[x])[0]; det = o ? `, ${eur(v[w] - v[o])} ahead` : ""; }
+    return `<span>${lab}<i style="background:${m.col}"></i>${m.name}${det}</span>`;
+  }).join("");
+}
+// a group button opens or closes the group; a model name opens its text in the tab About the models
+$("stbl").addEventListener("click", e => {
+  const b = e.target.closest(".gbtn");
+  if (b) { OPEN.has(b.dataset.g) ? OPEN.delete(b.dataset.g) : OPEN.add(b.dataset.g); scores(cur); $("stbl").querySelector(`.gbtn[data-g="${b.dataset.g}"]`).focus(); return; }
+  const m = e.target.closest(".mlink"); if (!m || e.target.closest(".pop")) return;
+  lastModel = m.dataset.m; seriesLink(); openAbout(m.dataset.m);
+});
+function openAbout(k) {
+  setTab("about");
+  $("fold-fit").open = true;
+  const p = $("about-" + k); p.scrollIntoView({block: "center"}); p.classList.add("flash"); setTimeout(() => p.classList.remove("flash"), 2500);
+}
+// explanation boxes: fixed, so no scrolling box cuts them; tried below the name, above it, beside it (right, then left),
+// and pinned to the top of the window when none fits; the box may grow to the window height, so it rarely needs to scroll
+function place(t) {
+  const p = t.querySelector(".pop"); if (!p) return;
+  const r = t.getBoundingClientRect(), w = p.offsetWidth, h = p.offsetHeight, vw = document.documentElement.clientWidth, vh = innerHeight, m = 8;
+  const fitY = y => Math.max(m, Math.min(y, vh - h - m)), fitX = x => Math.max(m, Math.min(x, vw - w - m));
+  let x = fitX(r.left), y;
+  if (r.bottom + 4 + h <= vh - m) y = r.bottom + 4;
+  else if (r.top - 4 - h >= m) y = r.top - h - 4;
+  else if (r.right + 4 + w <= vw - m) { x = r.right + 4; y = fitY(r.top + r.height / 2 - h / 2); }
+  else if (r.left - 4 - w >= m) { x = r.left - w - 4; y = fitY(r.top + r.height / 2 - h / 2); }
+  else y = m;
+  p.style.left = x + "px"; p.style.top = y + "px";
+}
+["mouseover", "focusin"].forEach(ev => document.addEventListener(ev, e => { const t = e.target.closest && e.target.closest(".tip"); if (t && !e.target.closest(".pop")) place(t); }));
+document.addEventListener("scroll", e => { if (e.target.closest && e.target.closest(".pop")) return; const t = document.querySelector(".tip:focus,.tip:hover"); if (t) place(t); }, true);
+document.addEventListener("keydown", e => { if (e.key === "Escape" && document.activeElement.closest(".tip")) document.activeElement.blur(); });
+
+// ---- tabs: one panel shown; arrow keys move between the tabs, Enter or Space opens one ----
+const TABS = ["chart", "score", "about"];
+function setTab(t) {
+  tab = t;
+  TABS.forEach(x => { const b = $("t-" + x); b.setAttribute("aria-selected", x === t); b.tabIndex = x === t ? 0 : -1; $("p-" + x).hidden = x !== t; });
+  if (t === "chart") drawChart(); else { kill("main"); kill("hist"); kill("fc"); }
+  if (t === "score") drawScore(); else kill("bars");
+}
+$("tabs").addEventListener("click", e => { const b = e.target.closest("[role=tab]"); if (b) setTab(b.dataset.t); });
+$("tabs").addEventListener("keydown", e => {
+  const i = TABS.indexOf(e.target.dataset.t); if (i < 0) return;
+  const j = {ArrowRight: (i + 1) % 3, ArrowLeft: (i + 2) % 3, Home: 0, End: 2}[e.key]; if (j == null) return;
+  e.preventDefault(); TABS.forEach((x, n) => $("t-" + x).tabIndex = n === j ? 0 : -1); $("t-" + TABS[j]).focus();
+});
+
+// ---- chart tab ----
+Chart.defaults.font.family = css("--font"); Chart.defaults.animation = false;
+function names() {
+  $("names").innerHTML = LINES.map(l => `<button type="button" class="chip tip" data-k="${l.k}" aria-pressed="${!off[l.k]}"><i style="--c:${lineCol(l)}"></i>${l.name}${pop(glossKey(l.k))}</button>`).join("");
+}
+$("names").addEventListener("click", e => {
+  const b = e.target.closest(".chip"); if (!b || e.target.closest(".pop")) return;
+  const k = b.dataset.k; off[k] = !off[k]; b.setAttribute("aria-pressed", !off[k]);
+  if (k === "h") { scores(cur); drawScore(); }  // the extra line has its own row and column while it is shown
+  drawChart();
+});
+function zoomBar() {
+  const labs = [["All 392 days", -1], ...Array.from({length: NP}, (_, i) => [pShort(i), i])];
+  $("zoom").innerHTML = labs.map(([t, v]) => `<button type="button" data-v="${v}" aria-pressed="${v === zoom}">${t}</button>`).join("");
+}
+$("zoom").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; zoom = +b.dataset.v; zoomBar(); drawChart(); drawScore(); $("zoom").querySelector(`[data-v="${zoom}"]`).focus(); });
+// light bands: one per period, the final test tinted and named
+const bands = {id: "bands", beforeDatasetsDraw(c) {
+  const {ctx, chartArea: a, scales: {x}} = c; if (!a) return;
+  ctx.save();
+  for (let i = 0; i < NP; i++) {
+    const x0 = x.getPixelForValue(i * 28 - .5), x1 = x.getPixelForValue(i * 28 + 27.5);
+    if (x1 < a.left || x0 > a.right) continue;
+    const l = Math.max(x0, a.left), r = Math.min(x1, a.right);
+    ctx.fillStyle = i === 13 ? "rgba(235,104,52,.12)" : i % 2 ? "rgba(128,128,128,.08)" : "rgba(0,0,0,0)";
+    ctx.fillRect(l, a.top, r - l, a.bottom - a.top);
+    if (i) { ctx.strokeStyle = i === 13 ? css("--warm") : css("--line"); ctx.lineWidth = i === 13 ? 1.5 : 1; ctx.beginPath(); ctx.moveTo(x0, a.top); ctx.lineTo(x0, a.bottom); ctx.stroke(); }
+    ctx.fillStyle = i === 13 ? css("--warm") : css("--muted"); ctx.font = "600 11px " + css("--font"); ctx.textAlign = "center";
+    if (r - l > 40) ctx.fillText(i === 13 ? "Final test" : "P" + (i + 1), (l + r) / 2, a.top + 12);
+  }
+  ctx.restore();
+}};
+const salesSet = (data, big) => ({label: "Real sales", data, showLine: false, pointRadius: big ? 3 : 1.5, pointHoverRadius: 5, pointBackgroundColor: css("--ink"),
+  pointBorderColor: css("--surface"), pointBorderWidth: big ? 1 : 0, order: 0, hidden: off.a});
+// each model: a solid line and, for a single series, its 80% range (P10 to P90) shaded in the same colour
+const alpha = (c, a) => { const n = parseInt(c.slice(1), 16); return `rgba(${n >> 16},${n >> 8 & 255},${n & 255},${a})`; };
+const rangeOf = () => { const [st, fa] = curKey.split("|"), R = window.FX_RANGES || {}; return st !== "all" && fa !== "all" && R[st] ? R[st][fa] : null; };
+const modelSets = (s, lo, hi) => { const R = rangeOf(); return MODELS.flatMap(m => {
+  const r = R && R[m.k], rng = r && [r[0].slice(lo, hi), r[1].slice(lo, hi)];
+  const ln = {label: m.name, data: s[m.k].slice(lo, hi), borderColor: m.col, backgroundColor: m.col, borderWidth: 1.6, pointRadius: 0, hidden: off[m.k], order: 1, rng};
+  if (!rng) return [ln];
+  const edge = {pointRadius: 0, pointHoverRadius: 0, borderWidth: 0, hidden: off[m.k], band: true, order: 2};
+  return [{...edge, label: m.name + " P10", data: rng[0], fill: false}, {...edge, label: m.name + " P90", data: rng[1], fill: "-1", backgroundColor: alpha(m.col, .14)}, ln]; }); };
+const rnum = v => v == null ? "–" : (v >= 100 ? Math.round(v) : Math.round(v * 10) / 10).toLocaleString();
+// tooltips: no rows for the range edges; a model's row carries its range
+const tipOpts = {filter: i => !i.dataset.band, callbacks: {title: c => longDate(c[0].label),
+  label: c => { const d = c.dataset, r = d.rng; return ` ${d.label}: ${rnum(c.raw)}` + (r && r[0][c.dataIndex] != null ? ` (80% range ${rnum(r[0][c.dataIndex])} to ${rnum(r[1][c.dataIndex])})` : ""); }}};
+// load the ranges of one store once (series_data/ranges13/<store>.js); the chart is drawn without them until they arrive
+const rLoading = {};
+function loadRanges(st) {
+  if (st === "all" || (window.FX_RANGES || {})[st] || rLoading[st]) return;
+  const tag = document.createElement("script"); rLoading[st] = true;
+  tag.onload = () => { if (curKey.split("|")[0] === st) drawChart(); };
+  tag.onerror = () => tag.remove();
+  tag.src = `series_data/ranges13/${encodeURIComponent(st)}.js`; document.head.append(tag);
+}
+// Box zoom on every chart: hold the right mouse button and drag a box to zoom into it; double-click to go back.
+// With a mouse, a left drag moves any chart sideways and up and down; on a touch screen only the main chart moves, sideways, so the page still scrolls.
+const MOUSE = matchMedia("(pointer: fine)").matches;
+const boxZoom = {id: "boxzoom",
+  afterInit(c) {
+    if (!c.canvas) return;
+    const cv = c.canvas, sx = c.options.scales.x || {}, sy = c.options.scales.y || {};
+    c.$box = {home: {x: [sx.min, sx.max], y: [sy.min, sy.max]}, from: null, to: null};
+    const at = e => { const r = cv.getBoundingClientRect(), a = c.chartArea;
+      return {x: Math.max(a.left, Math.min(a.right, e.clientX - r.left)), y: Math.max(a.top, Math.min(a.bottom, e.clientY - r.top))}; };
+    const move = e => { c.$box.to = at(e); c.draw(); };
+    const up = () => { window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up);
+      const {from, to} = c.$box; c.$box.from = c.$box.to = null;
+      if (!to || Math.abs(to.x - from.x) < 6 || Math.abs(to.y - from.y) < 6) return c.draw();
+      const {x, y} = c.scales, cat = x.type === "category";
+      let x0 = x.getValueForPixel(Math.min(from.x, to.x)), x1 = x.getValueForPixel(Math.max(from.x, to.x));
+      if (cat) { x0 = Math.round(x0); x1 = Math.max(x0 + 1, Math.round(x1)); }
+      c.options.scales.x.min = x0; c.options.scales.x.max = x1;
+      c.options.scales.y.min = y.getValueForPixel(Math.max(from.y, to.y)); c.options.scales.y.max = y.getValueForPixel(Math.min(from.y, to.y));
+      c.update("none"); };
+    const on = {contextmenu: e => e.preventDefault(),
+      mousedown: e => { if (e.button !== 2) return; e.preventDefault(); c.$box.from = at(e); c.$box.to = null;
+        window.addEventListener("mousemove", move); window.addEventListener("mouseup", up); },
+      dblclick: () => { if (c.resetZoom) c.resetZoom("none");
+        const h = c.$box.home; c.options.scales.x.min = h.x[0]; c.options.scales.x.max = h.x[1]; c.options.scales.y.min = h.y[0]; c.options.scales.y.max = h.y[1]; c.update("none"); }};
+    for (const [k, f] of Object.entries(on)) cv.addEventListener(k, f);
+    // a redrawn chart reuses the canvas: take this chart's listeners off it when the chart goes
+    c.$box.off = () => { for (const [k, f] of Object.entries(on)) cv.removeEventListener(k, f); window.removeEventListener("mousemove", move); window.removeEventListener("mouseup", up); };
+  },
+  beforeDestroy(c) { c.$box && c.$box.off(); },
+  afterDraw(c) { const b = c.$box; if (!b || !b.from || !b.to) return; const {ctx} = c;
+    ctx.save(); ctx.fillStyle = alpha(COL["Prophet"], .12); ctx.strokeStyle = COL["Prophet"]; ctx.lineWidth = 1;
+    const x = Math.min(b.from.x, b.to.x), y = Math.min(b.from.y, b.to.y), w = Math.abs(b.to.x - b.from.x), h = Math.abs(b.to.y - b.from.y);
+    ctx.fillRect(x, y, w, h); ctx.strokeRect(x, y, w, h); ctx.restore(); }};
+Chart.register(boxZoom);
+const pan = MOUSE ? {zoom: {pan: {enabled: true, mode: "xy"}}} : {};  // the small charts: a left drag moves them (mouse only)
+const RANGE_NOTE = () => curKey.split("|").includes("all") ? " A total has no shaded range: a sum of the series' 10% levels is not the 10% level of the total." : " Shaded in each model's colour: its 80% range (from its 10% to its 90% level); the weekday average has none.";
+const ZOOM_HINT = " Zoom: right-click and drag a box (or pinch, or Ctrl + scroll); drag with the left button to move; double-click to go back.";
+const tickCol = () => ({color: css("--muted")});
+const phone = () => matchMedia("(max-width:600px)").matches;
+// the scale follows the actual sales (2.5 times their peak), so one runaway forecast cannot flatten the chart; a line that leaves the chart is clipped
+function yMax(s, lo, hi) { const a = Math.max(1, ...s.a.slice(lo, hi + 1).filter(v => v != null)); return Math.ceil(a * 2.5); }
+function drawChart() {
+  if (tab !== "chart" || !cur) return;
+  const s = cur, all = zoom < 0;
+  $("ctitle").textContent = curTitle + " · " + (all ? "all 13 periods and the final test" : periodName(zoom));
+  $("cv-all").hidden = !all; $("cv-per").hidden = all;
+  kill("main"); kill("hist"); kill("fc");
+  if (all) {
+    $("csub").textContent = "Units per day: real sales as dots, the forecast of each model as a line. Grey stripes: periods P1 to P13, then the final test (tinted).";
+    $("cnote").textContent = "The vertical scale stops at 2.5 times the highest real sales; a forecast far above that leaves the chart (see its error in the table). Pick P1 to P13 or the final test to see the training history of that forecast." + RANGE_NOTE() + ZOOM_HINT;
+    charts.main = new Chart($("main"), {type: "line", data: {labels: DATA.dates, datasets: [salesSet(s.a, false), ...modelSets(s, 0, 392)]}, plugins: [bands],
+      options: {maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
+        plugins: {legend: {display: false}, tooltip: tipOpts,
+          zoom: {limits: {x: {min: 0, max: 391, minRange: 7}}, pan: {enabled: true, mode: MOUSE ? "xy" : "x"}, zoom: {wheel: {enabled: true, modifierKey: "ctrl"}, pinch: {enabled: true}, mode: "x"}}},
+        scales: {x: {ticks: {...tickCol(), maxRotation: 0, autoSkip: true, maxTicksLimit: phone() ? 5 : 13, callback(v) { return short(DATA.dates[v]); }}, grid: {display: false}},
+                 y: {beginAtZero: true, max: yMax(s, 0, 391), ticks: {...tickCol(), callback: v => v.toLocaleString()}, grid: {color: css("--line")}}}}});
+    return;
+  }
+  drawPeriod(s, zoom);
+}
+// a picked period: left the training history (weekly means of real sales), right the 28 forecast days; one y-axis for both
+function drawPeriod(s, i) {
+  const c = ut(DATA.cutoffs[i]), H0 = c - K.hist_days * DAY, day0 = ut(DATA.dates[0]), st = $("store").value;
+  const op = st !== "all" && DATA.opened[st] ? ut(DATA.opened[st]) : null, from = op && op > H0 ? op : H0;
+  const pts = [];
+  s.hw.forEach((v, j) => {  // packed weeks before 20 Jul 2016 (the last one has 2 days)
+    const ws = ut(K.hist0) + 7 * j * DAY; if (v == null || ws < from) return;
+    const len = Math.min(7, (day0 - ws) / DAY); pts.push({x: (ws - H0) / DAY + (len - 1) / 2, y: v, t: ws});
+  });
+  for (let w = 0; w < 4 * i; w++) {  // weeks of the earlier periods, from the daily values
+    const ws = day0 + 7 * w * DAY; if (ws < from) continue;
+    const v = s.a.slice(7 * w, 7 * w + 7).filter(x => x != null); if (v.length) pts.push({x: (ws - H0) / DAY + 3, y: v.reduce((a, b) => a + b, 0) / v.length, t: ws});
+  }
+  const lo = i * 28, fa = s.a.slice(lo, lo + 28).filter(v => v != null), days = (c - from) / DAY;
+  const base = Math.max(1, ...fa, ...pts.map(p => p.y));
+  const shown = MODELS.filter(m => !off[m.k]).flatMap(m => s[m.k].slice(lo, lo + 28)).filter(v => v != null);
+  const raw = Math.min(Math.max(base, ...shown), 2.5 * base) * 1.05, mag = 10 ** Math.max(0, Math.floor(Math.log10(raw)) - 1), top = Math.ceil(raw / mag) * mag;  // two digits, so the top tick is a round number
+  $("csub").textContent = "Left: the days the models learned from. Right: the 28 days they had to forecast, real sales as dots and each model as a line.";
+  $("hlab").textContent = `${span(from, c - DAY)}, ${days} days · weekly means`;
+  $("ftitle").textContent = periodName(i) + ": the forecast";
+  $("flab").textContent = `${span(c, c + 27 * DAY)}, 28 days · daily`;
+  const young = from > H0 ? `Store ${st} opened on ${fmtL(op)} (its first day with sales), so its history starts there: ${days} days instead of ${K.hist_days}. ` : "";
+  $("cnote").textContent = young + `All four models learn from the same ${K.hist_days} days before the period; the extra Prophet line learns only from ${KT.h2015} on. The history shows recorded sales as weekly means (units per day); the models' fits over it are not stored, so only real sales are drawn there, and days a model leaves out of fitting are not marked. The scale stops at 2.5 times the highest real sales.` + RANGE_NOTE() + ZOOM_HINT;
+  const yAx = show => ({min: 0, max: top, ticks: {...tickCol(), display: show, callback: v => v.toLocaleString()}, grid: {color: css("--line")}, border: {display: show}, afterFit: show ? undefined : a => { a.width = 0; }});
+  const xTicks = {...tickCol(), maxRotation: 0, autoSkip: true, autoSkipPadding: 12};
+  const h15 = (ut(K.h2015) - H0) / DAY, xmin = (from - H0) / DAY;
+  const histMarks = {id: "hm", beforeDatasetsDraw(ch) {
+    const {ctx, chartArea: a, scales: {x}} = ch; ctx.save();
+    ctx.fillStyle = "rgba(128,128,128,.07)"; ctx.fillRect(a.left, a.top, a.right - a.left, a.bottom - a.top);
+    if (!off.h && h15 >= xmin && h15 <= K.hist_days) {  // where the extra Prophet line starts to learn
+      const px = Math.max(a.left + 1, x.getPixelForValue(h15));
+      ctx.strokeStyle = "#d4880f"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(px, a.top + 18); ctx.lineTo(px, a.bottom); ctx.stroke();
+      ctx.fillStyle = css("--ink-2"); ctx.font = "600 11px " + css("--font"); const t = KT.h2015 + ": the extra Prophet line learns only from here";
+      ctx.textAlign = px > a.left + (a.right - a.left) * .55 ? "right" : "left"; ctx.fillText(t, px + (ctx.textAlign === "right" ? -6 : 6), a.top + 14);
+    }
+    ctx.restore();
+  }};
+  const fcMarks = {id: "fm", beforeDatasetsDraw(ch) {
+    const {ctx, chartArea: a} = ch; ctx.save();
+    ctx.fillStyle = "rgba(235,104,52,.08)"; ctx.fillRect(a.left, a.top, a.right - a.left, a.bottom - a.top);
+    ctx.strokeStyle = css("--ink"); ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(a.left, a.top); ctx.lineTo(a.left, a.bottom); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle = css("--ink-2"); ctx.font = "600 11px " + css("--font"); ctx.textAlign = "left";
+    const room = a.right - a.left - 10, t = ["forecast starts " + fmtS(c), "starts " + fmtS(c), fmtS(c)].find(x => ctx.measureText(x).width <= room) || fmtS(c);
+    ctx.fillText(t, a.left + 5, a.top + 12);
+    ctx.restore();
+  }};
+  // ticks of the history: the first day of every third month
+  const monthTicks = () => { const out = []; const d0 = dt(from); for (let y = d0.getUTCFullYear(), m = d0.getUTCMonth() + 1; ; m++) { if (m > 11) { m = 0; y++; } const t = Date.UTC(y, m, 1); if (t >= c) break; if (m % 3 === 0) out.push({value: (t - H0) / DAY}); } return out; };
+  charts.hist = new Chart($("hist"), {type: "line", data: {datasets: [{label: "Real sales, weekly mean", data: pts, borderColor: css("--ink"), backgroundColor: css("--ink"), borderWidth: 1.5, pointRadius: 0, pointHoverRadius: 4, hidden: off.a}]}, plugins: [histMarks],
+    options: {maintainAspectRatio: false, parsing: false, interaction: {mode: "nearest", axis: "x", intersect: false}, layout: {padding: {right: 0}},
+      plugins: {legend: {display: false}, tooltip: {callbacks: {title: c => "Week from " + fmtL(c[0].raw.t), label: c => ` Real sales, weekly mean: ${Math.round(c.raw.y).toLocaleString()} a day`}}, ...pan},
+      scales: {x: {type: "linear", min: xmin, max: K.hist_days - 1, afterBuildTicks: a => { a.ticks = monthTicks(); }, ticks: {...xTicks, callback: v => { const d = dt(H0 + v * DAY); return MON[d.getUTCMonth()] + " " + d.getUTCFullYear(); }}, grid: {display: false}},
+               y: yAx(true)}}});
+  charts.fc = new Chart($("fc"), {type: "line", data: {labels: DATA.dates.slice(lo, lo + 28), datasets: [salesSet(s.a.slice(lo, lo + 28), true), ...modelSets(s, lo, lo + 28)]}, plugins: [fcMarks],
+    options: {maintainAspectRatio: false, interaction: {mode: "index", intersect: false},
+      plugins: {legend: {display: false}, tooltip: tipOpts, ...pan},
+      scales: {x: {ticks: {...xTicks, maxTicksLimit: 5, callback(v) { return short(DATA.dates[lo + v]); }}, grid: {display: false}}, y: yAx(false)}}});
+}
+
+// ---- score per period tab: the picker, the table and the bars always show the same score ----
+$("metric").innerHTML = GROUPS.map(g => `<optgroup class="q-${g.id}" label="${g.label}">` + g.all.map(id => `<option value="${id}">${GLOSS[id].short === GLOSS[id].label ? GLOSS[id].label : GLOSS[id].short + ": " + GLOSS[id].label}</option>`).join("") + "</optgroup>").join("");
+$("metric").onchange = () => { metric = $("metric").value; drawScore(); };
+$("showas").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; showAs = b.dataset.v; drawScore(); });
+function drawScore() {
+  if (tab !== "score" || !cur) return;
+  const s = cur, id = metric, g = GLOSS[id], f = fmtOf(id), ms = tableModels();
+  $("metric").value = id;
+  $("p-score").style.setProperty("--qc", `var(--q-${g.q})`);
+  $("mgroup").textContent = QNAME[g.q];
+  $("mname").innerHTML = tip(id, g.name, "", ' style="font-weight:600"');
+  $("mdir").textContent = DIR[g.dir] + " Point at the name for what it is and how it is calculated.";
+  $("showas").querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.v === showAs));
+  $("ptbox").hidden = showAs !== "table"; $("pbbox").hidden = showAs !== "bars";
+  const V = Array.from({length: NP}, (_, i) => Object.fromEntries(ms.map(m => [m.k, pscore(id, s, m.k, i)])));
+  const cell = (v, best) => v === "na" || v === "nc" ? `<td class="n na">not scored</td>` : `<td class="n ${best ? "best" : ""}">${v == null ? "–" : f(v)}</td>`;
+  const row = (label, days, v, cls) => { const b = pick(id, v, RANKED); return `<tr class="${cls}"><td>${label}</td><td>${days}</td>` + ms.map(m => cell(v[m.k], b === m.k)).join("") + "</tr>"; };
+  let h = `<tr><th style="background:var(--q-${g.q})">Period</th><th style="background:var(--q-${g.q})">Days</th>` + ms.map(m => `<th class="n" style="background:var(--q-${g.q})"${m.short ? ` title="${m.name}"` : ""}>${m.short || m.name}</th>`).join("") + "</tr>";
+  for (let i = 0; i < 13; i++) h += row(periodName(i), range(i), V[i], zoom === i ? "picked" : "");
+  h += row(BASE(id), "", Object.fromEntries(ms.map(m => [m.k, summ(id, s, m.k)])), "mean");
+  h += row(periodName(13), range(13), V[13], "test" + (zoom === 13 ? " picked" : ""));
+  $("ptbl").innerHTML = h;
+  const notes = [];
+  if (V.some(r => Object.values(r).includes("nc"))) notes.push("Not every series counts in every period (young-store rule): \"not scored\" marks the periods a series is left out of.");
+  if (V.some(r => Object.values(r).includes("na"))) notes.push(`"Not scored" on a yes-or-no or money score: this series sold under ${K.min_level} units a day before the period, so it has no scored day.`);
+  if (!s.qp) notes.push("This series alone: the period scores add up its daily values (rounded to 0.1 unit), so they can differ from the scores table in the last digit.");
+  $("pnote").textContent = notes.join(" ");
+  $("bname").innerHTML = tip(id, g.name, "", ` style="font-weight:600;color:var(--q-${g.q})"`);
+  kill("bars"); if (showAs === "bars") drawBars(V, ms, g, f);
+}
+// bars: model colours, the scale capped at 2.5 times the median of the absolute values; a cut group gets one label with its largest value
+function drawBars(V, ms, g, f) {
+  const k100 = ["pct", "sgn"].includes(g.fmt) ? 100 : 1, val = v => typeof v === "number" ? v * k100 : null;
+  const raw = ms.map(m => V.map(r => val(r[m.k]))), flat = raw.flat().filter(v => v != null);
+  if (!flat.length) return;
+  const abs = flat.map(Math.abs).sort((a, b) => a - b), n = abs.length, med = n % 2 ? abs[(n - 1) / 2] : (abs[n / 2 - 1] + abs[n / 2]) / 2, cap = 2.5 * med || Math.max(...abs) || 1;
+  const hi = Math.max(0, Math.min(Math.max(...flat), cap)), lo = Math.min(0, Math.max(Math.min(...flat), -cap));
+  const cut = V.map((r, i) => { let w = null; raw.forEach(a => { const v = a[i]; if (v != null && (v > hi || v < lo) && (w === null || Math.abs(v) > Math.abs(w))) w = v; }); return w; });
+  // one label per cut period, written above or below the chart
+  const arrow = v => v > 0 ? " ▲" : " ▼";
+  const shortNum = v => { const a = Math.abs(v / k100), u = g.fmt === "eur" ? "€" : "";
+    if (["pct", "sgn"].includes(g.fmt)) return (v < 0 ? "−" : g.fmt === "sgn" ? "+" : "") + Math.round(Math.abs(v)) + "%";
+    const t = a >= 1e6 ? (a / 1e6).toFixed(1) + "M" : a >= 1e3 ? Math.round(a / 1e3) + "k" : String(Math.round(a));
+    return (v < 0 ? "−" : "") + u + t; };
+  const need = {up: 1, down: 1};  // label rows above and below the chart; the chart is laid out again once if more are needed
+  const cutLabels = {id: "cut", afterDatasetsDraw(ch) {
+    const {ctx, chartArea: a, scales: {x}} = ch; ctx.save(); ctx.fillStyle = css("--ink"); ctx.font = "600 10px " + css("--font"); ctx.textAlign = "center";
+    // full values when all of them fit on one row; otherwise short values (130k) for all, on as many rows as needed, so no two labels touch
+    const gap = 4, lay = text => {
+      const ends = {up: [], down: []}, out = [];  // right edge of the last label of each row, above and below the chart
+      cut.forEach((v, i) => {
+        if (v == null) return;
+        const t = text(v) + arrow(v), w = ctx.measureText(t).width, side = v > 0 ? "up" : "down", rows = ends[side];
+        const c = Math.max(w / 2, Math.min(ch.width - w / 2, x.getPixelForValue(i)));
+        let row = 0; while (c - w / 2 < (rows[row] ?? -1e9) + gap) row++;
+        rows[row] = c + w / 2; out.push({i, side, row, t, c, l: c - w / 2, r: c + w / 2});
+      });
+      return {out, ends};
+    };
+    let L = lay(v => f(v / k100)); if (L.out.some(o => o.row)) L = lay(shortNum);
+    const {out, ends} = L; ch.$cutLabels = out;  // kept for the browser check
+    out.forEach(o => ctx.fillText(o.t, o.c, o.side === "up" ? a.top - 4 - o.row * 12 : a.bottom + 13 + o.row * 12));
+    ctx.restore();
+    const want = {up: Math.max(1, ends.up.length), down: Math.max(1, ends.down.length)};
+    if (want.up > need.up || want.down > need.down) {
+      need.up = Math.max(need.up, want.up); need.down = Math.max(need.down, want.down);
+      ch.options.layout.padding.top = 4 + 12 * need.up; ch.options.scales.x.ticks.padding = lo < 0 ? 6 + 12 * need.down : 3;
+      requestAnimationFrame(() => { if (charts.bars === ch) ch.update(); });
+    }
+  }};
+  charts.bars = new Chart($("bars"), {type: "bar", data: {labels: DATA.cutoffs.map((c, i) => i < 13 ? "P" + (i + 1) : "Test"),
+    datasets: ms.map((m, j) => ({label: m.name, data: raw[j].map(v => v == null ? null : Math.max(lo, Math.min(hi, v))), backgroundColor: m.col}))}, plugins: [cutLabels],
+    options: {maintainAspectRatio: false, layout: {padding: {top: 16}},
+      plugins: {legend: {display: false}, tooltip: {callbacks: {label: c => ` ${c.dataset.label}: ${raw[c.datasetIndex][c.dataIndex] == null ? "–" : f(raw[c.datasetIndex][c.dataIndex] / k100)}`}}},
+      scales: {x: {grid: {display: false}, ticks: {padding: lo < 0 ? 18 : 3, color: c => c.index === 13 ? css("--warm") : css("--muted")}},
+               y: {min: lo, max: hi > lo ? hi : lo + 1, ticks: {...tickCol(), includeBounds: false, callback: v => f(v / k100)}, grid: {color: c => c.tick.value === 0 && lo < 0 ? css("--ink-2") : css("--line"), lineWidth: c => c.tick.value === 0 && lo < 0 ? 1.5 : 1}}}}});
+}
+
+// ---- about tab: one card per model, from the same texts as the boxes ----
+function cards() {
+  const t = DATA.series["all|all"];
+  $("mcards").innerHTML = MODELS.filter(m => !m.extra).map(m => {
+    const mean = meanOf(t.qp.slice(0, 13).map(b => CALC.wape(b, b.m[m.k]))), test = CALC.wape(t.qp[13], t.qp[13].m[m.k]);
+    return `<div class="mcard" id="card-${m.k}" style="--c:${m.col}"><b>${m.name}</b>${fill(GLOSS["m_" + m.k].what)}<div class="ms">All series: mean error ${pct(mean)} over the 13 periods · ${pct(test)} in the final test${m.ref ? " · the reference, never ranked" : ""}</div></div>`;
+  }).join("");
+}
+// the button to the page Model exploration: the same series, the model last clicked in the scores table
+function seriesLink() {
+  const hash = "#" + encodeURIComponent(curKey).replace(/%7C/g, "|");
+  $("to-series").href = "series_explorer.html?model=" + (SERIES_MODEL[lastModel] || "prophet") + hash;
+}
+
+function render() {
+  const st = $("store").value, fa = $("family").value;
+  curKey = st + "|" + fa; cur = DATA.series[curKey];
+  const lvl = st === "all" && fa === "all" ? "all series together" : st === "all" ? "one family, all stores" : fa === "all" ? "one store, all families" : "one series";
+  $("level").textContent = lvl;
+  curTitle = (st === "all" ? "All stores" : "Store " + st) + " · " + (fa === "all" ? "All families" : fa);
+  $("fresh").hidden = !FRESH.includes(fa);
+  const hash = "#" + encodeURIComponent(curKey).replace(/%7C/g, "|");  // the address follows the picks, so a copied address opens the same view
+  try { history.replaceState(null, "", hash); } catch (e) {}
+  seriesLink();
+  $("ssub").textContent = (lvl === "one series" ? "Computed on this series alone." : "Computed on the sum of the series in this view (not an average of their scores).") + " 13 periods; the final test is kept apart.";
+  loadRanges(st); names(); zoomBar(); scores(cur); drawChart(); drawScore();
+  GUIDE.update(curKey);
+}
+$("store").onchange = $("family").onchange = render;
+function step(d) { const i = keys.indexOf($("store").value + "|" + $("family").value); [$("store").value, $("family").value] = keys[(i + d + keys.length) % keys.length].split("|"); render(); }
+$("prev").onclick = () => step(-1); $("next").onclick = () => step(1);
+cards(); render();
+window.onThemeChange = render;  // the charts take the colours of the theme
+</script>
+</body>
+</html>
